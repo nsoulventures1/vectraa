@@ -35,6 +35,8 @@ export interface VectorQuality {
   nodesApprox: number;
   bytes: number;
   score: number;
+  /** 0–100 edge smoothness. Set for logo traces; rough outlines score lower. */
+  edgeSmoothness?: number;
   warnings: string[];
 }
 
