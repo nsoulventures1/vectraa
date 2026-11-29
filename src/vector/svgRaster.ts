@@ -40,7 +40,13 @@ export function compareRasterBuffers(source: ImageData, rendered: Uint8ClampedAr
   let changed = 0;
   const count = source.width * source.height;
   for (let index = 0, pixel = 0; pixel < count; index += 4, pixel += 1) {
-    const original = { r: source.data[index], g: source.data[index + 1], b: source.data[index + 2] };
+    // Logo Rescue knocks paper out to alpha 0. Decoding that PNG composites those
+    // pixels to black, so the stored RGB is not the paper colour. Treat them as
+    // the background; otherwise the whole canvas counts as ink and a clean logo
+    // scores as a few percent overlap.
+    const original = source.data[index + 3] < 16
+      ? background
+      : { r: source.data[index], g: source.data[index + 1], b: source.data[index + 2] };
     const vector = { r: rendered[index], g: rendered[index + 1], b: rendered[index + 2] };
     const error = (Math.abs(original.r - vector.r) + Math.abs(original.g - vector.g) + Math.abs(original.b - vector.b)) / 3;
     totalError += error;

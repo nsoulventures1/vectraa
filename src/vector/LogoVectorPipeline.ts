@@ -79,19 +79,17 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   const paletteRgb = palette.map((entry) => entry.rgb);
   let fidelity: { score: number; warnings: string[] };
   try {
-    fidelity = await measureFidelity(source, svg, background, paletteRgb);
+    // Rasterize the paths directly. Chrome rejects SVG blobs in createImageBitmap,
+    // and a knocked-out paper background would otherwise be compared as black ink.
+    const rendered = rasterizeSvg(svg, source.width, source.height, background);
+    const compared = compareRasterBuffers(source, rendered, background, paletteRgb);
+    fidelity = { score: compared.score, warnings: compared.warnings };
   } catch (error) {
-    try {
-      const rendered = rasterizeSvg(svg, source.width, source.height, background);
-      const compared = compareRasterBuffers(source, rendered, background, paletteRgb);
-      fidelity = { score: compared.score, warnings: compared.warnings };
-    } catch {
-      const reason = error instanceof Error ? error.message : 'browser SVG rasterization failed';
-      fidelity = {
-        score: Math.min(90, structural.score),
-        warnings: [`Visual verification was unavailable (${reason}); retained the validated specialist logo trace.`],
-      };
-    }
+    const reason = error instanceof Error ? error.message : 'SVG rasterization failed';
+    fidelity = {
+      score: Math.min(90, structural.score),
+      warnings: [`Visual verification was unavailable (${reason}); retained the validated specialist logo trace.`],
+    };
   }
   const warnings = [...structural.warnings, ...fidelity.warnings];
   if (removedPaths) warnings.push(`Removed ${removedPaths} traced canvas-noise layer${removedPaths === 1 ? '' : 's'}.`);
@@ -357,57 +355,6 @@ function extractColoredPaths(svg: string, color: Rgb): string[] {
     retained.push(tag.replace(/fill="rgb\([^\"]+\)"/, `fill="rgb(${color.r},${color.g},${color.b})"`));
   }
   return retained;
-}
-
-async function measureFidelity(source: ImageData, svg: string, background: Rgb, palette: Rgb[]): Promise<{ score: number; warnings: string[] }> {
-  const warnings: string[] = [];
-  const maxSide = 512;
-  const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
-  const width = Math.max(1, Math.round(source.width * scale));
-  const height = Math.max(1, Math.round(source.height * scale));
-  const original = document.createElement('canvas'); original.width = width; original.height = height;
-  const oc = original.getContext('2d', { willReadFrequently: true });
-  if (!oc) return { score: 70, warnings: ['Could not perform raster fidelity verification.'] };
-  const sourceCanvas = document.createElement('canvas'); sourceCanvas.width = source.width; sourceCanvas.height = source.height;
-  sourceCanvas.getContext('2d')?.putImageData(source, 0, 0);
-  oc.drawImage(sourceCanvas, 0, 0, width, height);
-  const originalData = oc.getImageData(0, 0, width, height);
-
-  const vectorCanvas = document.createElement('canvas'); vectorCanvas.width = width; vectorCanvas.height = height;
-  const vc = vectorCanvas.getContext('2d', { willReadFrequently: true });
-  if (!vc) return { score: 70, warnings: ['Could not perform SVG fidelity verification.'] };
-  vc.fillStyle = `rgb(${background.r},${background.g},${background.b})`; vc.fillRect(0, 0, width, height);
-  const blob = new Blob([svg], { type: 'image/svg+xml' });
-  const bitmap = await createImageBitmap(blob);
-  vc.drawImage(bitmap, 0, 0, width, height); bitmap.close();
-  const vectorData = vc.getImageData(0, 0, width, height);
-
-  const bgLab = rgbToLab(background);
-  const noise = estimateBackgroundNoise(source, background);
-  const fidelityThreshold = Math.max(7, Math.min(24, noise.deltaE95 + 3));
-  let intersection = 0, union = 0, colorError = 0, colorSamples = 0;
-  for (let i = 0; i < originalData.data.length; i += 4) {
-    const a = { r: originalData.data[i], g: originalData.data[i + 1], b: originalData.data[i + 2] };
-    const b = { r: vectorData.data[i], g: vectorData.data[i + 1], b: vectorData.data[i + 2] };
-    const af = deltaE76(rgbToLab(a), bgLab) > fidelityThreshold;
-    const bf = deltaE76(rgbToLab(b), bgLab) > fidelityThreshold;
-    if (af || bf) union += 1;
-    if (af && bf) intersection += 1;
-    if (af && bf) { colorError += nearestPaletteDelta(a, b, palette); colorSamples += 1; }
-  }
-  const iou = union ? intersection / union : 1;
-  const meanDelta = colorSamples ? colorError / colorSamples : 0;
-  if (iou < 0.94) warnings.push(`Structural match is ${(iou * 100).toFixed(1)}%; fine geometry may differ from the source.`);
-  if (meanDelta > 4) warnings.push(`Mean colour difference is ΔE ${meanDelta.toFixed(1)}; brand colours still need improvement.`);
-  const score = Math.round(Math.max(0, Math.min(100, iou * 72 + Math.max(0, 28 - meanDelta * 2.8))));
-  return { score, warnings };
-}
-
-function nearestPaletteDelta(source: Rgb, output: Rgb, palette: Rgb[]): number {
-  let nearest = palette[0]; let best = Infinity;
-  const sourceLab = rgbToLab(source);
-  for (const color of palette) { const d = deltaE76(sourceLab, rgbToLab(color)); if (d < best) { best = d; nearest = color; } }
-  return deltaE76(rgbToLab(nearest), rgbToLab(output));
 }
 
 function collectSamples(source: ImageData, mask: Uint8Array, limit: number, background: Rgb): Array<{ rgb: Rgb; lab: Lab }> {

@@ -117,8 +117,8 @@ function fitSpan(points: Pt[], tolerances: FitTolerances, depth: number): string
   if (depth > 12 || points.length < 5) {
     return points.slice(1).map((point) => `L${fmt(point.x)} ${fmt(point.y)}`).join(' ');
   }
-  const arc = tryArc(points, tolerances.curve);
-  if (arc) return arc;
+  // Cubics only. SVG arc commands make Chrome's SVG decoder reject the whole document,
+  // which collapses the in-browser fidelity check.
   const curve = tryBezier(points);
   if (curve && curve.max <= tolerances.curve) return cubicCommand(points, curve.c1, curve.c2);
   const splitAt = Math.max(1, Math.min(points.length - 2, curve?.index ?? Math.floor(points.length / 2)));
@@ -144,55 +144,6 @@ function signedConsistency(points: Pt[]): number {
   const total = positive + negative;
   if (total < 1e-6) return 0;
   return Math.abs(positive - negative) / total;
-}
-
-function tryArc(points: Pt[], tolerance: number): string | null {
-  const start = points[0];
-  const mid = points[Math.floor(points.length / 2)];
-  const end = points[points.length - 1];
-  const circle = circumcircle(start, mid, end);
-  if (!circle || circle.r < 3 || circle.r > 280) return null;
-  let worst = 0;
-  for (const point of points) {
-    worst = Math.max(worst, Math.abs(Math.hypot(point.x - circle.cx, point.y - circle.cy) - circle.r));
-  }
-  if (worst > tolerance) return null;
-  const sweep = sweepFlag(circle, start, mid, end);
-  const large = arcAngle(circle, start, end, sweep) > Math.PI ? 1 : 0;
-  const radius = fmt(circle.r);
-  return `A${radius} ${radius} 0 ${large} ${sweep} ${fmt(end.x)} ${fmt(end.y)}`;
-}
-
-function circumcircle(a: Pt, b: Pt, c: Pt): { cx: number; cy: number; r: number } | null {
-  const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
-  if (Math.abs(d) < 1e-4) return null;
-  const a2 = a.x * a.x + a.y * a.y;
-  const b2 = b.x * b.x + b.y * b.y;
-  const c2 = c.x * c.x + c.y * c.y;
-  const cx = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
-  const cy = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
-  const r = Math.hypot(a.x - cx, a.y - cy);
-  if (!Number.isFinite(r) || r < 0.5) return null;
-  return { cx, cy, r };
-}
-
-function sweepFlag(circle: { cx: number; cy: number }, start: Pt, mid: Pt, end: Pt): 0 | 1 {
-  const startAngle = Math.atan2(start.y - circle.cy, start.x - circle.cx);
-  const midAngle = normalize(Math.atan2(mid.y - circle.cy, mid.x - circle.cx) - startAngle);
-  const endAngle = normalize(Math.atan2(end.y - circle.cy, end.x - circle.cx) - startAngle);
-  return midAngle <= endAngle ? 1 : 0;
-}
-
-function arcAngle(circle: { cx: number; cy: number }, start: Pt, end: Pt, sweep: 0 | 1): number {
-  const startAngle = Math.atan2(start.y - circle.cy, start.x - circle.cx);
-  const endAngle = Math.atan2(end.y - circle.cy, end.x - circle.cx);
-  const delta = normalize(endAngle - startAngle);
-  return sweep === 1 ? delta : Math.PI * 2 - delta;
-}
-
-function normalize(angle: number): number {
-  const turn = angle % (Math.PI * 2);
-  return turn < 0 ? turn + Math.PI * 2 : turn;
 }
 
 function tryBezier(points: Pt[]): { max: number; index: number; c1: Pt; c2: Pt } | null {
