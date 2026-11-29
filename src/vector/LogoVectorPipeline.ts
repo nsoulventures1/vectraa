@@ -1,15 +1,18 @@
 import ImageTracer from 'imagetracerjs';
 import { rgbCss } from './color';
+import { fitComponentContours } from './contourFit';
 import { learnSeparatedPalette } from './palette';
 import { extractComponents, fitPrimitive, renderPrimitive } from './primitives';
 import type { VectorQuality, VectorizeOptions } from './types';
 import { inspectSvg } from './quality';
+import { combineLogoScore, measureEdgeSmoothness } from './smoothness';
+import { compareRasterBuffers, rasterizeSvg } from './svgRaster';
+import { liftThinChains, refineLogoLabels, removeSpecklesKeepingStrokes, renderTaperedRibbon, repairThinMask } from './thinStroke';
 
 interface Rgb { r: number; g: number; b: number }
 interface Lab { l: number; a: number; b: number }
 interface PaletteColor { rgb: Rgb; lab: Lab; count: number }
 interface Component { pixels: number[]; minX: number; minY: number; maxX: number; maxY: number; area: number }
-interface LayerSplit { macro: Uint8Array; micro: Component[] }
 
 export interface LogoPipelineResult {
   svg: string;
@@ -36,6 +39,7 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   if (!palette.length) palette.push({ rgb: { r: 20, g: 42, b: 82 }, lab: rgbToLab({ r: 20, g: 42, b: 82 }), count: 1 });
 
   const labels = assignPixelsToPalette(source, foreground, palette, background);
+  refineLogoLabels(labels, palette.map((entry) => entry.rgb), background, source.width, source.height);
   const layerMasks = palette.map((_, index) => makeLayerMask(labels, index, source.width, source.height));
   for (const mask of layerMasks) preserveAndCleanLayer(mask, source.width, source.height);
 
@@ -45,20 +49,25 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
     if (!hasForeground(mask)) continue;
 
     const color = rgbCss(palette[index].rgb);
-    const { components } = extractComponents(mask, source.width, source.height);
-    const residual = new Uint8Array(mask.length);
+    for (const chain of liftThinChains(mask, source.width, source.height)) {
+      paths.push(renderTaperedRibbon(chain.points, chain.widths, color));
+    }
+    const { components, labels: componentLabels } = extractComponents(mask, source.width, source.height);
+    const tolerances = fitTolerances(options);
     for (const component of components) {
       const primitive = fitPrimitive(mask, source.width, source.height, component);
-      if (primitive) paths.push(renderPrimitive(primitive, color));
-      else for (const pixel of component.pixels) residual[pixel] = 1;
-    }
-    if (!hasForeground(residual)) continue;
-
-    const split = splitMacroAndMicro(residual, source.width, source.height);
-    if (hasForeground(split.macro)) {
-      paths.push(...traceBinaryLayer(split.macro, source.width, source.height, palette[index].rgb, options, false));
-    }
-    for (const component of split.micro) {
+      // A straight-line fit turns a gentle wave into a chord. Letters and
+      // swooshes stay filled outlines, so line primitives are not used here.
+      if (primitive && primitive.kind !== 'line') {
+        paths.push(renderPrimitive(primitive, color));
+        continue;
+      }
+      const fitted = fitComponentContours(source.width, source.height, component, componentLabels, tolerances);
+      if (fitted) {
+        paths.push(`<path fill="${color}" fill-rule="evenodd" d="${fitted}"/>`);
+        continue;
+      }
+      if (component.area < 18) continue;
       paths.push(...traceMicroComponent(component, source.width, palette[index].rgb, options));
     }
   }
@@ -66,21 +75,46 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   const tracedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${paths.join('')}</svg>`;
   const { svg, removedPaths } = stripBackgroundPaths(tracedSvg, background);
   const structural = inspectSvg(svg);
+  const smoothness = measureEdgeSmoothness(svg);
+  const paletteRgb = palette.map((entry) => entry.rgb);
   let fidelity: { score: number; warnings: string[] };
   try {
-    fidelity = await measureFidelity(source, svg, background, palette.map((p) => p.rgb));
+    fidelity = await measureFidelity(source, svg, background, paletteRgb);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'browser SVG rasterization failed';
-    fidelity = {
-      score: Math.min(90, structural.score),
-      warnings: [`Visual verification was unavailable (${reason}); retained the validated specialist logo trace.`],
-    };
+    try {
+      const rendered = rasterizeSvg(svg, source.width, source.height, background);
+      const compared = compareRasterBuffers(source, rendered, background, paletteRgb);
+      fidelity = { score: compared.score, warnings: compared.warnings };
+    } catch {
+      const reason = error instanceof Error ? error.message : 'browser SVG rasterization failed';
+      fidelity = {
+        score: Math.min(90, structural.score),
+        warnings: [`Visual verification was unavailable (${reason}); retained the validated specialist logo trace.`],
+      };
+    }
   }
   const warnings = [...structural.warnings, ...fidelity.warnings];
   if (removedPaths) warnings.push(`Removed ${removedPaths} traced canvas-noise layer${removedPaths === 1 ? '' : 's'}.`);
-  const score = Math.max(0, Math.min(structural.score, fidelity.score));
+  if (smoothness.score < 72) {
+    warnings.push(`Edge smoothness is ${smoothness.score}/100, so the quality score accounts for rough or broken outlines.`);
+  }
+  const score = combineLogoScore(structural.score, fidelity.score, smoothness.score);
 
-  return { svg, palette: palette.map((p) => p.rgb), quality: { ...structural, score, warnings } };
+  return {
+    svg,
+    palette: paletteRgb,
+    quality: { ...structural, score, warnings, edgeSmoothness: smoothness.score },
+  };
+}
+
+function fitTolerances(options: VectorizeOptions): { straight: number; curve: number; cornerDegrees: number } {
+  const smoothing = Math.max(0, Math.min(100, options.smoothing)) / 100;
+  const detail = Math.max(0, Math.min(100, options.detail)) / 100;
+  return {
+    straight: 1.2 + smoothing * 0.85 + (1 - detail) * 0.4,
+    curve: 1.05 + smoothing * 0.65 + (1 - detail) * 0.3,
+    cornerDegrees: 64 - smoothing * 16,
+  };
 }
 
 function stripBackgroundPaths(svg: string, background: Rgb): { svg: string; removedPaths: number } {
@@ -254,51 +288,8 @@ function preserveAndCleanLayer(mask: Uint8Array, width: number, height: number):
     for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (dx || dy) neighbours += copy[(y + dy) * width + x + dx];
     if (neighbours >= 7) mask[p] = 1;
   }
-  removeComponentsSmallerThan(mask, width, height, Math.max(3, Math.round((width * height) / 150_000)));
-}
-
-function splitMacroAndMicro(mask: Uint8Array, width: number, height: number): LayerSplit {
-  const macro = new Uint8Array(mask.length);
-  const micro: Component[] = [];
-  const visited = new Uint8Array(mask.length);
-  const queue = new Int32Array(mask.length);
-  const imageArea = width * height;
-  const maxMicroArea = Math.max(12, imageArea * 0.0045);
-  const maxMicroWidth = Math.max(4, width * 0.14);
-  const maxMicroHeight = Math.max(4, height * 0.085);
-
-  for (let start = 0; start < mask.length; start += 1) {
-    if (!mask[start] || visited[start]) continue;
-    let head = 0, tail = 0;
-    queue[tail++] = start; visited[start] = 1;
-    const pixels: number[] = [];
-    let minX = width, minY = height, maxX = 0, maxY = 0;
-
-    while (head < tail) {
-      const p = queue[head++];
-      pixels.push(p);
-      const x = p % width, y = Math.floor(p / width);
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (y < minY) minY = y; if (y > maxY) maxY = y;
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        if (!dx && !dy) continue;
-        const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-        const np = ny * width + nx;
-        if (!mask[np] || visited[np]) continue;
-        visited[np] = 1; queue[tail++] = np;
-      }
-    }
-
-    const boxWidth = maxX - minX + 1;
-    const boxHeight = maxY - minY + 1;
-    const area = pixels.length;
-    const isMicro = area <= maxMicroArea || boxWidth <= maxMicroWidth || boxHeight <= maxMicroHeight;
-    if (isMicro) micro.push({ pixels, minX, minY, maxX, maxY, area });
-    else for (const p of pixels) macro[p] = 1;
-  }
-
-  return { macro, micro };
+  repairThinMask(mask, width, height);
+  removeSpecklesKeepingStrokes(mask, width, height, Math.max(3, Math.round((width * height) / 150_000)));
 }
 
 /**
@@ -353,37 +344,6 @@ function traceMicroComponent(component: Component, sourceWidth: number, color: R
   const traced = ImageTracer.imagedataToSVG(image, traceOptions);
   const tags = extractColoredPaths(traced, color);
   return tags.map((tag) => `<g transform="translate(${originX} ${originY})">${tag}</g>`);
-}
-
-function traceBinaryLayer(mask: Uint8Array, width: number, height: number, color: Rgb, options: VectorizeOptions, micro: boolean): string[] {
-  const image = new ImageData(width, height);
-  const data = image.data;
-  for (let p = 0, i = 0; p < mask.length; p += 1, i += 4) {
-    if (mask[p]) { data[i] = 0; data[i + 1] = 0; data[i + 2] = 0; data[i + 3] = 255; }
-    else { data[i] = 255; data[i + 1] = 255; data[i + 2] = 255; data[i + 3] = 255; }
-  }
-  const detail = options.detail / 100;
-  const traceOptions = {
-    ltres: micro ? Math.max(0.055, 0.19 - detail * 0.10) : Math.max(0.12, 0.55 - detail * 0.32),
-    qtres: micro ? Math.max(0.075, 0.26 - detail * 0.14) : Math.max(0.18, 0.72 - detail * 0.40),
-    pathomit: 0,
-    rightangleenhance: true,
-    colorsampling: 0,
-    numberofcolors: 2,
-    mincolorratio: 0,
-    colorquantcycles: 1,
-    layering: 0,
-    strokewidth: 0,
-    linefilter: false,
-    scale: 1,
-    roundcoords: micro ? 6 : 5,
-    viewbox: true,
-    desc: false,
-    blurradius: 0,
-    blurdelta: 0,
-  } as Parameters<typeof ImageTracer.imagedataToSVG>[1];
-  const traced = ImageTracer.imagedataToSVG(image, traceOptions);
-  return extractColoredPaths(traced, color);
 }
 
 function extractColoredPaths(svg: string, color: Rgb): string[] {
@@ -524,36 +484,11 @@ function estimateBackground(source: ImageData): Rgb {
   return colors.length ? exactRepresentativeRgb(colors) : { r: 255, g: 255, b: 255 };
 }
 
-function erodeMask(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
-  const out = new Uint8Array(mask.length);
-  for (let y = radius; y < height - radius; y += 1) for (let x = radius; x < width - radius; x += 1) {
-    let keep = 1;
-    for (let dy = -radius; dy <= radius && keep; dy += 1) for (let dx = -radius; dx <= radius; dx += 1) if (!mask[(y + dy) * width + x + dx]) { keep = 0; break; }
-    out[y * width + x] = keep;
-  }
-  return out;
-}
-
 function cleanSpeckles(mask: Uint8Array, width: number, height: number): void {
   // Scale the speckle floor with the canvas. A two-pixel fragment on a 3000px
   // source is background noise, while genuine trademark dots and tagline glyphs
   // remain comfortably above this conservative threshold.
-  removeComponentsSmallerThan(mask, width, height, Math.max(2, Math.round((width * height) / 450_000)));
-}
-function removeComponentsSmallerThan(mask: Uint8Array, width: number, height: number, minimum: number): void {
-  const visited = new Uint8Array(mask.length); const queue = new Int32Array(mask.length);
-  for (let start = 0; start < mask.length; start += 1) {
-    if (!mask[start] || visited[start]) continue;
-    let head = 0, tail = 0; queue[tail++] = start; visited[start] = 1; const component: number[] = [];
-    while (head < tail) {
-      const p = queue[head++]; component.push(p); const x = p % width, y = Math.floor(p / width);
-      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-        const np = ny * width + nx; if (!mask[np] || visited[np]) continue; visited[np] = 1; queue[tail++] = np;
-      }
-    }
-    if (component.length < minimum) component.forEach((p) => { mask[p] = 0; });
-  }
+  removeSpecklesKeepingStrokes(mask, width, height, Math.max(2, Math.round((width * height) / 450_000)));
 }
 function hasForeground(mask: Uint8Array): boolean { return mask.some((v) => v === 1); }
 function hasEnough(mask: Uint8Array, minimum: number): boolean { let n = 0; for (const value of mask) if (value && ++n >= minimum) return true; return false; }

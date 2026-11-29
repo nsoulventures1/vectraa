@@ -76,6 +76,7 @@ export class JsVectorEngine implements VectorEngine {
           quality: {
             ...structural,
             score: Math.min(structural.score, result.quality.score),
+            edgeSmoothness: result.quality.edgeSmoothness,
             warnings: [...new Set([...structural.warnings, ...result.quality.warnings])],
           },
         };
@@ -142,6 +143,7 @@ export class JsVectorEngine implements VectorEngine {
           quality: {
             ...structural,
             score: Math.min(structural.score, result.quality.score),
+            edgeSmoothness: result.quality.edgeSmoothness,
             warnings: [...new Set([...structural.warnings, ...result.quality.warnings, 'Original source pixels preserved for high-fidelity logo colour extraction.'])],
           },
         };
