@@ -101,6 +101,12 @@
 .guideBody ul { background: #eef5ef; border-radius: 14px; margin: 18px 0 0; padding: 18px 22px 18px 42px; }
 .guideBody li + li { margin-top: 6px; }
 
+.guideTools ul { background: transparent; border-radius: 0; list-style: none; margin: 4px 0 0; padding: 0; }
+.guideTools li { border-top: 1px solid #e0e6e1; padding-top: 14px; }
+.guideTools li + li { margin-top: 14px; }
+.guideTools a { color: #1f5536; font-weight: 750; }
+.affiliateDisclosure { color: #526157; font-size: 14px; }
+
 .guideConversion { background: #e9f3eb; border: 1px solid #ccded0; border-radius: 20px; margin: 20px 0 60px; padding: clamp(26px, 5vw, 48px); }
 .guideConversion h2 { color: #173122; font-size: clamp(28px, 4vw, 42px); letter-spacing: -.04em; margin: 12px 0; }
 .guideConversion p { color: #526157; line-height: 1.65; max-width: 650px; }

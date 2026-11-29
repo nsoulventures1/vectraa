@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INFO_PAGES } from './info';
 import { LANDING_PAGES, currentLandingPage, inlineLinkSegments } from './landing';
-import { GUIDE_PAGES, currentGuidePage } from './guides';
+import { AFFILIATE_DISCLOSURE, AMAZON_ASSOCIATE_TAG, CREATIVE_FABRICA_URL, GUIDE_PAGES, currentGuidePage } from './guides';
 
 describe('SEO landing pages', () => {
   it('defines unique paths, titles and descriptions', () => {
@@ -90,7 +90,31 @@ describe('search-focused guides', () => {
       expect(page.sections.length).toBeGreaterThanOrEqual(4);
       expect(page.faqs.length).toBeGreaterThanOrEqual(3);
       expect(LANDING_PAGES.some((landing) => landing.path === page.relatedConverter.path)).toBe(true);
+      expect(page.tools.length).toBeGreaterThanOrEqual(3);
+      expect(page.tools.length).toBeLessThanOrEqual(4);
+      const fabrica = page.tools.filter((tool) => tool.href.startsWith('https://www.creativefabrica.com/'));
+      expect(fabrica.length).toBeLessThanOrEqual(2);
+      for (const tool of page.tools) {
+        expect(tool.name.length).toBeGreaterThan(2);
+        expect(tool.reason.length).toBeGreaterThan(20);
+        expect(tool.reason.length).toBeLessThan(180);
+        const url = new URL(tool.href);
+        expect(url.protocol).toBe('https:');
+        expect(tool.href).not.toMatch(/\/dp\/|\/gp\/product\//);
+        if (url.hostname === 'www.amazon.in') {
+          expect(url.pathname).toBe('/s');
+          expect(url.searchParams.get('tag')).toBe(AMAZON_ASSOCIATE_TAG);
+          expect(url.searchParams.get('k')?.length).toBeGreaterThan(0);
+        } else {
+          expect(tool.href).toBe(CREATIVE_FABRICA_URL);
+        }
+      }
     }
+  });
+
+  it('uses the required affiliate disclosure and one Creative Fabrica link per guide', () => {
+    expect(AFFILIATE_DISCLOSURE).toBe('Some links here are affiliate links. If you buy through them, Vectraa may earn a small commission at no extra cost to you. As an Amazon Associate I earn from qualifying purchases.');
+    expect(GUIDE_PAGES.every((page) => page.tools.filter((tool) => tool.href === CREATIVE_FABRICA_URL).length === 1)).toBe(true);
   });
 
   it('normalizes guide trailing slashes', () => {
