@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { AFFILIATE_DISCLOSURE, GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
 import { indexableRoutes, sitemapXml } from './routes';
 import { buildPageSchema } from './schema';
@@ -124,6 +125,28 @@ describe('prerendered HTML', () => {
     expect(home?.heading).toBe('Anything → Vector.');
     expect(home?.body).toContain('<h1>Anything <span>→</span> Vector.</h1>');
     expect(home?.body).not.toContain('class="heroLinks"');
+    const guides = renderedDocuments().filter((page) => page.kind === 'guide');
+    expect(guides).toHaveLength(4);
+    for (const guide of guides) {
+      const source = GUIDE_PAGES.find((page) => page.path === guide.path);
+      const lastHeading = source!.sections[source!.sections.length - 1].heading;
+      const toolsAt = guide.body.indexOf('class="guideTools"');
+      const faqAt = guide.body.indexOf('class="guideFaq"');
+      expect(guide.body.indexOf(lastHeading)).toBeLessThan(toolsAt);
+      expect(toolsAt).toBeLessThan(faqAt);
+      expect(guide.body).toContain(AFFILIATE_DISCLOSURE);
+      expect(guide.body.indexOf(AFFILIATE_DISCLOSURE)).toBeLessThan(guide.body.indexOf('rel="sponsored nofollow noopener"'));
+      expect(guide.body).toContain('target="_blank"');
+      expect(guide.body).toContain('tag=vectraa-21');
+      expect(guide.body).toContain('https://www.creativefabrica.com/ref/30517372/');
+      expect(guide.body).not.toContain('/dp/');
+    }
+    for (const page of renderedDocuments()) {
+      if (page.kind === 'guide') continue;
+      expect(page.body).not.toContain('affiliateDisclosure');
+      expect(page.body).not.toContain('amazon.in');
+      expect(page.body).not.toContain('creativefabrica.com');
+    }
     const privacy = renderedDocuments().find((page) => page.path === '/privacy');
     expect(privacy?.body.toLowerCase()).toContain('never leave the browser');
     expect(INFO_PAGES).toHaveLength(2);

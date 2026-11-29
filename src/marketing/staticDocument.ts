@@ -1,5 +1,5 @@
 import { HOME_FAQS } from './faq';
-import { GUIDE_PAGES, type GuidePage } from './guides';
+import { AFFILIATE_DISCLOSURE, GUIDE_PAGES, type GuidePage } from './guides';
 import { INFO_PAGES, type InfoPage } from './info';
 import { inlineLinkSegments, LANDING_PAGES, type LandingPage } from './landing';
 
@@ -62,10 +62,15 @@ export function renderLandingBody(page: LandingPage): string {
   return `${header([{ href: '/', label: 'Converter' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p>${links}</section>${studio()}${homeSections(page)}${footer()}</main>`;
 }
 
+function guideTools(page: GuidePage): string {
+  const items = page.tools.map((tool) => `<li><a href="${escapeHtml(tool.href)}" rel="sponsored nofollow noopener" target="_blank">${escapeHtml(tool.name)}</a> ${escapeHtml(tool.reason)}</li>`).join('');
+  return `<section class="guideTools"><h2>Tools I use</h2><p class="affiliateDisclosure">${escapeHtml(AFFILIATE_DISCLOSURE)}</p><ul>${items}</ul></section>`;
+}
+
 export function renderGuideBody(page: GuidePage): string {
   const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
   const faqs = `<section class="guideFaq"><h2>Questions before you export</h2><div class="faqList">${page.faqs.map((faq) => `<details><summary>${escapeHtml(faq.question)}</summary><p>${escapeHtml(faq.answer)}</p></details>`).join('')}</div></section>`;
-  return `${header([{ href: '/', label: 'Converter' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }])}<main><article id="guide" class="guidePage"><header class="guideHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p><div class="guideMeta"><span>Updated ${escapeHtml(page.updated)}</span><span>${escapeHtml(page.readingTime)}</span></div><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></header><div class="guideBody">${sections}</div>${faqs}<aside class="guideConversion"><span class="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source on your device and lets you inspect the SVG before downloading.</p><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></aside></article>${guideDirectory()}${converterDirectory()}${footer()}</main>`;
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }])}<main><article id="guide" class="guidePage"><header class="guideHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p><div class="guideMeta"><span>Updated ${escapeHtml(page.updated)}</span><span>${escapeHtml(page.readingTime)}</span></div><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></header><div class="guideBody">${sections}${guideTools(page)}</div>${faqs}<aside class="guideConversion"><span class="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source on your device and lets you inspect the SVG before downloading.</p><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></aside></article>${guideDirectory()}${converterDirectory()}${footer()}</main>`;
 }
 
 export function renderInfoBody(page: InfoPage): string {

@@ -6,6 +6,20 @@ export type GuideSection = {
   tips?: string[];
 };
 
+export type GuideTool = {
+  name: string;
+  reason: string;
+  href: string;
+};
+
+export const AMAZON_ASSOCIATE_TAG = 'vectraa-21';
+export const CREATIVE_FABRICA_URL = 'https://www.creativefabrica.com/ref/30517372/';
+export const AFFILIATE_DISCLOSURE = 'Some links here are affiliate links. If you buy through them, Vectraa may earn a small commission at no extra cost to you. As an Amazon Associate I earn from qualifying purchases.';
+
+export function amazonIndiaSearch(query: string): string {
+  return `https://www.amazon.in/s?k=${encodeURIComponent(query)}&tag=${AMAZON_ASSOCIATE_TAG}`;
+}
+
 export type GuidePage = {
   path: string;
   title: string;
@@ -16,6 +30,7 @@ export type GuidePage = {
   updated: string;
   readingTime: string;
   sections: GuideSection[];
+  tools: GuideTool[];
   faqs: Faq[];
   relatedConverter: { path: string; label: string };
 };
@@ -56,6 +71,12 @@ export const GUIDE_PAGES: GuidePage[] = [
         paragraphs: ['Very small text, gradients, photographic effects and badly damaged artwork may need manual redrawing. Automatic vectorization is strongest when the original has clear edges and a limited palette. Keep the original image as a visual reference and never replace an approved brand master without review.'],
       },
     ],
+    tools: [
+      { name: 'Drawing tablet', reason: 'Redraw thin lettering and broken edges when a trace is not clean enough to keep.', href: amazonIndiaSearch('drawing tablet') },
+      { name: 'Logo design book', reason: 'Check spacing, type and simple marks before you replace an approved brand file.', href: amazonIndiaSearch('logo design book') },
+      { name: 'Color swatch book', reason: 'Compare printed brand colors with the SVG instead of trusting the screen.', href: amazonIndiaSearch('color swatch book') },
+      { name: 'Font and logo SVG library', reason: 'Start from a real font or a simple logo graphic when the source image is too small to trace.', href: CREATIVE_FABRICA_URL },
+    ],
   },
   {
     path: '/guides/png-vs-svg-for-printing',
@@ -90,6 +111,12 @@ export const GUIDE_PAGES: GuidePage[] = [
         heading: 'Prepare files for a production handoff',
         paragraphs: ['Export the SVG at the intended proportions, inspect small details and keep a reference PNG alongside it. Always ask the production vendor which color mode, bleed, fonts and file format they require; SVG support varies between print and machine workflows.'],
       },
+    ],
+    tools: [
+      { name: 'Photo paper', reason: 'Proof a photograph as a PNG when tracing it would create thousands of shapes.', href: amazonIndiaSearch('photo paper') },
+      { name: 'Printable vinyl sheets', reason: 'Check a sign or label at the real print size, where a vector stays sharp.', href: amazonIndiaSearch('printable vinyl sheets') },
+      { name: 'Heat transfer vinyl', reason: 'Apparel and similar jobs need cuttable paths, not a PNG stretched to fit.', href: amazonIndiaSearch('heat transfer vinyl') },
+      { name: 'Print-ready SVG bundle', reason: 'Use a simple vector illustration when you do not have artwork that should be traced.', href: CREATIVE_FABRICA_URL },
     ],
   },
   {
@@ -126,6 +153,12 @@ export const GUIDE_PAGES: GuidePage[] = [
         paragraphs: ['Machine, blade, power, speed and material settings are not stored reliably as universal SVG instructions. Import the SVG into the machine’s software, check its physical dimensions and run a small test using the exact material. Follow the manufacturer’s safety guidance and never leave a laser unattended.'],
       },
     ],
+    tools: [
+      { name: 'Cricut Joy', reason: 'A small cutter for importing the SVG and testing a decal before a larger job.', href: amazonIndiaSearch('cricut joy') },
+      { name: 'Silhouette Cameo', reason: 'Another hobby cutter that follows SVG paths, so you can check the file in a second app.', href: amazonIndiaSearch('silhouette cameo') },
+      { name: 'Adhesive vinyl sheets', reason: 'Spare vinyl for a scrap test, so specks and tight gaps show up before the final cut.', href: amazonIndiaSearch('adhesive vinyl sheets') },
+      { name: 'Cut-file SVG bundle', reason: 'Start from a simple cut file when a photo is too detailed for the machine.', href: CREATIVE_FABRICA_URL },
+    ],
   },
   {
     path: '/guides/reduce-svg-nodes',
@@ -160,6 +193,12 @@ export const GUIDE_PAGES: GuidePage[] = [
         heading: 'Use the quality report as a warning system',
         paragraphs: ['Vectraa reports paths, approximate nodes, SVG size and visual fidelity. Treat these as diagnostic signals rather than a universal pass or fail score. A detailed illustration can legitimately be complex, while a simple logo should usually remain compact.'],
       },
+    ],
+    tools: [
+      { name: 'Drawing tablet', reason: 'Clean edges and remove texture before you trace, which keeps the node count down.', href: amazonIndiaSearch('drawing tablet') },
+      { name: 'Tracing lightbox', reason: 'Hold a printout over the original and see where extra nodes changed the shape.', href: amazonIndiaSearch('tracing lightbox') },
+      { name: 'Vector design book', reason: 'See which points to delete without closing a gap in a letter.', href: amazonIndiaSearch('vector graphic design book') },
+      { name: 'Simple SVG and font library', reason: 'Pick a simple icon or font instead of tracing a noisy photograph.', href: CREATIVE_FABRICA_URL },
     ],
   },
 ];

@@ -18,7 +18,7 @@ import { WorkspacePanel } from './workspace/WorkspacePanel';
 import './marketing.css';
 import { trackGrowthEvent } from './marketing/analytics';
 import { HOME_FAQS } from './marketing/faq';
-import { currentGuidePage, GUIDE_PAGES, type GuidePage } from './marketing/guides';
+import { AFFILIATE_DISCLOSURE, currentGuidePage, GUIDE_PAGES, type GuidePage } from './marketing/guides';
 import { InfoPageView, NotFoundPage } from './marketing/InfoPages';
 import { currentInfoPage } from './marketing/info';
 import { currentLandingPage, inlineLinkSegments, LANDING_PAGES } from './marketing/landing';
@@ -184,6 +184,10 @@ function HeroLinks({ source }: { source: string }) {
   return <p className="heroLinks">{inlineLinkSegments(source).map((segment, index) => segment.href ? <a key={`${segment.href}-${index}`} href={segment.href}>{segment.text}</a> : <span key={index}>{segment.text}</span>)}</p>;
 }
 
+function GuideTools({ tools }: { tools: GuidePage['tools'] }) {
+  return <section className="guideTools"><h2>Tools I use</h2><p className="affiliateDisclosure">{AFFILIATE_DISCLOSURE}</p><ul>{tools.map((tool) => <li key={tool.name}><a href={tool.href} rel="sponsored nofollow noopener" target="_blank">{tool.name}</a> {tool.reason}</li>)}</ul></section>;
+}
+
 function GuideDirectory() {
   return <section className="contentSection guideDirectory"><span className="sectionKicker">VECTOR LEARNING CENTER</span><h2>Get a better result before you export.</h2><p className="sectionLead">Practical guidance for logo cleanup, printing, cutting machines and manageable SVG files.</p><div className="guideCards">{GUIDE_PAGES.map((guide) => <a key={guide.path} href={guide.path}><span>{guide.eyebrow}</span><strong>{guide.heading}</strong><small>{guide.readingTime}</small></a>)}</div></section>;
 }
@@ -193,7 +197,7 @@ function GuideView({ page }: { page: GuidePage }) {
     <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="/">Converter</a><a href="#guide">Guide</a><a href="/about">About</a><a href="/privacy">Privacy</a></nav><div className="privacy">Free vector tools · private by design</div></header>
     <article id="guide" className="guidePage">
       <header className="guideHero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.heading}</h1><p className="lead">{page.lead}</p><div className="guideMeta"><span>Updated {page.updated}</span><span>{page.readingTime}</span></div><a className="guideCta" href={page.relatedConverter.path}>{page.relatedConverter.label} <span aria-hidden="true">→</span></a></header>
-      <div className="guideBody">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}</div>
+      <div className="guideBody">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}<GuideTools tools={page.tools} /></div>
       <section className="guideFaq"><h2>Questions before you export</h2><FaqList items={page.faqs} /></section>
       <aside className="guideConversion"><span className="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source, compares trace candidates and lets you inspect the SVG before downloading.</p><a className="guideCta" href={page.relatedConverter.path}>{page.relatedConverter.label} <span aria-hidden="true">→</span></a></aside>
     </article>
