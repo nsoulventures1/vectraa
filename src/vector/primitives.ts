@@ -148,6 +148,9 @@ function fitCircular(mask: Uint8Array, width: number, component: MaskComponent):
   const centerIndex = Math.floor(cy) * width + Math.floor(cx);
   const centerInComponent = component.pixels.includes(centerIndex);
   const thickness = outerMean - innerMean;
+  // Two concentric strokes share one component when letters do not bridge them.
+  // A single stroke would paint across the paper gap and look like one fat ring.
+  if (radialChannel(width, component, cx, cy)) return null;
   if (innerMean > Math.max(2.5, outerMean * 0.28) && !centerInComponent && innerDev < 0.9 + innerMean * 0.04) {
     const outerEdge = outerMean + 0.55;
     const innerEdge = Math.max(0, innerMean - 0.55);
@@ -169,6 +172,160 @@ function fitCircular(mask: Uint8Array, width: number, component: MaskComponent):
     return { kind: 'circle', cx, cy, r: radius };
   }
   return null;
+}
+
+const RADIAL_GAP = 2.6;
+
+interface RadialChannel {
+  cx: number;
+  cy: number;
+  gapStart: number;
+  gapEnd: number;
+}
+
+/**
+ * A paper channel between two concentric strokes. Returns null for a solid ring,
+ * whose pixel spacing is about one pixel and never a multi-pixel gap.
+ */
+function radialChannel(width: number, component: MaskComponent, cx: number, cy: number): RadialChannel | null {
+  const radiiByBin: number[][] = Array.from({ length: BINS }, () => []);
+  for (const index of component.pixels) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const dx = x + 0.5 - cx;
+    const dy = y + 0.5 - cy;
+    let bin = Math.floor(((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * BINS);
+    if (bin >= BINS) bin = 0;
+    radiiByBin[bin].push(Math.hypot(dx, dy));
+  }
+  const gaps: Array<{ start: number; end: number }> = [];
+  for (const list of radiiByBin) {
+    if (list.length < 4) continue;
+    list.sort((a, b) => a - b);
+    let best = 0;
+    let start = 0;
+    let end = 0;
+    for (let index = 1; index < list.length; index += 1) {
+      const gap = list[index] - list[index - 1];
+      if (gap > best) {
+        best = gap;
+        start = list[index - 1];
+        end = list[index];
+      }
+    }
+    if (best >= RADIAL_GAP) gaps.push({ start, end });
+  }
+  if (gaps.length < BINS * 0.72) return null;
+  const starts = gaps.map((gap) => gap.start).sort((a, b) => a - b);
+  const ends = gaps.map((gap) => gap.end).sort((a, b) => a - b);
+  const gapStart = starts[Math.floor(starts.length / 2)];
+  const gapEnd = ends[Math.floor(ends.length / 2)];
+  if (gapEnd - gapStart < RADIAL_GAP) return null;
+  const agree = gaps.filter((gap) => gap.end > gapStart + 0.4 && gap.start < gapEnd - 0.4).length;
+  if (agree < gaps.length * 0.75) return null;
+  return { cx, cy, gapStart, gapEnd };
+}
+
+/**
+ * Replace a double ring with two strokes and leave whatever sits in the gap
+ * (a letter that touches only the channel, a notch) to be traced on its own.
+ * A wobbly stamp that is not circular enough falls through with no strokes,
+ * so the contour keeps the real gap instead of a solid annulus.
+ */
+export function splitConcentricRings(
+  width: number,
+  height: number,
+  component: MaskComponent,
+): { rings: Primitive[]; leftovers: MaskComponent[]; labels: Int32Array | null } | null {
+  const boxW = component.maxX - component.minX + 1;
+  const boxH = component.maxY - component.minY + 1;
+  if (boxW < 16 || boxH < 16) return null;
+  if (Math.abs(boxW - boxH) / Math.max(boxW, boxH) > 0.12) return null;
+  const cx = (component.minX + component.maxX + 1) / 2;
+  const cy = (component.minY + component.maxY + 1) / 2;
+  const channel = radialChannel(width, component, cx, cy);
+  if (!channel) return null;
+  const inner = ringFromBand(width, component, cx, cy, (radius) => radius <= channel.gapStart + 0.35);
+  const outer = ringFromBand(width, component, cx, cy, (radius) => radius >= channel.gapEnd - 0.35);
+  if (!inner || !outer) return { rings: [], leftovers: [component], labels: null };
+  const gap = gapComponents(width, height, component, channel);
+  return { rings: [inner, outer], leftovers: gap.components, labels: gap.labels };
+}
+
+function ringFromBand(
+  width: number,
+  component: MaskComponent,
+  cx: number,
+  cy: number,
+  accept: (radius: number) => boolean,
+): Primitive | null {
+  const inners = new Float64Array(BINS).fill(Number.POSITIVE_INFINITY);
+  const outers = new Float64Array(BINS);
+  const counts = new Uint16Array(BINS);
+  let area = 0;
+  for (const index of component.pixels) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const dx = x + 0.5 - cx;
+    const dy = y + 0.5 - cy;
+    const radius = Math.hypot(dx, dy);
+    if (!accept(radius)) continue;
+    area += 1;
+    let bin = Math.floor(((Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2)) * BINS);
+    if (bin >= BINS) bin = 0;
+    counts[bin] += 1;
+    if (radius < inners[bin]) inners[bin] = radius;
+    if (radius > outers[bin]) outers[bin] = radius;
+  }
+  let covered = 0;
+  let outerSum = 0;
+  let innerSum = 0;
+  for (let bin = 0; bin < BINS; bin += 1) {
+    if (!counts[bin]) continue;
+    covered += 1;
+    outerSum += outers[bin];
+    innerSum += inners[bin];
+  }
+  if (covered < BINS * 0.8 || area < 20) return null;
+  const outerMean = outerSum / covered;
+  const innerMean = innerSum / covered;
+  const thickness = outerMean - innerMean;
+  if (thickness < 1.2 || outerMean < 4) return null;
+  let outerDev = 0;
+  for (let bin = 0; bin < BINS; bin += 1) {
+    if (!counts[bin]) continue;
+    outerDev += Math.abs(outers[bin] - outerMean);
+  }
+  outerDev /= covered;
+  if (outerDev > 1.4 + outerMean * 0.04) return null;
+  const outerEdge = outerMean + 0.5;
+  const innerEdge = Math.max(0, innerMean - 0.5);
+  const expected = Math.PI * (outerEdge * outerEdge - innerEdge * innerEdge);
+  if (expected <= 0 || Math.abs(area - expected) / expected > 0.42) return null;
+  return {
+    kind: 'ring',
+    cx,
+    cy,
+    r: (innerMean + outerMean) / 2,
+    strokeWidth: thickness + 1,
+  };
+}
+
+function gapComponents(
+  width: number,
+  height: number,
+  component: MaskComponent,
+  channel: RadialChannel,
+): { components: MaskComponent[]; labels: Int32Array } {
+  const mask = new Uint8Array(width * height);
+  for (const index of component.pixels) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const radius = Math.hypot(x + 0.5 - channel.cx, y + 0.5 - channel.cy);
+    if (radius > channel.gapStart + 0.35 && radius < channel.gapEnd - 0.35) mask[index] = 1;
+  }
+  const extracted = extractComponents(mask, width, height);
+  return { components: extracted.components.filter((piece) => piece.area >= 12), labels: extracted.labels };
 }
 
 function fitFilledRect(mask: Uint8Array, width: number, component: MaskComponent): Primitive | null {

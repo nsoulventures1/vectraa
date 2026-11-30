@@ -2,12 +2,12 @@ import ImageTracer from 'imagetracerjs';
 import { rgbCss } from './color';
 import { fitComponentContours } from './contourFit';
 import { learnSeparatedPalette } from './palette';
-import { extractComponents, fitPrimitive, renderPrimitive } from './primitives';
+import { extractComponents, fitPrimitive, renderPrimitive, splitConcentricRings, type MaskComponent } from './primitives';
 import type { VectorQuality, VectorizeOptions } from './types';
 import { inspectSvg } from './quality';
 import { combineLogoScore, measureEdgeSmoothness } from './smoothness';
 import { compareRasterBuffers, rasterizeSvg } from './svgRaster';
-import { liftThinChains, refineLogoLabels, removeSpecklesKeepingStrokes, renderTaperedRibbon, repairThinMask } from './thinStroke';
+import { liftThinChains, refineLogoLabels, removeDistantSpeckles, removeSpecklesKeepingStrokes, renderTaperedRibbon, repairThinMask } from './thinStroke';
 
 interface Rgb { r: number; g: number; b: number }
 interface Lab { l: number; a: number; b: number }
@@ -34,7 +34,7 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   const foreground = buildForegroundMask(source, background);
   cleanSpeckles(foreground, source.width, source.height);
 
-  const learned = learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background);
+  const learned = dropLightingTints(learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background), background);
   const palette: PaletteColor[] = learned.map((rgb) => ({ rgb, lab: rgbToLab(rgb), count: 1 }));
   if (!palette.length) palette.push({ rgb: { r: 20, g: 42, b: 82 }, lab: rgbToLab({ r: 20, g: 42, b: 82 }), count: 1 });
 
@@ -54,22 +54,35 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
     }
     const { components, labels: componentLabels } = extractComponents(mask, source.width, source.height);
     const tolerances = fitTolerances(options);
-    for (const component of components) {
+    const emit = (component: MaskComponent, labels: Int32Array, allowSplit: boolean) => {
+      if (allowSplit) {
+        const split = splitConcentricRings(source.width, source.height, component);
+        if (split) {
+          for (const ring of split.rings) paths.push(renderPrimitive(ring, color));
+          if (split.rings.length && split.labels) {
+            for (const piece of split.leftovers) emit(piece, split.labels, false);
+          } else {
+            emit(component, labels, false);
+          }
+          return;
+        }
+      }
       const primitive = fitPrimitive(mask, source.width, source.height, component);
       // A straight-line fit turns a gentle wave into a chord. Letters and
       // swooshes stay filled outlines, so line primitives are not used here.
       if (primitive && primitive.kind !== 'line') {
         paths.push(renderPrimitive(primitive, color));
-        continue;
+        return;
       }
-      const fitted = fitComponentContours(source.width, source.height, component, componentLabels, tolerances);
+      const fitted = fitComponentContours(source.width, source.height, component, labels, tolerances);
       if (fitted) {
         paths.push(`<path fill="${color}" fill-rule="evenodd" d="${fitted}"/>`);
-        continue;
+        return;
       }
-      if (component.area < 18) continue;
+      if (component.area < 18) return;
       paths.push(...traceMicroComponent(component, source.width, palette[index].rgb, options));
-    }
+    };
+    for (const component of components) emit(component, componentLabels, true);
   }
 
   const tracedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${paths.join('')}</svg>`;
@@ -103,6 +116,18 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
     palette: paletteRgb,
     quality: { ...structural, score, warnings, edgeSmoothness: smoothness.score },
   };
+}
+
+/** A pale, weakly saturated tint of a darker ink is paper lighting, not a second brand colour. */
+function dropLightingTints(colors: Rgb[], background: Rgb): Rgb[] {
+  const bgLum = luminance(background);
+  const kept = colors.filter((color) => {
+    const hsv = rgbToHsv(color);
+    const nearPaper = Math.abs(luminance(color) - bgLum) < 38 && hsv.s < 0.28 && hsv.v > 0.55;
+    if (!nearPaper) return true;
+    return !colors.some((other) => other !== color && luminance(other) < luminance(color) - 40 && rgbToHsv(other).s > 0.15);
+  });
+  return kept.length ? kept : colors;
 }
 
 function fitTolerances(options: VectorizeOptions): { straight: number; curve: number; cornerDegrees: number } {
@@ -288,6 +313,7 @@ function preserveAndCleanLayer(mask: Uint8Array, width: number, height: number):
   }
   repairThinMask(mask, width, height);
   removeSpecklesKeepingStrokes(mask, width, height, Math.max(3, Math.round((width * height) / 150_000)));
+  removeDistantSpeckles(mask, width, height);
 }
 
 /**
@@ -436,6 +462,7 @@ function cleanSpeckles(mask: Uint8Array, width: number, height: number): void {
   // source is background noise, while genuine trademark dots and tagline glyphs
   // remain comfortably above this conservative threshold.
   removeSpecklesKeepingStrokes(mask, width, height, Math.max(2, Math.round((width * height) / 450_000)));
+  removeDistantSpeckles(mask, width, height);
 }
 function hasForeground(mask: Uint8Array): boolean { return mask.some((v) => v === 1); }
 function hasEnough(mask: Uint8Array, minimum: number): boolean { let n = 0; for (const value of mask) if (value && ++n >= minimum) return true; return false; }
