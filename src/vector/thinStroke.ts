@@ -38,7 +38,7 @@ export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background:
     if (host >= 0) fringeHost[index] = host;
   }
 
-  const keep = fringeKeepMask(labels, width, height, fringeHost, counts);
+  const keep = fringeKeepMask(labels, width, height, fringeHost, counts, palette, background);
   for (let index = 0; index < labels.length; index += 1) {
     const label = labels[index];
     if (label < 0) continue;
@@ -50,7 +50,15 @@ export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background:
   majorityClean(labels, width, height);
 }
 
-function fringeKeepMask(labels: Int16Array, width: number, height: number, fringeHost: Int16Array, counts: Int32Array): Uint8Array {
+function fringeKeepMask(
+  labels: Int16Array,
+  width: number,
+  height: number,
+  fringeHost: Int16Array,
+  counts: Int32Array,
+  palette: Rgb[],
+  background: Rgb,
+): Uint8Array {
   const keep = new Uint8Array(labels.length);
   for (let label = 0; label < fringeHost.length; label += 1) {
     const host = fringeHost[label];
@@ -72,6 +80,9 @@ function fringeKeepMask(labels: Int16Array, width: number, height: number, fring
       // A halo wrapped around the ring touches the host almost everywhere.
       // A detached hairline does not, so the whole thin body is the stroke.
       if (touchingHost / component.area > 0.55) continue;
+      // A pale closed wash around a stamp is lighting, not the detached hairline this keep is for.
+      const wash = rgbToHsv(palette[label]);
+      if (wash.s < 0.22 && luminance(palette[label]) > 150 && luminance(palette[label]) > luminance(background) - 80) continue;
       for (const pixel of component.pixels) thinBody[pixel] = 1;
     }
     for (let y = 0; y < height; y += 1) {
@@ -161,6 +172,73 @@ export function removeSpecklesKeepingStrokes(mask: Uint8Array, width: number, he
     if (component.area >= minimum || thin) continue;
     for (const pixel of component.pixels) mask[pixel] = 0;
   }
+}
+
+/**
+ * Drop photo dust: a component that is tiny for this canvas and sits away from
+ * the artwork. The star, a TM, and a notch touching a letter are close to a
+ * larger mass, so they stay.
+ */
+export function removeDistantSpeckles(mask: Uint8Array, width: number, height: number): void {
+  const { components } = extractComponents(mask, width, height);
+  if (components.length < 2) return;
+  const tiny = Math.max(18, Math.round(width * height * 0.00012));
+  // A pixel or two of contact keeps a serif or a notch. A wider paper gap is dust.
+  const far = 2;
+  const seeds = components.filter((component) => !isTinySpeck(component, tiny));
+  if (!seeds.length) return;
+  const distance = new Int16Array(mask.length);
+  distance.fill(-1);
+  const queue = new Int32Array(mask.length);
+  let head = 0;
+  let tail = 0;
+  for (const seed of seeds) {
+    for (const pixel of seed.pixels) {
+      if (distance[pixel] !== -1) continue;
+      distance[pixel] = 0;
+      queue[tail++] = pixel;
+    }
+  }
+  while (head < tail) {
+    const index = queue[head++];
+    if (distance[index] >= far) continue;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    const neighbors = [index - 1, index + 1, index - width, index + width];
+    const xs = [x - 1, x + 1, x, x];
+    const ys = [y, y, y - 1, y + 1];
+    for (let side = 0; side < 4; side += 1) {
+      const nx = xs[side];
+      const ny = ys[side];
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const next = neighbors[side];
+      if (distance[next] !== -1) continue;
+      distance[next] = distance[index] + 1;
+      queue[tail++] = next;
+    }
+  }
+  for (const component of components) {
+    if (!isTinySpeck(component, tiny)) continue;
+    let nearArtwork = false;
+    for (const pixel of component.pixels) {
+      if (distance[pixel] !== -1 && distance[pixel] <= far) {
+        nearArtwork = true;
+        break;
+      }
+    }
+    if (nearArtwork) continue;
+    for (const pixel of component.pixels) mask[pixel] = 0;
+  }
+}
+
+function isTinySpeck(component: { pixels: number[]; minX: number; minY: number; maxX: number; maxY: number; area: number }, tiny: number): boolean {
+  if (component.area > tiny) return false;
+  const span = Math.max(component.maxX - component.minX + 1, component.maxY - component.minY + 1, 1);
+  const thickness = component.area / span;
+  // Hairline fragments are chained back into a stroke later. Dust is rounder.
+  if (span >= 8 && thickness <= 4.2) return false;
+  if (thickness <= 3.4 && component.area >= 2 && component.area <= 80) return false;
+  return true;
 }
 
 interface ChainPoint {
