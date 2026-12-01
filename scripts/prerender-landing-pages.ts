@@ -44,7 +44,7 @@ function applyDocument(document: RenderedDocument, options: { notFound?: boolean
     heading: document.heading,
     faqs: document.faqs,
     datePublished: document.kind === 'guide' ? '2026-10-05' : undefined,
-    dateModified: document.kind === 'guide' ? '2026-11-22' : undefined,
+    dateModified: document.kind === 'guide' ? document.lastmod : undefined,
   });
   const json = schema ? serializeJsonLd(schema) : '';
   html = html.replace(/<script id="vectraa-page-schema" type="application\/ld\+json">[\s\S]*?<\/script>/, `<script id="vectraa-page-schema" type="application/ld+json">${json}</script>`);

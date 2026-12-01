@@ -5,7 +5,7 @@ import type { LandingPage } from './landing';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd, type SchemaPage } from './schema';
 
 const DEFAULT_TITLE = 'Vectraa — Free JPG, PNG & WebP to SVG Vector Converter';
-const DEFAULT_DESCRIPTION = 'Vectraa is a free online vector converter for turning JPG, PNG and WebP images into clean SVG paths. Smart tracing, no account, and private browser processing. Images are not uploaded.';
+export const HOME_DESCRIPTION = 'Free image to SVG converter that runs in your browser. Trace messy photos of logos, stamps and signatures. Your image is never uploaded.';
 
 function setMeta(selector: string, attribute: string, value: string) {
   document.querySelector<HTMLMetaElement>(selector)?.setAttribute(attribute, value);
@@ -37,7 +37,7 @@ export function pageModel(target: MetadataTarget): SchemaPage {
       heading: target.guide.heading,
       faqs: target.guide.faqs,
       datePublished: '2026-10-05',
-      dateModified: '2026-11-22',
+      dateModified: target.guide.lastmod,
     };
   }
   if (target.info) {
@@ -56,21 +56,21 @@ export function pageModel(target: MetadataTarget): SchemaPage {
       title: target.landing.title,
       description: target.landing.description,
       heading: target.landing.heading,
-      faqs: HOME_FAQS,
+      faqs: target.landing.faqs ?? HOME_FAQS,
     };
   }
   return {
     kind: 'home',
     path: '/',
     title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
+    description: HOME_DESCRIPTION,
     heading: 'Anything → Vector.',
     faqs: HOME_FAQS,
   };
 }
 
 export function applyPageMetadata(target: MetadataTarget | LandingPage | GuidePage | null) {
-  const model = pageModel(isMetadataTarget(target) ? target : { landing: target && !('sections' in target) ? target : null, guide: target && 'sections' in target ? target : null });
+  const model = pageModel(isMetadataTarget(target) ? target : { landing: target && 'benefits' in target ? target : null, guide: target && 'tools' in target ? target : null });
   document.title = model.title;
   setMeta('meta[name="description"]', 'content', model.description);
   setMeta('meta[property="og:title"]', 'content', model.title);

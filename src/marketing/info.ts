@@ -5,6 +5,7 @@ export type InfoPage = {
   eyebrow: string;
   heading: string;
   lead: string;
+  lastmod: string;
   sections: Array<{ heading: string; paragraphs: string[] }>;
 };
 
@@ -15,13 +16,14 @@ export const INFO_PAGES: InfoPage[] = [
     description: 'Vectraa converts images to SVG in your browser. The picture and the SVG never leave your device, and you do not need an account.',
     eyebrow: 'PRIVACY POLICY',
     heading: 'Your images never leave the browser.',
-    lead: 'Vectraa is a free image-to-SVG converter that runs on your device. The picture you choose is not uploaded to us.',
+    lead: 'Vectraa is a free image-to-SVG converter that runs on your device. Your image is never uploaded.',
+    lastmod: '2026-12-01',
     sections: [
       {
         heading: 'What stays on your device',
         paragraphs: [
           'The JPG, PNG or WebP you open is decoded and traced in your browser. Vectraa does not receive the image, and it does not receive the SVG. Closing the tab discards the picture from the converter.',
-          'Basic conversion does not require an account, and the downloaded SVG has no watermark.',
+          'Conversion does not require an account, and the downloaded SVG has no watermark.',
         ],
       },
       {
@@ -48,10 +50,11 @@ export const INFO_PAGES: InfoPage[] = [
   {
     path: '/about',
     title: 'About Vectraa — Private Image to SVG Converter',
-    description: 'Vectraa is a free, private, in-browser converter that turns JPG, PNG and WebP artwork into genuine SVG paths. Images are not uploaded.',
+    description: 'Vectraa is a free, private, in-browser converter that turns JPG, PNG and WebP artwork into genuine SVG paths. Your image is never uploaded.',
     eyebrow: 'ABOUT VECTRAA',
     heading: 'Vectraa converts images to vectors, privately.',
-    lead: 'Vectraa (vectraa.com) turns JPG, PNG and WebP artwork into real SVG paths, free, in your browser.',
+    lead: 'Vectraa (vectraa.com) turns JPG, PNG and WebP artwork — including a photo of a logo, stamp or signature — into real SVG paths, free, in your browser.',
+    lastmod: '2026-12-01',
     sections: [
       {
         heading: 'What you can convert',
@@ -63,7 +66,7 @@ export const INFO_PAGES: InfoPage[] = [
       {
         heading: 'Why it stays in the browser',
         paragraphs: [
-          'Tracing runs on your device. Vectraa does not upload the image for basic conversion, does not require an account, and does not add a watermark.',
+          'Tracing runs on your device. Your image is never uploaded. Vectraa does not require an account and does not add a watermark.',
           'You can read the plain-language version of that promise on the privacy policy.',
         ],
       },

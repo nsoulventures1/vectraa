@@ -2,9 +2,9 @@ import { HOME_FAQS } from './faq';
 import { AFFILIATE_DISCLOSURE, GUIDE_PAGES, type GuidePage } from './guides';
 import { INFO_PAGES, type InfoPage } from './info';
 import { inlineLinkSegments, LANDING_PAGES, type LandingPage } from './landing';
+import { HOME_DESCRIPTION } from './metadata';
 
 const HOME_TITLE = 'Vectraa — Free JPG, PNG & WebP to SVG Vector Converter';
-const HOME_DESCRIPTION = 'Vectraa is a free online vector converter for turning JPG, PNG and WebP images into clean SVG paths. Smart tracing, no account, and private browser processing. Images are not uploaded.';
 
 export function escapeHtml(value: string): string {
   return value
@@ -38,6 +38,23 @@ function faqBlock(items: Array<{ question: string; answer: string }>): string {
   return `<section id="faq" class="contentSection"><span class="sectionKicker">FAQ</span><h2>Useful answers before you export.</h2><div class="faqList">${details}</div></section>`;
 }
 
+function relatedConverters(page: LandingPage): string {
+  const links = page.related.map((link) => `<a href="${escapeHtml(link.path)}">${escapeHtml(link.label)}</a>`).join('');
+  return `<section class="contentSection converterDirectory relatedConverters"><span class="sectionKicker">RELATED CONVERTERS</span><h2>Related converters</h2><nav>${links}</nav><p class="sectionLead"><a href="${escapeHtml(page.guide.path)}">${escapeHtml(page.guide.label)}</a></p></section>`;
+}
+
+function landingArticle(page: LandingPage): string {
+  if (!page.sections?.length && !page.limits?.length && !page.example) return '';
+  const sections = (page.sections ?? []).map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
+  const example = page.example ? `<figure class="beforeAfter"><img src="${escapeHtml(page.example.beforeSrc)}" alt="${escapeHtml(page.example.beforeAlt)}" width="655" height="663" /><img src="${escapeHtml(page.example.afterSrc)}" alt="${escapeHtml(page.example.afterAlt)}" width="655" height="663" /><figcaption>${escapeHtml(page.example.caption)}</figcaption></figure>` : '';
+  const limits = page.limits?.length ? `<section><h2>Honest limits</h2><ul>${page.limits.map((limit) => `<li>${escapeHtml(limit)}</li>`).join('')}</ul></section>` : '';
+  return `<div class="guideBody landingArticle">${sections}${example}${limits}</div>`;
+}
+
+function guideCtas(page: GuidePage): string {
+  return `<div class="guideCtas">${page.relatedConverters.map((link, index) => `<a class="${index === 0 ? 'guideCta' : 'guideCta guideCtaSecondary'}" href="${escapeHtml(link.path)}">${escapeHtml(link.label)} <span aria-hidden="true">→</span></a>`).join('')}</div>`;
+}
+
 function inlineLinksHtml(source: string): string {
   return inlineLinkSegments(source).map((segment) => segment.href
     ? `<a href="${escapeHtml(segment.href)}">${escapeHtml(segment.text)}</a>`
@@ -45,16 +62,16 @@ function inlineLinksHtml(source: string): string {
 }
 
 function studio(): string {
-  return `<section class="studio" aria-label="Converter"><div class="source card"><div class="cardHead"><span>ORIGINAL</span></div><div class="drop"><span class="uploadIcon">↑</span><strong>Drop your image here</strong><small>The converter runs in your browser. JPG, PNG, WebP · up to 20 MB. Your image is not uploaded.</small></div></div><div class="result card"><div class="cardHead"><span>VECTOR</span></div><div class="empty"><span>◇</span><strong>Your vector will appear here</strong><small>Real SVG paths — not a raster image wrapped in an SVG file.</small></div></div></section>`;
+  return `<section class="studio" aria-label="Converter"><div class="source card"><div class="cardHead"><span>ORIGINAL</span></div><div class="drop"><span class="uploadIcon">↑</span><strong>Drop your image here</strong><small>The converter runs in your browser. JPG, PNG, WebP · up to 20 MB. Your image is never uploaded.</small></div></div><div class="result card"><div class="cardHead"><span>VECTOR</span></div><div class="empty"><span>◇</span><strong>Your vector will appear here</strong><small>Real SVG paths — not a raster image wrapped in an SVG file.</small></div></div></section>`;
 }
 
 function homeSections(page: LandingPage | null): string {
-  const landing = page ? `<section class="contentSection landingContent"><span class="sectionKicker">BUILT FOR THIS WORKFLOW</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div></section>` : '';
-  return `<section class="trust"><div><b>01</b><strong>Local processing</strong><p>Your image stays in the browser. Basic conversion is not uploaded.</p></div><div><b>02</b><strong>Smart adaptive tracing</strong><p>Vectraa spends extra passes only when the quality data says they are useful.</p></div><div><b>03</b><strong>No account. No watermark.</strong><p>Convert and download without creating an account.</p></div></section><section id="how-it-works" class="contentSection"><span class="sectionKicker">HOW IT WORKS</span><h2>From raster image to genuine SVG paths.</h2><div class="contentGrid"><article><b>1</b><h3>Analyze</h3><p>Vectraa inspects the image locally and recommends a tracing workflow based on detail, colors, transparency and edge structure.</p></article><article><b>2</b><h3>Trace intelligently</h3><p>Adaptive passes balance visual similarity against clean, editable vector structure.</p></article><article><b>3</b><h3>Inspect and export</h3><p>Compare the original with the SVG, review vector health, and download a clean SVG file.</p></article></div></section><section id="privacy" class="contentSection privacySection"><span class="sectionKicker">PRIVACY</span><h2>Your artwork stays in your browser.</h2><p class="sectionLead">Vectraa traces JPG, PNG and WebP files on your device. The image and the SVG are not uploaded. <a href="/privacy">Read the privacy policy</a>.</p><div class="privacyFacts"><span>No account required</span><span>No watermark</span><span>Images never leave the browser</span></div></section>${faqBlock(HOME_FAQS)}${landing}${guideDirectory()}${converterDirectory()}`;
+  const landing = page ? `<section class="contentSection landingContent"><span class="sectionKicker">BUILT FOR THIS WORKFLOW</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div>${landingArticle(page)}</section>${relatedConverters(page)}` : '';
+  return `<section class="trust"><div><b>01</b><strong>Local processing</strong><p>Your image is never uploaded.</p></div><div><b>02</b><strong>Smart adaptive tracing</strong><p>Vectraa spends extra passes only when the quality data says they are useful.</p></div><div><b>03</b><strong>No account. No watermark.</strong><p>Convert and download without creating an account.</p></div></section><section id="how-it-works" class="contentSection"><span class="sectionKicker">HOW IT WORKS</span><h2>From raster image to genuine SVG paths.</h2><div class="contentGrid"><article><b>1</b><h3>Analyze</h3><p>Vectraa inspects the image locally and recommends a tracing workflow based on detail, colors, transparency and edge structure.</p></article><article><b>2</b><h3>Trace intelligently</h3><p>Adaptive passes balance visual similarity against clean, editable vector structure.</p></article><article><b>3</b><h3>Inspect and export</h3><p>Compare the original with the SVG. The vector health score tells you if the file is clean before you download.</p></article></div></section><section id="privacy" class="contentSection privacySection"><span class="sectionKicker">PRIVACY</span><h2>Your artwork stays in your browser.</h2><p class="sectionLead">Vectraa traces JPG, PNG and WebP files on your device. Your image is never uploaded. <a href="/privacy">Read the privacy policy</a>.</p><div class="privacyFacts"><span>No account required</span><span>No watermark</span><span>Images never leave the browser</span></div></section>${faqBlock(page?.faqs ?? HOME_FAQS)}${landing}${guideDirectory()}${converterDirectory()}`;
 }
 
 export function renderHomeBody(): string {
-  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn JPG, PNG and WebP artwork into clean, scalable SVG — directly in your browser. Images are not uploaded.</p></section>${studio()}${homeSections(null)}${footer()}</main>`;
+  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.</p></section>${studio()}${homeSections(null)}${footer()}</main>`;
 }
 
 export function renderLandingBody(page: LandingPage): string {
@@ -70,7 +87,7 @@ function guideTools(page: GuidePage): string {
 export function renderGuideBody(page: GuidePage): string {
   const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
   const faqs = `<section class="guideFaq"><h2>Questions before you export</h2><div class="faqList">${page.faqs.map((faq) => `<details><summary>${escapeHtml(faq.question)}</summary><p>${escapeHtml(faq.answer)}</p></details>`).join('')}</div></section>`;
-  return `${header([{ href: '/', label: 'Converter' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }])}<main><article id="guide" class="guidePage"><header class="guideHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p><div class="guideMeta"><span>Updated ${escapeHtml(page.updated)}</span><span>${escapeHtml(page.readingTime)}</span></div><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></header><div class="guideBody">${sections}${guideTools(page)}</div>${faqs}<aside class="guideConversion"><span class="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source on your device and lets you inspect the SVG before downloading.</p><a class="guideCta" href="${escapeHtml(page.relatedConverter.path)}">${escapeHtml(page.relatedConverter.label)} <span aria-hidden="true">→</span></a></aside></article>${guideDirectory()}${converterDirectory()}${footer()}</main>`;
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }])}<main><article id="guide" class="guidePage"><header class="guideHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p><div class="guideMeta"><span>Updated ${escapeHtml(page.updated)}</span><span>${escapeHtml(page.readingTime)}</span></div>${guideCtas(page)}</header><div class="guideBody">${sections}${guideTools(page)}</div>${faqs}<aside class="guideConversion"><span class="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source on your device and lets you inspect the SVG before downloading.</p>${guideCtas(page)}</aside></article>${guideDirectory()}${converterDirectory()}${footer()}</main>`;
 }
 
 export function renderInfoBody(page: InfoPage): string {
@@ -99,6 +116,7 @@ export type RenderedDocument = {
   body: string;
   kind: 'home' | 'landing' | 'guide' | 'info' | 'not-found';
   faqs?: Array<{ question: string; answer: string }>;
+  lastmod?: string;
   robots: string;
   ogType: 'website' | 'article';
 };
@@ -123,7 +141,8 @@ export function renderedDocuments(): RenderedDocument[] {
       heading: page.heading,
       body: renderLandingBody(page),
       kind: 'landing' as const,
-      faqs: HOME_FAQS,
+      faqs: page.faqs ?? HOME_FAQS,
+      lastmod: page.lastmod,
       robots: 'index,follow,max-image-preview:large',
       ogType: 'website' as const,
     })),
@@ -135,6 +154,7 @@ export function renderedDocuments(): RenderedDocument[] {
       body: renderGuideBody(page),
       kind: 'guide' as const,
       faqs: page.faqs,
+      lastmod: page.lastmod,
       robots: 'index,follow,max-image-preview:large',
       ogType: 'article' as const,
     })),

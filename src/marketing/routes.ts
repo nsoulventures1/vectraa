@@ -1,9 +1,9 @@
 import { GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
 import { LANDING_PAGES } from './landing';
-import { CONTENT_UPDATED } from './schema';
 
-export const SITEMAP_LASTMOD = CONTENT_UPDATED;
+/** Homepage copy last changed on this date. Other URLs carry their own lastmod. */
+export const HOME_LASTMOD = '2026-12-01';
 
 export type IndexableRoute = {
   path: string;
@@ -12,10 +12,10 @@ export type IndexableRoute = {
 
 export function indexableRoutes(): IndexableRoute[] {
   return [
-    { path: '/', lastmod: SITEMAP_LASTMOD },
-    ...LANDING_PAGES.map((page) => ({ path: page.path, lastmod: SITEMAP_LASTMOD })),
-    ...GUIDE_PAGES.map((page) => ({ path: page.path, lastmod: SITEMAP_LASTMOD })),
-    ...INFO_PAGES.map((page) => ({ path: page.path, lastmod: SITEMAP_LASTMOD })),
+    { path: '/', lastmod: HOME_LASTMOD },
+    ...LANDING_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
+    ...GUIDE_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
+    ...INFO_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
   ];
 }
 

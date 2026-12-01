@@ -12,7 +12,7 @@ describe('SEO landing pages', () => {
       expect(page.description.length).toBeGreaterThan(80);
       expect(page.benefits).toHaveLength(3);
     }
-    for (const path of ['/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg']) {
+    for (const path of ['/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg']) {
       expect(LANDING_PAGES.some((page) => page.path === path)).toBe(true);
     }
   });
@@ -41,11 +41,11 @@ describe('SEO landing pages', () => {
       },
       {
         path: '/jpg-to-svg',
-        title: 'JPG to SVG Converter — Free JPG to Vector Online | Vectraa',
-        description: 'Convert a JPG to SVG or a vector online, free in your browser. Vectraa traces JPEG images into editable SVG paths with no upload, no account and no watermark.',
-        eyebrow: 'FREE JPG TO SVG CONVERTER',
-        heading: 'JPG to SVG — a free JPG to vector converter.',
-        lead: 'Convert a JPG or JPEG to SVG online, in your browser. This free JPG-to-vector converter does not upload your image and does not add a watermark to the SVG.',
+        title: 'JPG to Vector Converter — Free JPG to SVG Online | Vectraa',
+        description: 'Free JPG to vector converter. Vectraa traces JPEG images, including phone photos, into editable SVG paths with no upload, no account and no watermark.',
+        eyebrow: 'FREE JPG TO VECTOR CONVERTER',
+        heading: 'JPG to vector converter.',
+        lead: 'Convert a JPG or JPEG to a vector SVG online, in your browser. This free JPG to vector converter never uploads your image and does not add a watermark.',
         links: 'For other formats, use the [image to SVG](/image-to-svg) or [PNG to SVG](/png-to-svg) converter. If the JPG is a logo, see [how to convert a logo to SVG](/guides/convert-logo-to-svg).',
       },
       {
@@ -79,6 +79,44 @@ describe('SEO landing pages', () => {
   });
 });
 
+describe('messy-photo landing pages', () => {
+  it('gives every converter a related block, a guide, and its own lastmod', () => {
+    const guides = new Set(GUIDE_PAGES.map((page) => page.path));
+    const landings = new Set(LANDING_PAGES.map((page) => page.path));
+    for (const page of LANDING_PAGES) {
+      expect(page.related.length, page.path).toBeGreaterThanOrEqual(3);
+      expect(page.related.length, page.path).toBeLessThanOrEqual(4);
+      expect(guides.has(page.guide.path), page.guide.path).toBe(true);
+      expect(page.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      for (const link of page.related) {
+        expect(landings.has(link.path), link.path).toBe(true);
+        expect(link.path).not.toBe(page.path);
+      }
+    }
+  });
+
+  it('publishes original stamp and photo-of-logo pages', () => {
+    const stamp = LANDING_PAGES.find((page) => page.path === '/stamp-to-svg');
+    const photo = LANDING_PAGES.find((page) => page.path === '/photo-of-logo-to-svg');
+    expect(stamp?.heading).toBe('Company stamp and seal to SVG.');
+    expect(stamp?.title).toContain('Vectraa');
+    expect(stamp?.description.length).toBeGreaterThan(80);
+    expect(stamp?.sections?.length).toBeGreaterThanOrEqual(3);
+    expect(stamp?.faqs?.length).toBeGreaterThanOrEqual(3);
+    expect(stamp?.limits?.some((limit) => /entitled/i.test(limit))).toBe(true);
+    expect(stamp?.example).toMatchObject({ beforeSrc: '/examples/nsoul-stamp.png', afterSrc: '/examples/nsoul-stamp.svg' });
+    expect(photo?.title).toBe('Convert a Photo or WhatsApp Logo to SVG | Vectraa');
+    expect(photo?.heading).toBe('Convert a photo or WhatsApp image of a logo to SVG.');
+    expect(photo?.description.length).toBeGreaterThan(80);
+    expect(photo?.sections?.some((section) => section.paragraphs.join(' ').includes('vector health score'))).toBe(true);
+    expect(photo?.faqs?.length).toBeGreaterThanOrEqual(3);
+    expect(photo?.limits?.length).toBeGreaterThanOrEqual(3);
+    const vector = LANDING_PAGES.find((page) => page.path === '/image-to-vector');
+    expect(vector?.title).toBe('Convert Image to Vector Art Online Free | Vectraa');
+    expect(vector?.heading).toBe('Convert image to vector art.');
+  });
+});
+
 describe('search-focused guides', () => {
   it('defines unique, substantial pages with relevant converter links', () => {
     expect(new Set(GUIDE_PAGES.map((page) => page.path)).size).toBe(GUIDE_PAGES.length);
@@ -89,7 +127,11 @@ describe('search-focused guides', () => {
       expect(page.title).toContain('Vectraa');
       expect(page.sections.length).toBeGreaterThanOrEqual(4);
       expect(page.faqs.length).toBeGreaterThanOrEqual(3);
-      expect(LANDING_PAGES.some((landing) => landing.path === page.relatedConverter.path)).toBe(true);
+      expect(page.relatedConverters.length).toBeGreaterThanOrEqual(2);
+      expect(page.relatedConverters.length).toBeLessThanOrEqual(3);
+      for (const converter of page.relatedConverters) {
+        expect(LANDING_PAGES.some((landing) => landing.path === converter.path), converter.path).toBe(true);
+      }
       expect(page.tools.length).toBeGreaterThanOrEqual(3);
       expect(page.tools.length).toBeLessThanOrEqual(4);
       const fabrica = page.tools.filter((tool) => tool.href.startsWith('https://www.creativefabrica.com/'));
