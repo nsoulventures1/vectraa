@@ -80,6 +80,20 @@ async function createDarkEmblemFixture(page: Page): Promise<Buffer> {
   return Buffer.from(dataUrl.split(',')[1], 'base64');
 }
 
+test('stamp and photo landing pages embed the converter', async ({ page }) => {
+  await page.goto('/stamp-to-svg');
+  await expect(page.getByRole('heading', { level: 1, name: 'Company stamp and seal to SVG.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Related converters' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /NSoul Ventures rubber stamp/ })).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toBeAttached();
+
+  await page.goto('/photo-of-logo-to-svg');
+  await expect(page.getByRole('heading', { level: 1, name: 'Convert a photo or WhatsApp image of a logo to SVG.' })).toBeVisible();
+  await expect(page.getByText(/vector health score/i).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'How to convert a logo to SVG without losing quality', exact: true })).toBeVisible();
+  await expect(page.locator('input[type="file"]')).toBeAttached();
+});
+
 test('production converter loads, vectorizes, records local workspace metadata, and exposes SVG download', async ({ page }) => {
   await page.goto('/');
 

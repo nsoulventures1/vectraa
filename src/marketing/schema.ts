@@ -5,8 +5,6 @@ export const OG_IMAGE_PATH = '/og-image.png';
 export const OG_IMAGE_URL = `${SITE_ORIGIN}${OG_IMAGE_PATH}`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export const CONTENT_UPDATED = '2026-11-22';
-
 export type SchemaKind = 'home' | 'landing' | 'guide' | 'info' | 'not-found';
 
 export type SchemaPage = {
@@ -68,14 +66,17 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
       browserRequirements: 'Requires JavaScript. Runs locally in a current browser.',
       isAccessibleForFree: true,
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      description: 'Vectraa converts JPG, PNG and WebP images to genuine SVG paths in the browser. Images are not uploaded.',
+      description: 'Vectraa converts JPG, PNG and WebP images, including photos of logos, stamps and signatures, to genuine SVG paths in the browser. Your image is never uploaded.',
       featureList: [
         'PNG to SVG',
         'JPG to SVG',
         'WebP to SVG',
         'Signature to SVG',
         'Logo to SVG',
+        'Stamp and seal to SVG',
+        'Photo of a logo to SVG',
         'PNG to SVG for Cricut',
+        'Vector health score before download',
         'Private conversion with no upload',
       ],
     });
@@ -100,7 +101,7 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
       headline: page.heading ?? page.title,
       description: page.description,
       datePublished: page.datePublished ?? '2026-10-05',
-      dateModified: page.dateModified ?? CONTENT_UPDATED,
+      ...(page.dateModified ? { dateModified: page.dateModified } : {}),
       mainEntityOfPage: url,
       author: { '@id': organizationId },
       publisher: { '@id': organizationId },

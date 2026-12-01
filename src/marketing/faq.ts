@@ -10,7 +10,7 @@ export const HOME_FAQS: Faq[] = [
   },
   {
     question: 'Does my image leave my browser?',
-    answer: 'No. Vectraa traces JPG, PNG and WebP images on your device. The picture and the SVG are not uploaded to Vectraa.',
+    answer: 'No. Your image is never uploaded. Vectraa traces JPG, PNG and WebP on your device, and the SVG stays there too.',
   },
   {
     question: 'Can I use the SVG for printing or cutting?',

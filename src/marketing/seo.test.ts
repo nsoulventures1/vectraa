@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AFFILIATE_DISCLOSURE, GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
+import { HOME_DESCRIPTION } from './metadata';
 import { indexableRoutes, sitemapXml } from './routes';
 import { buildPageSchema } from './schema';
 import { NOT_FOUND_DOCUMENT, escapeHtml, renderedDocuments } from './staticDocument';
@@ -26,18 +27,28 @@ describe('indexable routes', () => {
   it('lists privacy, about and the new converters once each', () => {
     const paths = indexableRoutes().map((route) => route.path);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg']) {
+    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg']) {
       expect(paths).toContain(path);
     }
     expect(paths).not.toContain('/404');
   });
 
-  it('refreshes sitemap lastmod dates', () => {
+  it('uses each page’s own lastmod instead of one site-wide date', () => {
     const xml = sitemapXml();
+    const routes = indexableRoutes();
     expect(xml).toContain('<lastmod>2026-11-22</lastmod>');
+    expect(xml).toContain('<lastmod>2026-11-29</lastmod>');
+    expect(xml).toContain('<lastmod>2026-12-01</lastmod>');
+    expect(xml).toContain('https://vectraa.com/stamp-to-svg');
+    expect(xml).toContain('https://vectraa.com/photo-of-logo-to-svg');
     expect(xml).toContain('https://vectraa.com/privacy');
     expect(xml).toContain('https://vectraa.com/about');
     expect(xml).not.toContain('2026-10-05');
+    expect(new Set(routes.map((route) => route.lastmod)).size).toBeGreaterThan(1);
+    for (const route of routes) {
+      expect(route.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(xml).toContain(`<loc>https://vectraa.com${route.path === '/' ? '/' : route.path}</loc><lastmod>${route.lastmod}</lastmod>`);
+    }
   });
 });
 
@@ -112,8 +123,8 @@ describe('prerendered HTML', () => {
     expect(png?.body).toContain('href="/png-to-svg-for-cricut"');
     expect(png?.body).toContain('Transparent artwork');
     const jpg = renderedDocuments().find((page) => page.path === '/jpg-to-svg');
-    expect(jpg?.title).toBe('JPG to SVG Converter — Free JPG to Vector Online | Vectraa');
-    expect(jpg?.body).toContain('<h1>JPG to SVG — a free JPG to vector converter.</h1>');
+    expect(jpg?.title).toBe('JPG to Vector Converter — Free JPG to SVG Online | Vectraa');
+    expect(jpg?.body).toContain('<h1>JPG to vector converter.</h1>');
     expect(jpg?.body).toContain('href="/image-to-svg"');
     const webp = renderedDocuments().find((page) => page.path === '/webp-to-svg');
     expect(webp?.body).toContain('<h1>WebP to SVG converter.</h1>');
@@ -122,6 +133,9 @@ describe('prerendered HTML', () => {
     expect(image?.body).toContain('<h1>Image to SVG — a free vector image converter.</h1>');
     expect(image?.description).toContain('no upload, no account and no watermark');
     const home = renderedDocuments().find((page) => page.path === '/');
+    expect(home?.description).toBe(HOME_DESCRIPTION);
+    expect(home?.description.startsWith('Free image to SVG converter that runs in your browser')).toBe(true);
+    expect(home?.description.length).toBeLessThan(155);
     expect(home?.heading).toBe('Anything → Vector.');
     expect(home?.body).toContain('<h1>Anything <span>→</span> Vector.</h1>');
     expect(home?.body).not.toContain('class="heroLinks"');
@@ -140,6 +154,9 @@ describe('prerendered HTML', () => {
       expect(guide.body).toContain('tag=vectraa-21');
       expect(guide.body).toContain('https://www.creativefabrica.com/ref/30517372/');
       expect(guide.body).not.toContain('/dp/');
+      for (const converter of source!.relatedConverters) {
+        expect(guide.body).toContain(`href="${converter.path}"`);
+      }
     }
     for (const page of renderedDocuments()) {
       if (page.kind === 'guide') continue;
@@ -147,6 +164,26 @@ describe('prerendered HTML', () => {
       expect(page.body).not.toContain('amazon.in');
       expect(page.body).not.toContain('creativefabrica.com');
     }
+    const stamp = renderedDocuments().find((page) => page.path === '/stamp-to-svg');
+    expect(stamp?.title).toContain('Vectraa');
+    expect(stamp?.description.length).toBeGreaterThan(80);
+    expect(stamp?.body).toContain('<h1>Company stamp and seal to SVG.</h1>');
+    expect(stamp?.body).toContain('relatedConverters');
+    expect(stamp?.body).toContain('src="/examples/nsoul-stamp.png"');
+    expect(stamp?.body).toContain('src="/examples/nsoul-stamp.svg"');
+    expect(stamp?.body).toContain('Honest limits');
+    expect(stamp?.body).toContain('Drop your image here');
+    const photo = renderedDocuments().find((page) => page.path === '/photo-of-logo-to-svg');
+    expect(photo?.title).toBe('Convert a Photo or WhatsApp Logo to SVG | Vectraa');
+    expect(photo?.description.length).toBeGreaterThan(80);
+    expect(photo?.body).toContain('<h1>Convert a photo or WhatsApp image of a logo to SVG.</h1>');
+    expect(photo?.body).toContain('vector health score');
+    expect(photo?.body).toContain('href="/guides/convert-logo-to-svg"');
+    expect(photo?.body).toContain('relatedConverters');
+    for (const page of renderedDocuments()) {
+      expect(page.body.toLowerCase()).not.toContain('basic conversion');
+    }
+    expect(home?.body).toContain('Your image is never uploaded.');
     const privacy = renderedDocuments().find((page) => page.path === '/privacy');
     expect(privacy?.body.toLowerCase()).toContain('never leave the browser');
     expect(INFO_PAGES).toHaveLength(2);
@@ -169,6 +206,8 @@ describe('homepage head', () => {
   it('names Vectraa in the title and site name', () => {
     expect(html).toMatch(/<title>[^<]*Vectraa[^<]*<\/title>/);
     expect(html).toContain('<meta property="og:site_name" content="Vectraa" />');
+    expect(html).toContain(`<meta name="description" content="${HOME_DESCRIPTION}" />`);
+    expect(HOME_DESCRIPTION.length).toBeLessThan(155);
   });
 
   it('parses brand JSON-LD and keeps the application linked to the organization', () => {

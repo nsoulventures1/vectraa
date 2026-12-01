@@ -49,7 +49,10 @@ jobs:
           grep -q 'Content-Security-Policy' dist/_headers
           grep -q 'User-agent:' dist/robots.txt
           grep -q '"name": "Vectraa' dist/site.webmanifest
-          grep -q '<title>JPG to SVG Converter — Free JPG to Vector Online | Vectraa' dist/jpg-to-svg/index.html
+          grep -q '<title>JPG to Vector Converter — Free JPG to SVG Online | Vectraa' dist/jpg-to-svg/index.html
+          grep -q '<h1>Company stamp and seal to SVG.</h1>' dist/stamp-to-svg/index.html
+          grep -q '<h1>Convert a photo or WhatsApp image of a logo to SVG.</h1>' dist/photo-of-logo-to-svg/index.html
+          grep -q 'Free image to SVG converter that runs in your browser' dist/index.html
           grep -q 'canonical" href="https://vectraa.com/webp-to-svg"' dist/webp-to-svg/index.html
           grep -q '<title>How to Convert a Logo to SVG' dist/guides/convert-logo-to-svg/index.html
           grep -q 'content="article"' dist/guides/png-vs-svg-for-printing/index.html
@@ -58,9 +61,16 @@ jobs:
           grep -q 'never leave the browser' dist/privacy/index.html
           grep -q 'Vectraa converts images to vectors' dist/about/index.html
           grep -q 'https://vectraa.com/signature-to-svg' dist/sitemap.xml
+          grep -q 'https://vectraa.com/stamp-to-svg' dist/sitemap.xml
+          grep -q 'https://vectraa.com/photo-of-logo-to-svg' dist/sitemap.xml
           grep -q 'https://vectraa.com/privacy' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
+          grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml
+          if grep -R -i -q 'basic conversion' dist --include='*.html' --include='*.js'; then
+            echo 'Privacy copy still hedges with basic conversion.' >&2
+            exit 1
+          fi
           test -f dist/404.html
           test -f dist/favicon.ico
           test -f dist/icon.svg
