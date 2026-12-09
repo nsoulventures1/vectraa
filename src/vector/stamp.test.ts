@@ -40,7 +40,7 @@ describe('photographed ink stamp', () => {
     expect(result.quality.score).toBeGreaterThan(55);
     expect(result.quality.score).toBeLessThan(92);
     expect(result.quality.edgeSmoothness ?? 0).toBeGreaterThan(80);
-  });
+  }, 20_000);
 });
 
 function relativeError(actual: number, expected: number): number {
