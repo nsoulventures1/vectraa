@@ -227,8 +227,9 @@ function radialChannel(width: number, component: MaskComponent, cx: number, cy: 
 }
 
 /**
- * Replace a double ring with two strokes and leave whatever sits in the gap
- * (a letter that touches only the channel, a notch) to be traced on its own.
+ * Replace a double ring with two strokes. Ink that only sits in the median
+ * channel is the thick side of a stroke that does not line up with that
+ * median; tracing it paints the paper gap shut. A short notch is kept.
  * A wobbly stamp that is not circular enough falls through with no strokes,
  * so the contour keeps the real gap instead of a solid annulus.
  */
@@ -249,7 +250,43 @@ export function splitConcentricRings(
   const outer = ringFromBand(width, component, cx, cy, (radius) => radius >= channel.gapEnd - 0.35);
   if (!inner || !outer) return { rings: [], leftovers: [component], labels: null };
   const gap = gapComponents(width, height, component, channel);
-  return { rings: [inner, outer], leftovers: gap.components, labels: gap.labels };
+  const leftovers = gap.components.filter((piece) => !channelResidue(width, piece, channel));
+  return { rings: [inner, outer], leftovers, labels: gap.labels };
+}
+
+/**
+ * A long ribbon in the median channel is stroke ink on the thick side of the
+ * ring, not a separate shape. Putting it back fills the gap the two strokes
+ * just opened. A short notch, or a speck fat enough to be a mark, stays.
+ */
+function channelResidue(width: number, component: MaskComponent, channel: RadialChannel): boolean {
+  let minR = Infinity;
+  let maxR = 0;
+  const angles: number[] = [];
+  for (const index of component.pixels) {
+    const dx = (index % width) + 0.5 - channel.cx;
+    const dy = Math.floor(index / width) + 0.5 - channel.cy;
+    const radius = Math.hypot(dx, dy);
+    if (radius < minR) minR = radius;
+    if (radius > maxR) maxR = radius;
+    angles.push(Math.atan2(dy, dx));
+  }
+  const radial = maxR - minR;
+  const span = angularSpan(angles);
+  const channelWidth = channel.gapEnd - channel.gapStart;
+  if (span >= 0.45 && radial <= channelWidth + 2.5) return true;
+  if (component.area <= 80 && radial <= 4.5) return true;
+  return false;
+}
+
+function angularSpan(angles: number[]): number {
+  if (angles.length < 2) return 0;
+  const sorted = angles.slice().sort((a, b) => a - b);
+  let maxGap = sorted[0] + Math.PI * 2 - sorted[sorted.length - 1];
+  for (let index = 1; index < sorted.length; index += 1) {
+    maxGap = Math.max(maxGap, sorted[index] - sorted[index - 1]);
+  }
+  return Math.PI * 2 - maxGap;
 }
 
 function ringFromBand(

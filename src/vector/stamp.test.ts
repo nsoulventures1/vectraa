@@ -22,11 +22,20 @@ describe('photographed ink stamp', () => {
     expect(relativeError(inner.stroke, measured.inner)).toBeLessThan(0.15);
     expect(relativeError(outer.stroke, measured.outer)).toBeLessThan(0.15);
 
+    const rendered = rasterizeSvg(result.svg, source.width, source.height, { r: 255, g: 255, b: 255 });
+    const openings = ringOpenings(rendered, source.width, source.height, inner, outer);
+    expect(openings.closed, `merged at ${openings.closed.join(', ')}°`).toEqual([]);
+    expect(openings.minGap).toBeGreaterThanOrEqual(2);
+    // The ™ sits just outside the inner ring. Collapsing it to one blob leaves
+    // fewer than three strokes at least 3px wide along its top.
+    const peaks = Math.max(...[207, 208, 209].map((y) => inkRuns(rendered, source.width, 432, 478, y, 3).length));
+    expect(peaks).toBeGreaterThanOrEqual(3);
+
     const colours = uniqueColours(result.svg);
     expect(colours.length).toBeLessThanOrEqual(2);
     for (const colour of colours) expect(colour.b).toBeGreaterThan(colour.r + 20);
 
-    const specks = strayComponents(rasterizeSvg(result.svg, source.width, source.height, { r: 255, g: 255, b: 255 }), source.width, source.height, outer);
+    const specks = strayComponents(rendered, source.width, source.height, outer);
     expect(specks).toEqual([]);
     expect(result.quality.score).toBeGreaterThan(55);
     expect(result.quality.score).toBeLessThan(92);
@@ -36,6 +45,71 @@ describe('photographed ink stamp', () => {
 
 function relativeError(actual: number, expected: number): number {
   return Math.abs(actual - expected) / expected;
+}
+
+/** Paper pixels between the two outer strokes, sampled all the way around. */
+function ringOpenings(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  inner: { cx: number; cy: number; r: number; stroke: number },
+  outer: { cx: number; cy: number; r: number; stroke: number },
+): { minGap: number; closed: number[] } {
+  const start = Math.floor(inner.r - inner.stroke / 2 - 1);
+  const end = Math.ceil(outer.r + outer.stroke / 2 + 1);
+  let minGap = Infinity;
+  const closed: number[] = [];
+  for (let angle = 0; angle < 360; angle += 3) {
+    const radians = angle * Math.PI / 180;
+    const runs: Array<{ start: number; end: number }> = [];
+    let open = false;
+    let runStart = start;
+    for (let radius = start; radius <= end; radius += 1) {
+      const x = Math.round(inner.cx + Math.cos(radians) * radius);
+      const y = Math.round(inner.cy + Math.sin(radians) * radius);
+      const dark = x >= 0 && y >= 0 && x < width && y < height && blueInk(pixels, width, x, y);
+      if (dark && !open) {
+        open = true;
+        runStart = radius;
+      } else if (!dark && open) {
+        open = false;
+        if (radius - runStart >= 2) runs.push({ start: runStart, end: radius - 1 });
+      }
+    }
+    if (open && end - runStart >= 2) runs.push({ start: runStart, end });
+    if (runs.length < 2) {
+      closed.push(angle);
+      minGap = 0;
+      continue;
+    }
+    const gap = runs[runs.length - 1].start - runs[runs.length - 2].end - 1;
+    if (gap < 2) closed.push(angle);
+    if (gap < minGap) minGap = gap;
+  }
+  return { minGap, closed };
+}
+
+function blueInk(pixels: Uint8ClampedArray, width: number, x: number, y: number): boolean {
+  const index = (y * width + x) * 4;
+  return pixels[index] < 80 && pixels[index + 2] > pixels[index] + 20;
+}
+
+function inkRuns(pixels: Uint8ClampedArray, width: number, x0: number, x1: number, y: number, minLength: number): Array<{ start: number; end: number }> {
+  const runs: Array<{ start: number; end: number }> = [];
+  let open = false;
+  let start = x0;
+  for (let x = x0; x <= x1; x += 1) {
+    const dark = blueInk(pixels, width, x, y);
+    if (dark && !open) {
+      open = true;
+      start = x;
+    } else if (!dark && open) {
+      open = false;
+      if (x - start >= minLength) runs.push({ start, end: x - 1 });
+    }
+  }
+  if (open && x1 - start + 1 >= minLength) runs.push({ start, end: x1 });
+  return runs;
 }
 
 function largeRings(svg: string): Array<{ cx: number; cy: number; r: number; stroke: number }> {

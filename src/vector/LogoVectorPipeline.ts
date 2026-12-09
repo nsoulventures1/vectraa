@@ -74,6 +74,15 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
         paths.push(renderPrimitive(primitive, color));
         return;
       }
+      // A trademark is a few dozen pixels across. The logo-wide corner window
+      // collapses its strokes into one blob, so a mark this size is traced in
+      // its own tight canvas. Smaller crumbs stay on the contour fitter, which
+      // drops specks the photo left beside the rings.
+      const span = Math.max(component.maxX - component.minX + 1, component.maxY - component.minY + 1);
+      if (span <= 64 && component.area >= 400 && component.area <= 1800) {
+        paths.push(...traceMicroComponent(component, source.width, palette[index].rgb, options));
+        return;
+      }
       const fitted = fitComponentContours(source.width, source.height, component, labels, tolerances);
       if (fitted) {
         paths.push(`<path fill="${color}" fill-rule="evenodd" d="${fitted}"/>`);
@@ -378,7 +387,11 @@ function extractColoredPaths(svg: string, color: Rgb): string[] {
     if (!fill) continue;
     const r = Number(fill[1]), g = Number(fill[2]), b = Number(fill[3]);
     if (r > 220 && g > 220 && b > 220) continue;
-    retained.push(tag.replace(/fill="rgb\([^\"]+\)"/, `fill="rgb(${color.r},${color.g},${color.b})"`));
+    const painted = tag
+      .replace(/fill="rgb\([^"]+\)"/, `fill="rgb(${color.r},${color.g},${color.b})"`)
+      .replace(/\sstroke="rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)"/g, '')
+      .replace(/\sstroke-width="0"/g, '');
+    retained.push(painted);
   }
   return retained;
 }
