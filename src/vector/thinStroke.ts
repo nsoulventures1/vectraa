@@ -144,7 +144,11 @@ function fringePlacement(labels: Int16Array, width: number, height: number, x: n
   return 'drop';
 }
 
-/** Join only one-pixel breaks. Longer gaps in a hairline are rebuilt as a ribbon. */
+/**
+ * Join a one-pixel break in a hairline. A gap between two thick strokes, such
+ * as the paper channel in a double ring, is left open. Longer gaps in a
+ * hairline are rebuilt as a ribbon.
+ */
 export function repairThinMask(mask: Uint8Array, width: number, height: number): void {
   for (let pass = 0; pass < 2; pass += 1) {
     const copy = mask.slice();
@@ -156,12 +160,29 @@ export function repairThinMask(mask: Uint8Array, width: number, height: number):
         const right = copy[index + 1];
         const up = copy[index - width];
         const down = copy[index + width];
-        if ((left && right) || (up && down)) mask[index] = 1;
-        else if (copy[index - width - 1] && copy[index + width + 1] && !left && !right && !up && !down) mask[index + 1] = 1;
-        else if (copy[index - width + 1] && copy[index + width - 1] && !left && !right && !up && !down) mask[index] = 1;
+        if (left && right && hairlineAt(copy, width, height, x - 1, y, 0, 1) && hairlineAt(copy, width, height, x + 1, y, 0, 1)) mask[index] = 1;
+        else if (up && down && hairlineAt(copy, width, height, x, y - 1, 1, 0) && hairlineAt(copy, width, height, x, y + 1, 1, 0)) mask[index] = 1;
+        else if (copy[index - width - 1] && copy[index + width + 1] && !left && !right && !up && !down
+          && hairlineAt(copy, width, height, x - 1, y - 1, 1, -1) && hairlineAt(copy, width, height, x + 1, y + 1, 1, -1)) mask[index + 1] = 1;
+        else if (copy[index - width + 1] && copy[index + width - 1] && !left && !right && !up && !down
+          && hairlineAt(copy, width, height, x + 1, y - 1, 1, 1) && hairlineAt(copy, width, height, x - 1, y + 1, 1, 1)) mask[index] = 1;
       }
     }
   }
+}
+
+/** True when the ink through this pixel is only a few pixels thick along (dx, dy). */
+function hairlineAt(mask: Uint8Array, width: number, height: number, x: number, y: number, dx: number, dy: number): boolean {
+  let count = 1;
+  for (const sign of [-1, 1]) {
+    for (let step = 1; step <= 6; step += 1) {
+      const nx = x + dx * sign * step;
+      const ny = y + dy * sign * step;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height || !mask[ny * width + nx]) break;
+      count += 1;
+    }
+  }
+  return count <= 3;
 }
 
 export function removeSpecklesKeepingStrokes(mask: Uint8Array, width: number, height: number, minimum: number): void {

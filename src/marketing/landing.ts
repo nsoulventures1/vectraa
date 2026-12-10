@@ -348,7 +348,7 @@ export const LANDING_PAGES: LandingPage[] = [
       {
         heading: 'What the trace keeps, and what it will not invent',
         paragraphs: [
-          'A rubber stamp is usually one ink: two rings, lettering, a star or a monogram. Vectraa follows that ink and leaves the paper out. If the rings fuse into one thick band, the gap was not visible in the photo. Move closer, in softer light, and convert again.',
+          'A rubber stamp is usually one ink: two rings, lettering, a star or a monogram. Vectraa follows that ink and leaves the paper out. A paper gap only a few pixels wide, such as the channel between two rings, stays open. If the photo shows no gap at all, move closer, in softer light, and convert again.',
           'The letters come back as shapes, not as a font you can retype. A skipped spot in the ink stays skipped. Automatic tracing does not rebuild a letter the stamp failed to print.',
         ],
       },
@@ -373,7 +373,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     faqs: [
       { question: 'Can I convert a photo of a rubber stamp?', answer: 'Yes, when the ink is dark, the paper is plain, and the photo is sharp and square-on. Crop to the stamp first.' },
-      { question: 'Will the two rings stay separate?', answer: 'When the gap is visible in the photo, the trace keeps two strokes. If they merge, the source did not show a gap. Re-shoot closer rather than expecting the converter to invent one.' },
+      { question: 'Will the two rings stay separate?', answer: 'When the photo shows paper between the rings, even a gap only a few pixels wide, the trace keeps two strokes. If the ink actually touches all the way around, the trace follows that. Re-shoot closer rather than expecting the converter to invent a gap the photo does not have.' },
       { question: 'Does Vectraa upload the photo of the stamp?', answer: 'No. Your image is never uploaded. The trace runs in your browser.' },
       { question: 'Can I trace someone else’s company seal?', answer: 'Only if you are entitled to use that mark. Vectraa does not give you any right to a stamp you do not own.' },
     ],
