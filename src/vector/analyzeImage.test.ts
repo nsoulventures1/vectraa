@@ -89,6 +89,53 @@ describe('classifyImageSignals', () => {
   it('uses illustration for the middle ground', () => {
     expect(classifyImageSignals({ ...base, edgeDensity: 0.31, colorComplexity: 0.55, saturation: 0.42 })).toBe('illustration');
   });
+
+  it('treats one coloured ink on grey paper as a logo', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0,
+      darkInk: 0.33,
+      edgeDensity: 0.05,
+      colorComplexity: 0.67,
+      saturation: 0.34,
+      midtoneCoverage: 0.57,
+      paletteConcentration: 0.89,
+      significantColors: 7,
+      majorColors: 3,
+      dominantHueShare: 0.99,
+    })).toBe('logo');
+  });
+
+  it('keeps a multi-hue illustration off the one-ink paper route', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0.62,
+      darkInk: 0.07,
+      edgeDensity: 0.02,
+      colorComplexity: 0.48,
+      saturation: 0.38,
+      midtoneCoverage: 0,
+      paletteConcentration: 0.99,
+      significantColors: 6,
+      majorColors: 6,
+      dominantHueShare: 0.35,
+    })).toBe('illustration');
+  });
+
+  it('does not let a single hue override a dark photograph', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0.02,
+      darkInk: 0.55,
+      edgeDensity: 0.29,
+      colorComplexity: 0.92,
+      saturation: 0.35,
+      midtoneCoverage: 0.08,
+      paletteConcentration: 0.31,
+      majorColors: 3,
+      dominantHueShare: 0.95,
+    })).toBe('high-detail');
+  });
 });
 
 describe('recommendationConfidence', () => {

@@ -15,6 +15,11 @@ export interface ImageSignals {
   majorColors?: number;
   /** Share of detected edges that belong to a run of eight or more aligned steps. */
   straightness?: number;
+  /**
+   * Share of saturated pixels that sit inside the busiest 40° hue window.
+   * A photographed one-ink stamp is near 1; a multi-colour illustration is not.
+   */
+  dominantHueShare?: number;
 }
 
 export async function analyzeImage(file: File): Promise<ImageAnalysis> {
@@ -113,6 +118,21 @@ export function classifyImageSignals(signals:ImageSignals):VectorPreset {
   const logoLike=scannedBrandArt||lightBackgroundBrandArt||(fewInks&&midtoneCoverage<0.10&&colorComplexity<0.46&&edgeDensity<0.34&&(saturation>0.07||alphaCoverage>0.04||lightBackground>0.35));
   if(logoLike)return 'logo';
   if((colorComplexity>0.72||edgeDensity>0.38)&&paletteConcentration<0.62)return 'high-detail';
+
+  // A photographed rubber stamp is one coloured ink on grey paper. The paper is
+  // darker than the white-canvas logo gates (lightBackground stays near 0 and
+  // about half the pixels count as midtones), so the mark used to fall through
+  // as an illustration. Tracing it that way snaps the ink and shifts the two
+  // outer rings off a common centre, pinching the paper gap on one side.
+  // Saturated pixels of a real illustration spread across several hues.
+  const monochromePaperInk=(signals.dominantHueShare??0)>=0.8
+    &&saturation>0.08&&saturation<0.7
+    &&darkInk>0.04&&darkInk<0.55
+    &&paletteConcentration>0.72
+    &&edgeDensity<0.45
+    &&lightBackground+midtoneCoverage>=0.35
+    &&(signals.majorColors===undefined||signals.majorColors<=4);
+  if(monochromePaperInk)return 'logo';
   return 'illustration';
 }
 
@@ -136,5 +156,34 @@ export function measureSignals(pixels:Uint8ClampedArray,sampleWidth:number,sampl
   const rawDensity=foregroundBins.size/Math.max(12,Math.min(64,Math.sqrt(foregroundSafe)*1.8));
   const colorComplexity=Math.min(1,rawDensity*0.55+significantColors/12*0.45);
   const dominantPixels=[...foregroundBins.values()].sort((a,b)=>b-a).slice(0,8).reduce((sum,count)=>sum+count,0);
-  return {width,height,hasAlpha:transparent>0,alphaCoverage:transparent/total,edgeDensity:comparisons?edgeCount/comparisons:0,colorComplexity,lightBackground:light/visibleSafe,darkInk:dark/visibleSafe,saturation:saturated/visibleSafe,midtoneCoverage:midtones/visibleSafe,paletteConcentration:dominantPixels/foregroundSafe,significantColors,majorColors,straightness:edgeCount?straight/edgeCount:0};
+  const dominantHueShare=measureDominantHueShare(pixels);
+  return {width,height,hasAlpha:transparent>0,alphaCoverage:transparent/total,edgeDensity:comparisons?edgeCount/comparisons:0,colorComplexity,lightBackground:light/visibleSafe,darkInk:dark/visibleSafe,saturation:saturated/visibleSafe,midtoneCoverage:midtones/visibleSafe,paletteConcentration:dominantPixels/foregroundSafe,significantColors,majorColors,straightness:edgeCount?straight/edgeCount:0,dominantHueShare};
+}
+
+/** Fraction of chroma>40 pixels inside the busiest 40° hue window. */
+function measureDominantHueShare(pixels:Uint8ClampedArray):number {
+  const bins=new Uint32Array(36);
+  let saturated=0;
+  for(let i=0;i<pixels.length;i+=4){
+    if(pixels[i+3]<24)continue;
+    const r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),chroma=max-min;
+    if(chroma<=40)continue;
+    saturated++;
+    let hue=0;
+    if(max===r)hue=((g-b)/chroma)%6;
+    else if(max===g)hue=(b-r)/chroma+2;
+    else hue=(r-g)/chroma+4;
+    hue*=60;
+    if(hue<0)hue+=360;
+    bins[Math.min(35,Math.floor(hue/10))]++;
+  }
+  if(!saturated)return 0;
+  let best=0;
+  for(let start=0;start<36;start++){
+    let window=0;
+    for(let step=0;step<4;step++)window+=bins[(start+step)%36];
+    if(window>best)best=window;
+  }
+  return best/saturated;
 }
