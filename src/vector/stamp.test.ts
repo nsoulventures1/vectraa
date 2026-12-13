@@ -1,8 +1,10 @@
 import { inflateSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { classifyImageSignals, measureSignals, recommendationConfidence } from './analyzeImage';
 import { JsVectorEngine } from './JsVectorEngine';
 import { DEFAULT_OPTIONS } from './presets';
+import { recommendVectorWorkflow } from './recommendation';
 import { rasterizeSvg } from './svgRaster';
 
 const engine = new JsVectorEngine();
@@ -41,24 +43,117 @@ describe('photographed ink stamp', () => {
     expect(result.quality.score).toBeLessThan(92);
     expect(result.quality.edgeSmoothness ?? 0).toBeGreaterThan(80);
   }, 20_000);
+
+  it('recommends a mode that keeps an even paper gap all the way around the outer rings', async () => {
+    const source = decodePng(new URL('./fixtures/nsoul-stamp.png', import.meta.url));
+    // The uploader classifies a 128px-long sample, then traces the full photo.
+    const sample = analysisSample(source, 128);
+    const sampleSignals = measureSignals(sample.data, sample.width, sample.height, sample.width, sample.height);
+    expect(classifyImageSignals(sampleSignals)).toBe('logo');
+    const signals = measureSignals(source.data, source.width, source.height, source.width, source.height);
+    const likelyKind = classifyImageSignals(signals);
+    const recommendation = recommendVectorWorkflow({
+      width: source.width,
+      height: source.height,
+      megapixels: (source.width * source.height) / 1_000_000,
+      hasAlpha: signals.hasAlpha,
+      likelyKind,
+      confidence: recommendationConfidence(signals, likelyKind),
+      palette: [],
+      warnings: [],
+      signals: {
+        edgeDensity: signals.edgeDensity,
+        colorComplexity: signals.colorComplexity,
+        lightBackground: signals.lightBackground,
+        alphaCoverage: signals.alphaCoverage,
+        midtoneCoverage: signals.midtoneCoverage,
+        paletteConcentration: signals.paletteConcentration,
+        significantColors: signals.significantColors,
+        majorColors: signals.majorColors,
+      },
+    });
+    // Grey paper fails the white-canvas logo gates, so this photo used to be
+    // recommended as Illustration at 78% and traced with colour snapping that
+    // offset the two rings. Logo mode is what keeps the channel even.
+    expect(signals.dominantHueShare).toBeGreaterThan(0.8);
+    expect(likelyKind).toBe('logo');
+    expect(recommendation.preset).toBe('logo');
+    expect(recommendation.logoRescue).toBe(false);
+    expect(recommendationConfidence(signals, likelyKind)).toBeGreaterThanOrEqual(80);
+
+    const result = await engine.vectorizeImageData(source, DEFAULT_OPTIONS[recommendation.preset]);
+    const rings = largeRings(result.svg);
+    expect(rings).toHaveLength(2);
+    const [inner, outer] = [...rings].sort((a, b) => a.r - b.r);
+    expect(Math.hypot(inner.cx - outer.cx, inner.cy - outer.cy)).toBeLessThan(1);
+    const geometricGap = (outer.r - outer.stroke / 2) - (inner.r + inner.stroke / 2);
+    expect(geometricGap).toBeGreaterThan(5);
+
+    const rendered = rasterizeSvg(result.svg, source.width, source.height, { r: 255, g: 255, b: 255 });
+    const gaps = paperGaps(rendered, source.width, source.height, inner, outer);
+    const medianGap = median(gaps);
+    // 4 o'clock through 7 o'clock is angle 30°–120° with y increasing downward.
+    const lowerSide = gaps.filter((_, index) => {
+      const angle = index * 3;
+      return angle >= 30 && angle <= 120;
+    });
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+    expect(Math.min(...lowerSide)).toBeGreaterThanOrEqual(5);
+    expect(medianGap - Math.min(...gaps)).toBeLessThanOrEqual(2);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(3);
+  }, 20_000);
 });
+
+/** Area average at the same size analyzeImage inspects before choosing a preset. */
+function analysisSample(source: ImageData, longest: number): ImageData {
+  const scale = Math.min(1, longest / Math.max(source.width, source.height));
+  const width = Math.max(1, Math.round(source.width * scale));
+  const height = Math.max(1, Math.round(source.height * scale));
+  const image = new ImageData(width, height);
+  for (let y = 0; y < height; y += 1) {
+    const y0 = Math.floor((y * source.height) / height);
+    const y1 = Math.max(y0 + 1, Math.floor(((y + 1) * source.height) / height));
+    for (let x = 0; x < width; x += 1) {
+      const x0 = Math.floor((x * source.width) / width);
+      const x1 = Math.max(x0 + 1, Math.floor(((x + 1) * source.width) / width));
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let n = 0;
+      for (let yy = y0; yy < y1; yy += 1) {
+        for (let xx = x0; xx < x1; xx += 1) {
+          const i = (yy * source.width + xx) * 4;
+          r += source.data[i];
+          g += source.data[i + 1];
+          b += source.data[i + 2];
+          n += 1;
+        }
+      }
+      const o = (y * width + x) * 4;
+      image.data[o] = Math.round(r / n);
+      image.data[o + 1] = Math.round(g / n);
+      image.data[o + 2] = Math.round(b / n);
+      image.data[o + 3] = 255;
+    }
+  }
+  return image;
+}
 
 function relativeError(actual: number, expected: number): number {
   return Math.abs(actual - expected) / expected;
 }
 
-/** Paper pixels between the two outer strokes, sampled all the way around. */
-function ringOpenings(
+/** Paper pixels between the two outer strokes, one sample every 3°. */
+function paperGaps(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
   inner: { cx: number; cy: number; r: number; stroke: number },
   outer: { cx: number; cy: number; r: number; stroke: number },
-): { minGap: number; closed: number[] } {
+): number[] {
   const start = Math.floor(inner.r - inner.stroke / 2 - 1);
   const end = Math.ceil(outer.r + outer.stroke / 2 + 1);
-  let minGap = Infinity;
-  const closed: number[] = [];
+  const gaps: number[] = [];
   for (let angle = 0; angle < 360; angle += 3) {
     const radians = angle * Math.PI / 180;
     const runs: Array<{ start: number; end: number }> = [];
@@ -77,15 +172,26 @@ function ringOpenings(
       }
     }
     if (open && end - runStart >= 2) runs.push({ start: runStart, end });
-    if (runs.length < 2) {
-      closed.push(angle);
-      minGap = 0;
-      continue;
-    }
-    const gap = runs[runs.length - 1].start - runs[runs.length - 2].end - 1;
-    if (gap < 2) closed.push(angle);
-    if (gap < minGap) minGap = gap;
+    gaps.push(runs.length < 2 ? 0 : runs[runs.length - 1].start - runs[runs.length - 2].end - 1);
   }
+  return gaps;
+}
+
+/** Paper pixels between the two outer strokes, sampled all the way around. */
+function ringOpenings(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  inner: { cx: number; cy: number; r: number; stroke: number },
+  outer: { cx: number; cy: number; r: number; stroke: number },
+): { minGap: number; closed: number[] } {
+  const gaps = paperGaps(pixels, width, height, inner, outer);
+  const closed: number[] = [];
+  let minGap = Infinity;
+  gaps.forEach((gap, index) => {
+    if (gap < 2) closed.push(index * 3);
+    if (gap < minGap) minGap = gap;
+  });
   return { minGap, closed };
 }
 
