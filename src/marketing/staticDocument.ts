@@ -46,7 +46,7 @@ function relatedConverters(page: LandingPage): string {
 function landingArticle(page: LandingPage): string {
   if (!page.sections?.length && !page.limits?.length && !page.example) return '';
   const sections = (page.sections ?? []).map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
-  const example = page.example ? `<figure class="beforeAfter"><img src="${escapeHtml(page.example.beforeSrc)}" alt="${escapeHtml(page.example.beforeAlt)}" width="655" height="663" /><img src="${escapeHtml(page.example.afterSrc)}" alt="${escapeHtml(page.example.afterAlt)}" width="655" height="663" /><figcaption>${escapeHtml(page.example.caption)}</figcaption></figure>` : '';
+  const example = page.example ? `<figure class="beforeAfter"><img src="${escapeHtml(page.example.beforeSrc)}" alt="${escapeHtml(page.example.beforeAlt)}" width="${page.example.width}" height="${page.example.height}" /><img src="${escapeHtml(page.example.afterSrc)}" alt="${escapeHtml(page.example.afterAlt)}" width="${page.example.width}" height="${page.example.height}" /><figcaption>${escapeHtml(page.example.caption)}</figcaption></figure>` : '';
   const limits = page.limits?.length ? `<section><h2>Honest limits</h2><ul>${page.limits.map((limit) => `<li>${escapeHtml(limit)}</li>`).join('')}</ul></section>` : '';
   return `<div class="guideBody landingArticle">${sections}${example}${limits}</div>`;
 }

@@ -27,7 +27,7 @@ describe('indexable routes', () => {
   it('lists privacy, about and the new converters once each', () => {
     const paths = indexableRoutes().map((route) => route.path);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg']) {
+    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative']) {
       expect(paths).toContain(path);
     }
     expect(paths).not.toContain('/404');
@@ -39,6 +39,11 @@ describe('indexable routes', () => {
     expect(xml).toContain('<lastmod>2026-11-22</lastmod>');
     expect(xml).toContain('<lastmod>2026-11-29</lastmod>');
     expect(xml).toContain('<lastmod>2026-12-01</lastmod>');
+    expect(xml).toContain('<lastmod>2026-12-13</lastmod>');
+    expect(xml).toContain('https://vectraa.com/jpg-to-vector');
+    expect(xml).toContain('https://vectraa.com/whatsapp-logo-to-svg');
+    expect(xml).toContain('https://vectraa.com/company-stamp-vector-for-invoices');
+    expect(xml).toContain('https://vectraa.com/vs/vectorizer-ai-alternative');
     expect(xml).toContain('https://vectraa.com/stamp-to-svg');
     expect(xml).toContain('https://vectraa.com/photo-of-logo-to-svg');
     expect(xml).toContain('https://vectraa.com/privacy');
@@ -180,6 +185,34 @@ describe('prerendered HTML', () => {
     expect(photo?.body).toContain('vector health score');
     expect(photo?.body).toContain('href="/guides/convert-logo-to-svg"');
     expect(photo?.body).toContain('relatedConverters');
+    const wave2 = [
+      { path: '/jpg-to-vector', h1: 'From JPG to vector, free.', example: '/examples/jpg-logo.jpg' },
+      { path: '/whatsapp-logo-to-svg', h1: 'WhatsApp logo to SVG.', example: '/examples/whatsapp-logo.jpg' },
+      { path: '/company-stamp-vector-for-invoices', h1: 'Company stamp vector for invoices.', example: '/examples/nsoul-stamp.png' },
+      { path: '/vs/vectorizer-ai-alternative', h1: 'A free Vectorizer.AI alternative.', example: '/examples/jpg-logo.svg' },
+    ];
+    for (const expected of wave2) {
+      const page = renderedDocuments().find((item) => item.path === expected.path);
+      expect(page?.body).toContain(`<h1>${expected.h1}</h1>`);
+      expect(page?.body.match(/<h1>/g)).toHaveLength(1);
+      expect(page?.body).toContain('Related converters');
+      expect(page?.body).toContain(expected.example);
+      expect(page?.body).toContain('class="faqList"');
+      const schema = buildPageSchema({
+        kind: 'landing',
+        path: page!.path,
+        title: page!.title,
+        description: page!.description,
+        heading: page!.heading,
+        faqs: page!.faqs,
+      });
+      const faq = (schema!['@graph'] as Array<{ '@type'?: string; mainEntity?: Array<{ name: string; acceptedAnswer: { text: string } }> }>).find((node) => node['@type'] === 'FAQPage');
+      expect(faq?.mainEntity?.length).toBe(page!.faqs?.length);
+      for (const item of faq?.mainEntity ?? []) {
+        expect(page?.body).toContain(item.name);
+        expect(page?.body).toContain(item.acceptedAnswer.text);
+      }
+    }
     for (const page of renderedDocuments()) {
       expect(page.body.toLowerCase()).not.toContain('basic conversion');
     }

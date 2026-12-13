@@ -19,7 +19,7 @@ export function LandingStory({ page }: { page: LandingPage }) {
   if (!page.sections?.length && !page.limits?.length && !page.example) return null;
   return <div className="guideBody landingArticle">
     {page.sections?.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}
-    {page.example && <figure className="beforeAfter"><img src={page.example.beforeSrc} alt={page.example.beforeAlt} width={655} height={663} /><img src={page.example.afterSrc} alt={page.example.afterAlt} width={655} height={663} /><figcaption>{page.example.caption}</figcaption></figure>}
+    {page.example && <figure className="beforeAfter"><img src={page.example.beforeSrc} alt={page.example.beforeAlt} width={page.example.width} height={page.example.height} /><img src={page.example.afterSrc} alt={page.example.afterAlt} width={page.example.width} height={page.example.height} /><figcaption>{page.example.caption}</figcaption></figure>}
     {page.limits && page.limits.length > 0 && <section><h2>Honest limits</h2><ul>{page.limits.map((limit) => <li key={limit}>{limit}</li>)}</ul></section>}
   </div>;
 }

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { LANDING_PAGES } from '../src/marketing/landing';
 
 const dist = new URL('../dist/', import.meta.url);
 
@@ -83,6 +83,33 @@ describe('built HTML head', () => {
       expect(html, page).toContain('<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />');
       expect(html, page).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />');
       expect(html, page).toContain('<meta property="og:site_name" content="Vectraa" />');
+    }
+  });
+
+  it('prerenders the four wave-2 pages with canonical URLs and answered FAQs', () => {
+    const wave2 = ['/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative'];
+    const sitemap = readFileSync(new URL('sitemap.xml', dist), 'utf8');
+    for (const path of wave2) {
+      const source = LANDING_PAGES.find((page) => page.path === path);
+      const file = pages.find((page) => page.endsWith(`${path}/index.html`));
+      expect(file, path).toBeTruthy();
+      const html = readFileSync(file!, 'utf8');
+      const root = html.slice(html.indexOf('<div id="root">'));
+      expect(html).toContain(`<link rel="canonical" href="https://vectraa.com${path}" />`);
+      expect(html).toContain(`<title>${source!.title}</title>`);
+      expect(html).toContain(`<meta name="description" content="${source!.description}" />`);
+      expect(root.match(/<h1>/g)).toHaveLength(1);
+      expect(root).toContain(`<h1>${source!.heading}</h1>`);
+      expect(root).toContain('Related converters');
+      expect(root).toContain(`href="${source!.guide.path}"`);
+      expect(sitemap).toContain(`<loc>https://vectraa.com${path}</loc><lastmod>2026-12-13</lastmod>`);
+      const graph = schemaGraph(html);
+      const faq = graph.find((node) => (node as { '@type'?: string })['@type'] === 'FAQPage') as { mainEntity?: Array<{ name: string; acceptedAnswer: { text: string } }> };
+      expect(faq.mainEntity?.map((item) => item.name)).toEqual(source!.faqs?.map((item) => item.question));
+      for (const item of faq.mainEntity ?? []) {
+        expect(root).toContain(item.name);
+        expect(root).toContain(item.acceptedAnswer.text);
+      }
     }
   });
 

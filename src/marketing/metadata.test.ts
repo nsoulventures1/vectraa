@@ -12,7 +12,7 @@ describe('SEO landing pages', () => {
       expect(page.description.length).toBeGreaterThan(80);
       expect(page.benefits).toHaveLength(3);
     }
-    for (const path of ['/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg']) {
+    for (const path of ['/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative']) {
       expect(LANDING_PAGES.some((page) => page.path === path)).toBe(true);
     }
   });
@@ -114,6 +114,75 @@ describe('messy-photo landing pages', () => {
     const vector = LANDING_PAGES.find((page) => page.path === '/image-to-vector');
     expect(vector?.title).toBe('Convert Image to Vector Art Online Free | Vectraa');
     expect(vector?.heading).toBe('Convert image to vector art.');
+  });
+});
+
+describe('wave 2 landing pages', () => {
+  const paths = ['/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative'];
+
+  it('gives each page its own intent, a short description, a real example and answered FAQs', () => {
+    const guides = new Set(GUIDE_PAGES.map((page) => page.path));
+    const headings = LANDING_PAGES.map((page) => page.heading);
+    expect(new Set(headings).size).toBe(headings.length);
+    for (const path of paths) {
+      const page = LANDING_PAGES.find((item) => item.path === path);
+      expect(page, path).toBeTruthy();
+      expect(page!.description.length).toBeGreaterThanOrEqual(140);
+      expect(page!.description.length).toBeLessThanOrEqual(160);
+      expect(page!.lastmod).toBe('2026-12-13');
+      expect(guides.has(page!.guide.path)).toBe(true);
+      expect(page!.example?.beforeSrc).toMatch(/^\/examples\//);
+      expect(page!.example?.afterSrc.endsWith('.svg')).toBe(true);
+      expect(page!.faqs?.length).toBeGreaterThanOrEqual(4);
+      expect(page!.sections?.length).toBeGreaterThanOrEqual(3);
+      const visible = [
+        page!.heading,
+        page!.lead,
+        page!.intro,
+        ...page!.benefits.map((benefit) => `${benefit.title} ${benefit.body}`),
+        ...(page!.sections ?? []).flatMap((section) => [section.heading, ...section.paragraphs, ...(section.tips ?? [])]),
+        page!.example?.caption ?? '',
+        ...(page!.limits ?? []),
+        ...(page!.faqs ?? []).flatMap((faq) => [faq.question, faq.answer]),
+      ].join('\n');
+      for (const faq of page!.faqs ?? []) {
+        expect(visible).toContain(faq.question);
+        expect(visible).toContain(faq.answer);
+      }
+    }
+
+    const jpg = LANDING_PAGES.find((page) => page.path === '/jpg-to-vector');
+    const jpgSvg = LANDING_PAGES.find((page) => page.path === '/jpg-to-svg');
+    expect(jpg?.heading).toBe('From JPG to vector, free.');
+    expect(jpg?.heading).not.toBe(jpgSvg?.heading);
+    expect(jpg?.example).toMatchObject({ beforeSrc: '/examples/jpg-logo.jpg', afterSrc: '/examples/jpg-logo.svg', width: 1080, height: 660 });
+    expect(`${jpg?.lead} ${jpg?.sections?.map((section) => section.paragraphs.join(' ')).join(' ')}`).toMatch(/EPS/);
+    expect(`${jpg?.lead} ${jpg?.sections?.map((section) => section.paragraphs.join(' ')).join(' ')}`).toMatch(/PDF/);
+    expect(jpg?.limits?.join(' ')).toMatch(/does not export EPS/);
+
+    const whatsapp = LANDING_PAGES.find((page) => page.path === '/whatsapp-logo-to-svg');
+    expect(whatsapp?.heading).toBe('WhatsApp logo to SVG.');
+    expect(whatsapp?.links).toContain('](/photo-of-logo-to-svg)');
+    expect(whatsapp?.example).toMatchObject({ beforeSrc: '/examples/whatsapp-logo.jpg', afterSrc: '/examples/whatsapp-logo.svg' });
+    expect(`${whatsapp?.intro} ${whatsapp?.sections?.map((section) => section.paragraphs.join(' ')).join(' ')}`).toMatch(/compression artefacts/i);
+
+    const invoice = LANDING_PAGES.find((page) => page.path === '/company-stamp-vector-for-invoices');
+    expect(invoice?.heading).toBe('Company stamp vector for invoices.');
+    expect(invoice?.example).toMatchObject({ beforeSrc: '/examples/nsoul-stamp.png', afterSrc: '/examples/nsoul-stamp.svg' });
+    const invoiceCopy = `${invoice?.lead} ${(invoice?.limits ?? []).join(' ')} ${(invoice?.faqs ?? []).map((faq) => faq.answer).join(' ')}`;
+    expect(invoiceCopy).toMatch(/visual mark/);
+    expect(invoiceCopy).toMatch(/GeM/);
+    expect(invoiceCopy).toMatch(/GST/);
+    expect(invoiceCopy).toMatch(/entitled to use/);
+
+    const comparison = LANDING_PAGES.find((page) => page.path === '/vs/vectorizer-ai-alternative');
+    const comparisonCopy = `${comparison?.lead} ${(comparison?.sections ?? []).map((section) => section.paragraphs.join(' ')).join(' ')} ${(comparison?.limits ?? []).join(' ')}`;
+    expect(comparisonCopy).toMatch(/\$9\.99/);
+    expect(comparisonCopy).toMatch(/13 December 2026/);
+    expect(comparisonCopy).toMatch(/no conversion API/i);
+    expect(comparisonCopy).toMatch(/does not rank quality/);
+    expect(comparisonCopy).not.toMatch(/better quality|higher quality|more accurate than Vectorizer/i);
+    expect(comparison?.example?.caption).toMatch(/not a result from Vectorizer\.AI/);
   });
 });
 
