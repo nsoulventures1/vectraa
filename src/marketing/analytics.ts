@@ -5,7 +5,10 @@ export type GrowthEvent =
   | 'conversion_completed'
   | 'conversion_failed'
   | 'svg_downloaded'
-  | 'site_shared';
+  | 'site_shared'
+  | 'describe_started'
+  | 'describe_completed'
+  | 'describe_failed';
 
 declare global {
   interface Window {

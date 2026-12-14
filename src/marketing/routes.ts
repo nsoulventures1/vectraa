@@ -3,7 +3,7 @@ import { INFO_PAGES } from './info';
 import { LANDING_PAGES } from './landing';
 
 /** Homepage copy last changed on this date. Other URLs carry their own lastmod. */
-export const HOME_LASTMOD = '2026-12-01';
+export const HOME_LASTMOD = '2026-12-14';
 
 export type IndexableRoute = {
   path: string;

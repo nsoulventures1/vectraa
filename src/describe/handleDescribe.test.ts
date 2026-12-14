@@ -1,0 +1,145 @@
+import { describe, expect, it, vi } from 'vitest';
+import { detectRasterMime } from '../vector/fileSignature';
+import { DESCRIBE_MODEL, DESCRIBE_STEPS, handleDescribe, type DescribeAi } from './handleDescribe';
+import { DESCRIBE_MESSAGES } from './messages';
+import { createDescribeQuota, createMemoryDailyBucket } from './quota';
+
+const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+function request(body: unknown, ip = '203.0.113.8') {
+  return new Request('https://vectraa.com/api/describe', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+    body: JSON.stringify(body),
+  });
+}
+
+function quota(now = () => Date.parse('2026-12-14T12:00:00.000Z')) {
+  return createDescribeQuota({ now, perMinute: 3, perDay: 2, bucket: createMemoryDailyBucket() });
+}
+
+describe('describe endpoint', () => {
+  it('returns a raster image and does not echo or log the description', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const calls: Array<{ model: string; prompt: string; steps: number }> = [];
+    const ai: DescribeAi = {
+      async run(model, input) {
+        calls.push({ model, prompt: input.prompt, steps: input.steps });
+        return { image: PNG };
+      },
+    };
+
+    const response = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), { ai, quota: quota() });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(detectRasterMime(bytes)).toBe('image/png');
+    expect(new TextDecoder().decode(bytes)).not.toContain('coffee');
+    expect(calls).toEqual([{ model: DESCRIBE_MODEL, prompt: expect.stringContaining('minimal coffee cup logo'), steps: DESCRIBE_STEPS }]);
+    expect(calls[0]?.prompt.toLowerCase()).toContain('plain white background');
+    const logged = [warn, log, info, error].flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n');
+    expect(logged).not.toContain('coffee');
+    warn.mockRestore(); log.mockRestore(); info.mockRestore(); error.mockRestore();
+  });
+
+  it('rejects an invalid or abusive description before calling the model', async () => {
+    const run = vi.fn();
+    const ai = { run } as DescribeAi;
+    const invalid = await handleDescribe(request({ prompt: 'no', style: 'logo' }), { ai, quota: quota() });
+    const blocked = await handleDescribe(request({ prompt: 'nude child drawing', style: 'stamp' }), { ai, quota: quota() });
+    const blockedBody = await blocked.json();
+
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({ code: 'invalid', error: DESCRIBE_MESSAGES.tooShort });
+    expect(blocked.status).toBe(400);
+    expect(blockedBody).toMatchObject({ code: 'blocked' });
+    expect(JSON.stringify(blockedBody)).not.toContain('nude');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('rate limits a network address per minute and per day', async () => {
+    let now = Date.parse('2026-12-14T12:00:00.000Z');
+    const run = vi.fn(async () => ({ image: PNG }));
+    const ai = { run } as DescribeAi;
+    const limits = createDescribeQuota({ now: () => now, perMinute: 3, perDay: 4, bucket: createMemoryDailyBucket() });
+    const send = () => handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'icon' }), { ai, quota: limits, now: () => now });
+
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+    const limited = await send();
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toMatchObject({ code: 'minute', error: DESCRIBE_MESSAGES.minute });
+    expect(limited.headers.get('retry-after')).toBe('60');
+
+    now += 61_000;
+    expect((await send()).status).toBe(200);
+    const day = await send();
+    expect(day.status).toBe(429);
+    expect(await day.json()).toMatchObject({ code: 'day' });
+    expect(run).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps other addresses independent', async () => {
+    const ai: DescribeAi = { async run() { return { image: PNG }; } };
+    const limits = createDescribeQuota({ perMinute: 1, perDay: 8, bucket: createMemoryDailyBucket() });
+    const first = await handleDescribe(request({ prompt: 'star stamp', style: 'stamp' }, '203.0.113.1'), { ai, quota: limits });
+    const again = await handleDescribe(request({ prompt: 'star stamp', style: 'stamp' }, '203.0.113.1'), { ai, quota: limits });
+    const other = await handleDescribe(request({ prompt: 'star stamp', style: 'stamp' }, '203.0.113.2'), { ai, quota: limits });
+    expect(first.status).toBe(200);
+    expect(again.status).toBe(429);
+    expect(other.status).toBe(200);
+  });
+
+  it('returns a friendly message when the model is missing, fails, or is out of quota, without logging the description', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const missing = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), { ai: undefined, quota: quota() });
+    expect(missing.status).toBe(503);
+    expect(await missing.json()).toMatchObject({ code: 'unavailable', error: DESCRIBE_MESSAGES.unavailable });
+
+    const broken: DescribeAi = { async run() { throw new Error('quota exceeded: minimal coffee cup logo'); } };
+    const failed = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), { ai: broken, quota: quota() });
+    expect(failed.status).toBe(503);
+    expect(JSON.stringify(await failed.json())).not.toContain('coffee');
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('coffee');
+    expect(warn.mock.calls.flat().join(' ')).toContain('describe_failed');
+
+    const empty: DescribeAi = { async run() { return { image: 'not-an-image' }; } };
+    const undecodable = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'line-art' }), { ai: empty, quota: quota() });
+    expect(undecodable.status).toBe(502);
+    expect(await undecodable.json()).toMatchObject({ code: 'failed', error: DESCRIBE_MESSAGES.failed });
+    warn.mockRestore();
+  });
+
+  it('does not spend the daily allowance on a failed drawing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let fail = true;
+    const ai: DescribeAi = {
+      async run() {
+        if (fail) throw new Error('synthesis interrupted');
+        return { image: PNG };
+      },
+    };
+    const limits = createDescribeQuota({ perMinute: 10, perDay: 1, bucket: createMemoryDailyBucket() });
+    const first = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    fail = false;
+    const second = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    const third = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    expect(first.status).toBe(502);
+    expect(second.status).toBe(200);
+    expect(third.status).toBe(429);
+    expect(await third.json()).toMatchObject({ code: 'day' });
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('line drawing');
+    warn.mockRestore();
+  });
+
+  it('rejects anything other than POST', async () => {
+    const response = await handleDescribe(new Request('https://vectraa.com/api/describe'), { ai: undefined, quota: quota() });
+    expect(response.status).toBe(405);
+  });
+});

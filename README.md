@@ -2,7 +2,7 @@
 
 **Anything → Vector.**
 
-Vectraa is a privacy-first AI vector studio. The first public release focuses on free local raster-to-vector conversion for JPG, PNG and WebP files, with a roadmap for Logo Rescue, Sketch → Vector, Describe → Vector and production-oriented SVG optimization.
+Vectraa is a privacy-first vector studio. JPG, PNG and WebP tracing runs in the browser. Describe what you want sends a short description, draws an image, and traces that drawing on the device. Downloads are free; the download path has one gate for a later paywall.
 
 ## Product principles
 

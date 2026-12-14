@@ -1,0 +1,35 @@
+import { DEFAULT_OPTIONS } from '../vector/presets';
+import type { VectorPreset } from '../vector/types';
+
+export const DESCRIBE_STYLES = ['logo', 'icon', 'stamp', 'line-art'] as const;
+
+export type DescribeStyle = (typeof DESCRIBE_STYLES)[number];
+
+export const DESCRIBE_STYLE_LABEL: Record<DescribeStyle, string> = {
+  logo: 'Logo',
+  icon: 'Icon',
+  stamp: 'Stamp',
+  'line-art': 'Line art',
+};
+
+/**
+ * Style chips map onto the tracers the converter already uses.
+ * Stamp stays on the logo tracer because that path can rebuild a round seal.
+ * Icon uses the illustration tracer with a small palette so a simple mark does not pick up shade noise.
+ */
+export function traceSettingsForStyle(style: DescribeStyle): {
+  preset: VectorPreset;
+  detail: number;
+  smoothing: number;
+  colors: number;
+  logoRescue: false;
+} {
+  const preset: VectorPreset = style === 'icon' ? 'illustration' : style === 'line-art' ? 'line-art' : 'logo';
+  const defaults = DEFAULT_OPTIONS[preset];
+  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : 6;
+  return { preset, detail: defaults.detail, smoothing: defaults.smoothing, colors, logoRescue: false };
+}
+
+export function isDescribeStyle(value: unknown): value is DescribeStyle {
+  return typeof value === 'string' && (DESCRIBE_STYLES as readonly string[]).includes(value);
+}
