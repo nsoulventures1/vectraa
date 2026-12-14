@@ -16,6 +16,8 @@ export type LandingExample = {
   beforeAlt: string;
   afterAlt: string;
   caption: string;
+  width: number;
+  height: number;
 };
 
 export type LandingPage = {
@@ -104,11 +106,11 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Choose the intended use', body: 'Review checks for web, print, branding, packaging, signage and cutting workflows.' },
       { title: 'Download real paths', body: 'The exported SVG contains vector geometry rather than a raster image hidden inside SVG.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-13',
     related: [
       { path: '/image-to-vector', label: 'Convert image to vector art' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
-      { path: '/image-to-svg', label: 'Image to SVG' },
+      { path: '/jpg-to-vector', label: 'From JPG to vector, free' },
       { path: '/png-to-svg', label: 'PNG to SVG' },
     ],
     guide: { path: '/guides/convert-logo-to-svg', label: 'How to convert a logo to SVG' },
@@ -323,11 +325,11 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Paper specks come off', body: 'Dust and stray ink outside the mark are dropped. Specks inside a letter still need a look at 4×.' },
       { title: 'Check before you download', body: 'The vector health score tells you if the SVG is clean before you download. A low score means shoot again or redraw the broken letters.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-13',
     related: [
       { path: '/signature-to-svg', label: 'Signature to SVG' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
-      { path: '/line-art-vectorizer', label: 'Line art to SVG' },
+      { path: '/company-stamp-vector-for-invoices', label: 'Stamp vector for invoices' },
       { path: '/logo-vectorizer', label: 'Logo vectorizer' },
     ],
     guide: { path: '/guides/reduce-svg-nodes', label: 'How to reduce SVG nodes after tracing' },
@@ -365,6 +367,8 @@ export const LANDING_PAGES: LandingPage[] = [
       beforeAlt: 'Photograph of a blue NSoul Ventures rubber stamp on plain paper, with ink specks around the rings.',
       afterAlt: 'SVG trace of the NSoul Ventures stamp with two separate rings, the wordmark, a star and a wave, and the paper specks removed.',
       caption: 'First image: the phone-style photo, including paper dust. Second image: the SVG. Rings and the gap survive. Specks outside the ink do not. Letters are paths, and a few are rougher than the stamp.',
+      width: 655,
+      height: 663,
     },
     limits: [
       'Use only stamps and seals you are entitled to use. A company seal, a notary seal, or a government mark is not yours to redraw just because you photographed it.',
@@ -391,10 +395,10 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Specks are the failure mode', body: 'Compression turns one edge into a fringe of greys. Those greys become extra paths unless the photo is tighter and cleaner.' },
       { title: 'Know before you download', body: 'The vector health score tells you if the SVG is clean before you download. A low score means do not replace the brand file.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-13',
     related: [
       { path: '/convert-logo-to-svg', label: 'Convert logo to SVG' },
-      { path: '/logo-vectorizer', label: 'Logo vectorizer' },
+      { path: '/whatsapp-logo-to-svg', label: 'WhatsApp logo to SVG' },
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
       { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
     ],
@@ -440,6 +444,277 @@ export const LANDING_PAGES: LandingPage[] = [
       { question: 'What does the vector health score mean?', answer: 'It is a 0–100 reading of how clean the paths are. Use it to decide whether to download or to try a better photo. It is not a promise that the logo matches a brand manual.' },
       { question: 'Does Vectraa upload the photo?', answer: 'No. Your image is never uploaded. Conversion runs in your browser.' },
       { question: 'Should I trace a logo from a search result?', answer: 'Only if you have the right to use it. A file from the owner is also a better source than a photograph of a screenshot.' },
+    ],
+  },
+  {
+    path: '/jpg-to-vector',
+    title: 'Free JPG to Vector Converter — SVG, EPS or PDF | Vectraa',
+    description: 'Free JPG to vector converter in your browser. Vectraa traces a JPEG to SVG with no upload, and explains when a printer still wants EPS or PDF instead.',
+    eyebrow: 'FREE JPG TO VECTOR',
+    heading: 'From JPG to vector, free.',
+    lead: 'Convert a JPG to a vector in your browser, for free. Vectraa downloads SVG paths. SVG, EPS and PDF are different files, and only the SVG is what this converter makes.',
+    links: 'If you already want SVG, use the [JPG to SVG converter](/jpg-to-svg). For a print handoff, read [PNG vs SVG for printing](/guides/png-vs-svg-for-printing).',
+    intro: 'A JPG is a grid of pixels. A vector is shapes that can be enlarged. People use “vector” for SVG, EPS and PDF, but those are not interchangeable, and a PDF is not always a vector at all.',
+    benefits: [
+      { title: 'SVG is the download', body: 'Vectraa writes SVG paths. It does not wrap the JPG inside an SVG file.' },
+      { title: 'EPS is a print request', body: 'Some sign software still asks for EPS. Vectraa does not export it. A shop that accepts SVG can use this file.' },
+      { title: 'PDF is a document', body: 'A PDF can hold vector paths or the original JPG. Asking for a PDF does not mean the artwork is a vector.' },
+    ],
+    lastmod: '2026-12-13',
+    related: [
+      { path: '/jpg-to-svg', label: 'JPG to SVG' },
+      { path: '/image-to-vector', label: 'Convert image to vector art' },
+      { path: '/png-to-svg', label: 'PNG to SVG' },
+      { path: '/whatsapp-logo-to-svg', label: 'WhatsApp logo to SVG' },
+    ],
+    guide: { path: '/guides/png-vs-svg-for-printing', label: 'PNG vs SVG for printing' },
+    sections: [
+      {
+        heading: 'Three files people call a vector',
+        paragraphs: [
+          'SVG is a drawing a browser, a sign shop and many cutters can open. It is the file Vectraa downloads. EPS is an older print file. Some sign programs still request it. Vectraa does not make EPS. If the shop accepts SVG, send this download. If they only accept EPS, they can open the SVG in their design software and save EPS there.',
+          'PDF is a page. It can contain vector paths, or it can contain the same JPG you started with. A portal that asks for a PDF invoice wants a document, not a traced logo. Vectraa does not make PDFs.',
+        ],
+      },
+      {
+        heading: 'What the JPG becomes',
+        paragraphs: [
+          'The JPEG stays in your browser. Vectraa traces the pixels with the logo preset and gives you SVG paths. JPEG edges can add extra shapes, so read the vector health score before you replace a logo file. The score is a 0–100 reading of how clean these paths are. It is not a promise about another file format.',
+          'The JPG to SVG page is the same converter, aimed at people who already know they want SVG. This page is for the format question: which vector file you were actually asked for.',
+        ],
+      },
+      {
+        heading: 'A JPEG of a sample mark, before and after',
+        paragraphs: [
+          'Below is a JPEG of a sample Vectraa mark and the SVG from the logo preset. The ring becomes a circle. The wordmark keeps the block lettering that was in the JPEG. Tracing did not invent a new font.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/jpg-logo.jpg',
+      afterSrc: '/examples/jpg-logo.svg',
+      beforeAlt: 'JPEG of a sample Vectraa mark: a green ring and dot beside the block word VECTRAA.',
+      afterAlt: 'SVG trace of the sample Vectraa mark, with the ring as a circle and the same block wordmark.',
+      caption: 'First image: the JPEG. Second image: the SVG Vectraa downloaded from that JPEG. The ring is a circle. The letters stay the block shapes that were in the file.',
+      width: 1080,
+      height: 660,
+    },
+    limits: [
+      'Vectraa does not export EPS, PDF, AI, DXF or CorelDRAW. The download is SVG.',
+      'A photograph of a place, a product or a face usually should stay a JPG. Tracing it makes thousands of shapes.',
+      'Convert only artwork you are entitled to use.',
+    ],
+    faqs: [
+      { question: 'Is a JPG to vector conversion free?', answer: 'Yes. Vectraa runs in your browser. There is no account, no watermark and no upload.' },
+      { question: 'Does Vectraa export EPS or PDF?', answer: 'No. The download is SVG. Use EPS or PDF only when a printer or a portal asked for that file, and make it in software that exports it.' },
+      { question: 'Is a PDF a vector?', answer: 'Not always. A PDF can contain vector paths or a JPG. The word PDF does not tell you which.' },
+      { question: 'Does Vectraa upload the JPG?', answer: 'No. Your image is never uploaded. The trace runs on your device.' },
+    ],
+  },
+  {
+    path: '/whatsapp-logo-to-svg',
+    title: 'WhatsApp Logo to SVG for Printers and Signboards | Vectraa',
+    description: 'Convert a WhatsApp or phone-photo logo to SVG for a printer, signboard or portal. Vectraa traces the compression artefacts in your browser, for free.',
+    eyebrow: 'WHATSAPP LOGO TO SVG',
+    heading: 'WhatsApp logo to SVG.',
+    lead: 'A logo that arrived on WhatsApp, or a photo from a phone, is a compressed picture. Vectraa traces it to SVG in your browser for a printer, a signboard maker or a portal upload. Your image is never uploaded.',
+    links: 'How to shoot and crop the photo is on [photo or WhatsApp logo to SVG](/photo-of-logo-to-svg). For the logo workflow, read [how to convert a logo to SVG](/guides/convert-logo-to-svg).',
+    intro: 'WhatsApp compresses the picture again. Edges that were one colour become blocks and a grey fringe. Those compression artefacts are what the tracer follows if you convert the forward as it arrived.',
+    benefits: [
+      { title: 'Made for a forwarded file', body: 'The usual source is a small JPEG from a chat, not the original logo.' },
+      { title: 'Artefacts become paths', body: 'Blocks and grey fringes turn into extra specks and broken letters unless the photo is cleaner.' },
+      { title: 'Ask before you print', body: 'Many sign shops accept SVG. If they want EPS or CorelDRAW, Vectraa does not export it.' },
+    ],
+    lastmod: '2026-12-13',
+    related: [
+      { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
+      { path: '/jpg-to-svg', label: 'JPG to SVG' },
+      { path: '/logo-vectorizer', label: 'Logo vectorizer' },
+      { path: '/company-stamp-vector-for-invoices', label: 'Stamp vector for invoices' },
+    ],
+    guide: { path: '/guides/convert-logo-to-svg', label: 'How to convert a logo to SVG' },
+    sections: [
+      {
+        heading: 'What compression artefacts do to a logo',
+        paragraphs: [
+          'A clean logo file has flat colours and sharp edges. A WhatsApp photo is a picture of that logo, saved small and compressed. The app adds blocks and a grey fringe around the ink. A tracer follows that fringe, so the SVG can pick up specks and gaps that were never in the logo.',
+          'The example below is a sample Vectraa mark saved as a small, heavily compressed JPEG, then traced with the logo preset. It is not a screenshot from WhatsApp. It is the same kind of damage a forwarded photo gets. The specks around the ring and the gaps in the letters are the artefacts.',
+        ],
+      },
+      {
+        heading: 'Printers, signboards and portals',
+        paragraphs: [
+          'A signboard maker wants a file that stays sharp when it is enlarged. SVG paths do that when the trace is clean. A printer or a portal that asks for a logo often wants a PNG or a JPG at a set pixel size. An SVG does not fill in that template. If they accept SVG, this download is the file. If they ask for EPS or CorelDRAW, ask them whether they can import SVG. Vectraa does not make those other formats.',
+        ],
+        tips: [
+          'Crop until the logo nearly fills the frame before you convert.',
+          'Ask the sender for the original file if they still have it. A forward is the worst copy.',
+          'Read the vector health score. A low score means do not send this SVG to the shop.',
+        ],
+      },
+      {
+        heading: 'Clean the photo before you trace',
+        paragraphs: [
+          'Hold the phone square to the card, leave the flash off, and crop tight. Those steps are on the photo-of-logo page. Logo Rescue can simplify a noisy JPG on your device and drop a near-white background. It cannot restore an edge the photo never had.',
+          'Zoom to 4× and look at the gaps inside letters. If a gap has closed, or grey specks sit around the mark, do not put this SVG on a sign or a website.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/whatsapp-logo.jpg',
+      afterSrc: '/examples/whatsapp-logo.svg',
+      beforeAlt: 'Heavily compressed JPEG of a sample Vectraa mark, with blocky edges around the ring and the word VECTRAA.',
+      afterAlt: 'SVG trace of the compressed Vectraa mark, with grey specks around the ring and gaps in the block letters.',
+      caption: 'First image: a sample mark saved as a small, heavily compressed JPEG. Second image: the SVG. Specks around the ring and broken letter shapes are compression artefacts the tracer followed.',
+      width: 640,
+      height: 392,
+    },
+    limits: [
+      'Trace only logos you are entitled to use. A file from the owner will also trace better than a chat forward.',
+      'Tiny text in a forwarded photo becomes shapes, and often bad ones. It does not become a font you can retype.',
+      'Do not trace a photo of a monitor. You will trace the screen grid as well as the logo.',
+    ],
+    faqs: [
+      { question: 'Can I convert a logo someone sent on WhatsApp?', answer: 'Yes, if you are entitled to use it. Crop it first, then trace it here. The photo-of-logo page covers how to shoot and light the picture.' },
+      { question: 'What is a compression artefact?', answer: 'A block or a grey fringe that WhatsApp, or any heavy JPEG, added around the logo. The tracer can turn that fringe into extra paths.' },
+      { question: 'Will a signboard maker accept the SVG?', answer: 'Many will. Ask them. If they require EPS or CorelDRAW, Vectraa does not export that file.' },
+      { question: 'Does Vectraa upload the photo?', answer: 'No. Your image is never uploaded. Conversion runs in your browser.' },
+    ],
+  },
+  {
+    path: '/company-stamp-vector-for-invoices',
+    title: 'Company Stamp Vector for GST Invoices and GeM | Vectraa',
+    description: "Company stamp vector for GST invoices, signboards and GeM sellers. The SVG is a visual mark. Sellers must still follow each portal's own invoice rules.",
+    eyebrow: 'STAMP VECTOR FOR INVOICES',
+    heading: 'Company stamp vector for invoices.',
+    lead: 'Photograph a company stamp and turn the ink into SVG paths for a signboard or for a mark you place beside a GST invoice. The SVG is a visual mark. It does not complete the invoice, and a GeM seller still has to follow that portal’s rules. Convert only a stamp you are entitled to use.',
+    links: 'How to photograph the stamp is on [company stamp and seal to SVG](/stamp-to-svg). For a signboard file, read [PNG vs SVG for printing](/guides/png-vs-svg-for-printing).',
+    intro: 'Indian small businesses often need a stamp on paper and a file a signboard maker can scale. Vectraa traces the photo of the ink. It does not write a GST invoice, and it does not file anything on GeM.',
+    benefits: [
+      { title: 'A visual mark only', body: 'The SVG is the shape of the ink. It is not an invoice, a tax return or a digital signature.' },
+      { title: 'Portals keep their own rules', body: 'GeM and every other portal publish the invoice file they accept. An SVG of a stamp does not replace those instructions.' },
+      { title: 'Your stamp, not someone else’s', body: 'Convert only a stamp you are entitled to use. The NSoul example below is NSoul’s mark.' },
+    ],
+    lastmod: '2026-12-13',
+    related: [
+      { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
+      { path: '/whatsapp-logo-to-svg', label: 'WhatsApp logo to SVG' },
+      { path: '/signature-to-svg', label: 'Signature to SVG' },
+      { path: '/jpg-to-vector', label: 'From JPG to vector, free' },
+    ],
+    guide: { path: '/guides/png-vs-svg-for-printing', label: 'PNG vs SVG for printing' },
+    sections: [
+      {
+        heading: 'A stamp is not a GST invoice',
+        paragraphs: [
+          'A GST invoice is the document. The stamp is ink on that document, or a file of the same ink. Vectraa turns a photo of the ink into SVG paths. It does not fill in an invoice number, a tax table or any other field a return or a portal requires. Those rules change, and they are not something a tracer can complete. Read the current instructions for the invoice you are making.',
+          'If you place the SVG next to a signature on a document you already prepared, it is still only a picture of the stamp. It is not a certified seal.',
+        ],
+      },
+      {
+        heading: 'Signboard makers and GeM sellers',
+        paragraphs: [
+          'A signboard maker can enlarge an SVG. If they ask for CDR, AI or EPS, send the SVG and ask which format they import. Vectraa does not export those files.',
+          'GeM, the Government e-Marketplace, publishes its own invoice and listing rules. A GeM seller still follows those rules. An SVG of a company stamp is not a GeM invoice and it is not a substitute for a signature or a file the portal asked for.',
+        ],
+      },
+      {
+        heading: 'A real stamp, before and after',
+        paragraphs: [
+          'Below is the same photographed NSoul Ventures stamp used on the stamp page, and the SVG from Vectraa’s logo preset. The two rings stay separate and the dust on the sheet is gone. Some letters are blockier than the ink. This mark belongs to NSoul. Convert only stamps you are entitled to use.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/nsoul-stamp.png',
+      afterSrc: '/examples/nsoul-stamp.svg',
+      beforeAlt: 'Photograph of a blue NSoul Ventures rubber stamp on plain paper, with ink specks around the rings.',
+      afterAlt: 'SVG trace of the NSoul Ventures stamp with two separate rings, the wordmark, a star and a wave, and the paper specks removed.',
+      caption: 'First image: the phone-style photo, including paper dust. Second image: the SVG. Rings and the gap survive. Specks outside the ink do not. This SVG is a visual mark for a document or a sign. It is not a GST invoice.',
+      width: 655,
+      height: 663,
+    },
+    limits: [
+      'Use only stamps and seals you are entitled to use. A company seal, a notary seal or a government mark is not yours to redraw just because you photographed it.',
+      'The SVG is a visual mark. Sellers must still follow each portal’s invoice rules, including GeM’s. Vectraa does not know those rules and does not file the invoice.',
+      'Embossing with no ink, and two stamps overlapping, usually will not become a usable mark. Letters come back as shapes, not as a font.',
+    ],
+    faqs: [
+      { question: 'Can I put this SVG on a GST invoice?', answer: 'Only as a visual mark, and only if you are entitled to use that stamp. You still complete the invoice the way the rules require. The SVG does not fill in the invoice.' },
+      { question: 'Does this make a GeM invoice?', answer: 'No. A GeM seller follows GeM’s own invoice rules. An SVG of a stamp is not that invoice.' },
+      { question: 'Can I copy the NSoul stamp in the example?', answer: 'No. It is an example of a stamp NSoul is entitled to use. Convert your own stamp.' },
+      { question: 'Does Vectraa upload the photo of the stamp?', answer: 'No. Your image is never uploaded. The trace runs in your browser.' },
+    ],
+  },
+  {
+    path: '/vs/vectorizer-ai-alternative',
+    title: 'Vectorizer.AI Alternative — Free, In Your Browser | Vectraa',
+    description: 'Vectraa is a free Vectorizer.AI alternative that traces JPG, PNG and WebP to SVG in your browser. There is no upload, no API, and fewer export formats.',
+    eyebrow: 'VECTORIZER.AI ALTERNATIVE',
+    heading: 'A free Vectorizer.AI alternative.',
+    lead: 'Vectraa traces JPG, PNG and WebP to SVG in your browser. It is free, it does not upload the image, and it has no conversion API. Vectorizer.AI publishes more export formats and a paid download. This page states what each site says, and what Vectraa does.',
+    links: 'Try it on a [JPG](/jpg-to-vector), a [WhatsApp logo](/whatsapp-logo-to-svg) or a [stamp](/stamp-to-svg). The vector health score is explained in [how to reduce SVG nodes](/guides/reduce-svg-nodes).',
+    intro: 'Choose on the job you have. Vectraa is the free, on-device SVG. Vectorizer.AI is the service that publishes EPS, PDF, DXF, a cleaned-up PNG and an API, and charges to download a production file.',
+    benefits: [
+      { title: 'On your device', body: 'Vectraa traces in the browser. Your image is never uploaded. There is no account and no watermark.' },
+      { title: 'Messy photos and stamps', body: 'Phone photos of logos and rubber stamps are the files Vectraa is built to trace. A vector health score is shown before you download.' },
+      { title: 'No API, SVG only', body: 'Vectraa has no conversion API. The download is SVG. Vectorizer.AI’s site lists more formats and an API.' },
+    ],
+    lastmod: '2026-12-13',
+    related: [
+      { path: '/jpg-to-vector', label: 'From JPG to vector, free' },
+      { path: '/jpg-to-svg', label: 'JPG to SVG' },
+      { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
+      { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
+    ],
+    guide: { path: '/guides/reduce-svg-nodes', label: 'How to reduce SVG nodes' },
+    sections: [
+      {
+        heading: 'What Vectraa does',
+        paragraphs: [
+          'The converter runs on your device. You open a JPG, PNG or WebP, including a messy phone photo of a logo or a stamp, and Vectraa traces it to SVG paths. There is no account and no watermark. After the trace, a vector health score tells you whether those paths are clean enough to download. The score is a 0–100 reading of this SVG. It is not a score against another product.',
+        ],
+      },
+      {
+        heading: 'What Vectraa does not do',
+        paragraphs: [
+          'There is no public conversion API. Software cannot send Vectraa an image and receive a vector back. The only download is SVG. Vectraa does not export EPS, PDF, DXF or a cleaned-up PNG. If the next tool needs one of those files, Vectraa is the wrong converter.',
+        ],
+      },
+      {
+        heading: 'What Vectorizer.AI publishes',
+        paragraphs: [
+          'Checked on 13 December 2026. Vectorizer.AI’s homepage says they accept PNG, JPG, GIF, BMP and WebP, and that they produce SVG, EPS, DXF and PDF, plus a cleaned-up PNG. Their FAQ says uploading and previewing are free, and that downloading the result needs a subscription, except for their example images. The same FAQ says they retain uploaded images and results for 24 hours, and that this retention policy can change.',
+          'Their pricing page lists an unlimited web app plan at $9.99 per month, and separate API plans. Their developer pages describe a REST API. Confirm the current price, formats and retention on vectorizer.ai before you pay or upload. Those pages can change after this date.',
+        ],
+      },
+      {
+        heading: 'How to choose, without a quality ranking',
+        paragraphs: [
+          'Use Vectraa when you want a free SVG and the image should stay on your device. Use Vectorizer.AI when you need EPS, DXF, PDF or an API, and you accept their upload and their price. This page does not rank quality. The picture below is Vectraa’s own trace of a JPEG. It is not a result from Vectorizer.AI.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/jpg-logo.jpg',
+      afterSrc: '/examples/jpg-logo.svg',
+      beforeAlt: 'JPEG of a sample Vectraa mark: a green ring and dot beside the block word VECTRAA.',
+      afterAlt: 'SVG from Vectraa’s logo preset of the sample mark. This is not a Vectorizer.AI result.',
+      caption: 'First image: a JPEG of a sample Vectraa mark. Second image: the SVG Vectraa made from it. This pair is not a result from Vectorizer.AI, and it is not a quality comparison.',
+      width: 1080,
+      height: 660,
+    },
+    limits: [
+      'The $9.99 price, the format list and the 24-hour retention note are from Vectorizer.AI’s own site on 13 December 2026. They can change. Check vectorizer.ai/pricing and their FAQ.',
+      'Vectraa does not claim a cleaner, sharper or more accurate trace than Vectorizer.AI. Judge the SVG on your own file with the vector health score.',
+      'The sample mark in the picture belongs to Vectraa. Convert only artwork you are entitled to use.',
+    ],
+    faqs: [
+      { question: 'Is Vectraa free?', answer: 'Yes. You can trace and download the SVG with no account and no watermark. The conversion runs in your browser.' },
+      { question: 'Does Vectraa have an API?', answer: 'No. There is no conversion API. Vectorizer.AI’s developer pages describe a REST API, with plans listed separately from the web app.' },
+      { question: 'Which formats can I download?', answer: 'Vectraa downloads SVG. Vectorizer.AI’s homepage lists SVG, EPS, DXF and PDF, plus a cleaned-up PNG.' },
+      { question: 'Does my image get uploaded?', answer: 'On Vectraa, no. Your image is never uploaded. Vectorizer.AI’s FAQ says they retain uploaded images and results for 24 hours, and that the policy can change.' },
+      { question: 'Does Vectraa claim a better trace than Vectorizer.AI?', answer: 'No. This page does not rank quality. Use the vector health score on your own file.' },
     ],
   },
 ];

@@ -52,6 +52,18 @@ jobs:
           grep -q '<title>JPG to Vector Converter — Free JPG to SVG Online | Vectraa' dist/jpg-to-svg/index.html
           grep -q '<h1>Company stamp and seal to SVG.</h1>' dist/stamp-to-svg/index.html
           grep -q '<h1>Convert a photo or WhatsApp image of a logo to SVG.</h1>' dist/photo-of-logo-to-svg/index.html
+          test -f dist/jpg-to-vector/index.html
+          test -f dist/whatsapp-logo-to-svg/index.html
+          test -f dist/company-stamp-vector-for-invoices/index.html
+          test -f dist/vs/vectorizer-ai-alternative/index.html
+          grep -q '<h1>From JPG to vector, free.</h1>' dist/jpg-to-vector/index.html
+          grep -q '<h1>WhatsApp logo to SVG.</h1>' dist/whatsapp-logo-to-svg/index.html
+          grep -q '<h1>Company stamp vector for invoices.</h1>' dist/company-stamp-vector-for-invoices/index.html
+          grep -q '<h1>A free Vectorizer.AI alternative.</h1>' dist/vs/vectorizer-ai-alternative/index.html
+          grep -q 'canonical" href="https://vectraa.com/jpg-to-vector"' dist/jpg-to-vector/index.html
+          grep -q 'canonical" href="https://vectraa.com/whatsapp-logo-to-svg"' dist/whatsapp-logo-to-svg/index.html
+          grep -q 'canonical" href="https://vectraa.com/company-stamp-vector-for-invoices"' dist/company-stamp-vector-for-invoices/index.html
+          grep -q 'canonical" href="https://vectraa.com/vs/vectorizer-ai-alternative"' dist/vs/vectorizer-ai-alternative/index.html
           grep -q 'Free image to SVG converter that runs in your browser' dist/index.html
           grep -q 'canonical" href="https://vectraa.com/webp-to-svg"' dist/webp-to-svg/index.html
           grep -q '<title>How to Convert a Logo to SVG' dist/guides/convert-logo-to-svg/index.html
@@ -63,6 +75,11 @@ jobs:
           grep -q 'https://vectraa.com/signature-to-svg' dist/sitemap.xml
           grep -q 'https://vectraa.com/stamp-to-svg' dist/sitemap.xml
           grep -q 'https://vectraa.com/photo-of-logo-to-svg' dist/sitemap.xml
+          grep -q 'https://vectraa.com/jpg-to-vector' dist/sitemap.xml
+          grep -q 'https://vectraa.com/whatsapp-logo-to-svg' dist/sitemap.xml
+          grep -q 'https://vectraa.com/company-stamp-vector-for-invoices' dist/sitemap.xml
+          grep -q 'https://vectraa.com/vs/vectorizer-ai-alternative' dist/sitemap.xml
+          grep -q '<lastmod>2026-12-13</lastmod>' dist/sitemap.xml
           grep -q 'https://vectraa.com/privacy' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml

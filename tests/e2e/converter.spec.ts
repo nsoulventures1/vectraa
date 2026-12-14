@@ -94,6 +94,23 @@ test('stamp and photo landing pages embed the converter', async ({ page }) => {
   await expect(page.locator('input[type="file"]')).toBeAttached();
 });
 
+test('wave 2 landing pages show a converter, a before/after and a guide', async ({ page }) => {
+  const pages = [
+    { path: '/jpg-to-vector', h1: 'From JPG to vector, free.', image: /sample Vectraa mark/i, guide: 'PNG vs SVG for printing' },
+    { path: '/whatsapp-logo-to-svg', h1: 'WhatsApp logo to SVG.', image: /compressed JPEG of a sample Vectraa mark/i, guide: 'How to convert a logo to SVG' },
+    { path: '/company-stamp-vector-for-invoices', h1: 'Company stamp vector for invoices.', image: /NSoul Ventures rubber stamp/i, guide: 'PNG vs SVG for printing' },
+    { path: '/vs/vectorizer-ai-alternative', h1: 'A free Vectorizer.AI alternative.', image: /sample Vectraa mark/i, guide: 'How to reduce SVG nodes' },
+  ];
+  for (const landing of pages) {
+    await page.goto(landing.path);
+    await expect(page.getByRole('heading', { level: 1, name: landing.h1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Related converters' })).toBeVisible();
+    await expect(page.getByRole('img', { name: landing.image }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: landing.guide, exact: true }).first()).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toBeAttached();
+  }
+});
+
 test('production converter loads, vectorizes, records local workspace metadata, and exposes SVG download', async ({ page }) => {
   await page.goto('/');
 
