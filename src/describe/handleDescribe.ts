@@ -7,8 +7,14 @@ export const DESCRIBE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 /** Four steps is the model's usual drawing quality. One 1024 image is about 173 neurons. */
 export const DESCRIBE_STEPS = 4;
 
+/** flux-1-schnell accepts only these fields. `seed` is rejected as an extra property. */
+export type DescribeAiInput = {
+  prompt: string;
+  steps: number;
+};
+
 export type DescribeAi = {
-  run(model: string, input: { prompt: string; steps: number; seed: number }): Promise<{ image?: string }>;
+  run(model: string, input: DescribeAiInput): Promise<unknown>;
 };
 
 export type DescribeDeps = {
@@ -50,17 +56,17 @@ export async function handleDescribe(request: Request, deps: DescribeDeps): Prom
     return describeError(429, 'day', DESCRIBE_MESSAGES.day, secondsUntilUtcMidnight(now));
   }
 
+  const imagePrompt = buildImagePrompt(parsed.prompt, parsed.style);
   try {
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 1;
     const result = await deps.ai.run(DESCRIBE_MODEL, {
-      prompt: buildImagePrompt(parsed.prompt, parsed.style),
+      prompt: imagePrompt,
       steps: DESCRIBE_STEPS,
-      seed,
     });
-    const image = decodeGeneratedImage(result?.image);
+    const image = decodeGeneratedImage(imagePayload(result));
     if (!image) {
       await deps.quota.refundDay(day.token);
-      return describeError(502, 'failed', DESCRIBE_MESSAGES.failed);
+      console.warn(JSON.stringify({ event: 'describe_failed', reason: 'image_unreadable', shape: imageShape(result) }));
+      return describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'image_unreadable');
     }
     const body = new ArrayBuffer(image.bytes.byteLength);
     new Uint8Array(body).set(image.bytes);
@@ -76,12 +82,38 @@ export async function handleDescribe(request: Request, deps: DescribeDeps): Prom
     });
   } catch (err) {
     await deps.quota.refundDay(day.token);
-    const reason = classifyAiFailure(err);
-    // The model error can echo the description. Log only the reason.
-    console.warn(JSON.stringify({ event: 'describe_failed', reason }));
-    if (reason === 'quota') return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
-    return describeError(502, 'failed', DESCRIBE_MESSAGES.failed);
+    const quota = classifyAiFailure(err) === 'quota';
+    // The model error can echo the description. Keep the name and a stripped message only.
+    console.warn(JSON.stringify({
+      event: 'describe_failed',
+      reason: quota ? 'quota' : 'model_rejected',
+      name: err instanceof Error ? err.name : 'Error',
+      message: sanitizeAiMessage(err, [parsed.prompt, imagePrompt]),
+    }));
+    if (quota) return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
+    return describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'model_rejected');
   }
+}
+
+function imagePayload(result: unknown): unknown {
+  if (result && typeof result === 'object' && 'image' in result) return (result as { image?: unknown }).image;
+  return result;
+}
+
+function imageShape(result: unknown): string {
+  const value = imagePayload(result);
+  if (value == null) return 'empty';
+  if (typeof value === 'string') return value.trim().startsWith('data:') ? 'data-uri' : 'string';
+  if (value instanceof Uint8Array || value instanceof ArrayBuffer) return 'bytes';
+  return typeof value;
+}
+
+function sanitizeAiMessage(err: unknown, hidden: string[]): string {
+  let message = err instanceof Error ? err.message : '';
+  for (const secret of hidden) {
+    if (secret) message = message.split(secret).join('');
+  }
+  return message.replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
 }
 
 function classifyAiFailure(err: unknown): 'quota' | 'failed' {
@@ -90,21 +122,32 @@ function classifyAiFailure(err: unknown): 'quota' | 'failed' {
   return 'failed';
 }
 
-function decodeGeneratedImage(image: string | undefined): { bytes: Uint8Array; mime: SupportedRasterMime } | null {
-  if (!image || image.length > 12_000_000) return null;
+export function decodeGeneratedImage(image: unknown): { bytes: Uint8Array; mime: SupportedRasterMime } | null {
+  const bytes = imageBytes(image);
+  if (!bytes || bytes.byteLength === 0 || bytes.byteLength > 8_000_000) return null;
+  const mime = detectRasterMime(bytes);
+  if (!mime) return null;
+  return { bytes, mime };
+}
+
+function imageBytes(image: unknown): Uint8Array | null {
+  if (!image) return null;
+  if (image instanceof Uint8Array) return image;
+  if (image instanceof ArrayBuffer) return new Uint8Array(image);
+  if (typeof image !== 'string') return null;
+  const payload = image.trim().replace(/^data:image\/(?:jpeg|png|webp);base64,/i, '').replace(/\s+/g, '');
+  if (!payload || payload.length > 12_000_000) return null;
   try {
-    const binary = atob(image);
+    const binary = atob(payload);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    const mime = detectRasterMime(bytes);
-    if (!mime || bytes.byteLength === 0 || bytes.byteLength > 8_000_000) return null;
-    return { bytes, mime };
+    return bytes;
   } catch {
     return null;
   }
 }
 
-function describeError(status: number, code: DescribeErrorCode, error: string, retryAfter?: number): Response {
+function describeError(status: number, code: DescribeErrorCode, error: string, retryAfter?: number, reason?: string): Response {
   const headers: Record<string, string> = {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
@@ -112,5 +155,7 @@ function describeError(status: number, code: DescribeErrorCode, error: string, r
     'referrer-policy': 'no-referrer',
   };
   if (retryAfter) headers['retry-after'] = String(retryAfter);
-  return new Response(JSON.stringify({ error, code }), { status, headers });
+  const payload: { error: string; code: DescribeErrorCode; reason?: string } = { error, code };
+  if (reason) payload.reason = reason;
+  return new Response(JSON.stringify(payload), { status, headers });
 }

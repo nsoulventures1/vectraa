@@ -24,10 +24,10 @@ describe('describe endpoint', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const calls: Array<{ model: string; prompt: string; steps: number }> = [];
+    const calls: Array<{ model: string; input: Record<string, unknown> }> = [];
     const ai: DescribeAi = {
       async run(model, input) {
-        calls.push({ model, prompt: input.prompt, steps: input.steps });
+        calls.push({ model, input: { ...input } });
         return { image: PNG };
       },
     };
@@ -40,8 +40,13 @@ describe('describe endpoint', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(detectRasterMime(bytes)).toBe('image/png');
     expect(new TextDecoder().decode(bytes)).not.toContain('coffee');
-    expect(calls).toEqual([{ model: DESCRIBE_MODEL, prompt: expect.stringContaining('minimal coffee cup logo'), steps: DESCRIBE_STEPS }]);
-    expect(calls[0]?.prompt.toLowerCase()).toContain('plain white background');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.model).toBe(DESCRIBE_MODEL);
+    expect(Object.keys(calls[0]?.input ?? {}).sort()).toEqual(['prompt', 'steps']);
+    expect(calls[0]?.input.steps).toBe(DESCRIBE_STEPS);
+    expect(calls[0]?.input).not.toHaveProperty('seed');
+    expect(String(calls[0]?.input.prompt).toLowerCase()).toContain('minimal coffee cup logo');
+    expect(String(calls[0]?.input.prompt).toLowerCase()).toContain('plain white background');
     const logged = [warn, log, info, error].flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n');
     expect(logged).not.toContain('coffee');
     warn.mockRestore(); log.mockRestore(); info.mockRestore(); error.mockRestore();
@@ -112,8 +117,35 @@ describe('describe endpoint', () => {
     const empty: DescribeAi = { async run() { return { image: 'not-an-image' }; } };
     const undecodable = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'line-art' }), { ai: empty, quota: quota() });
     expect(undecodable.status).toBe(502);
-    expect(await undecodable.json()).toMatchObject({ code: 'failed', error: DESCRIBE_MESSAGES.failed });
+    expect(await undecodable.json()).toMatchObject({ code: 'failed', error: DESCRIBE_MESSAGES.failed, reason: 'image_unreadable' });
+
+    const rejected: DescribeAi = {
+      async run() {
+        throw new Error("Bad input: Additional or unevaluated properties '/seed' at '/' not allowed. prompt was minimal coffee cup logo");
+      },
+    };
+    const modelRejected = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), { ai: rejected, quota: quota() });
+    expect(modelRejected.status).toBe(502);
+    const rejectedBody = await modelRejected.json();
+    expect(rejectedBody).toMatchObject({ code: 'failed', reason: 'model_rejected' });
+    expect(JSON.stringify(rejectedBody)).not.toContain('coffee');
+    const logged = warn.mock.calls.flat().join(' ');
+    expect(logged).toContain("'/seed'");
+    expect(logged).not.toContain('coffee');
     warn.mockRestore();
+  });
+
+  it('accepts a data URI or raw image bytes from the model', async () => {
+    const dataUri: DescribeAi = { async run() { return { image: `data:image/png;base64,${PNG}` }; } };
+    const fromUri = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), { ai: dataUri, quota: quota() });
+    expect(fromUri.status).toBe(200);
+    expect(detectRasterMime(new Uint8Array(await fromUri.arrayBuffer()))).toBe('image/png');
+
+    const binary = Uint8Array.from(atob(PNG), (char) => char.charCodeAt(0));
+    const bytes: DescribeAi = { async run() { return { image: binary }; } };
+    const fromBytes = await handleDescribe(request({ prompt: 'round star mark', style: 'icon' }, '203.0.113.9'), { ai: bytes, quota: quota() });
+    expect(fromBytes.status).toBe(200);
+    expect(fromBytes.headers.get('content-type')).toBe('image/png');
   });
 
   it('does not spend the daily allowance on a failed drawing', async () => {
