@@ -132,6 +132,7 @@ test('production converter loads, vectorizes, records local workspace metadata, 
   await expect(diagnostics).toBeVisible();
   await expect(diagnostics.getByText(/vector health/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Download SVG$/ })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /^Download SVG$/ })).toHaveAttribute('data-export-gate', 'upload');
   await expect(page.getByText(/Real SVG paths/i)).toBeHidden();
 
   await expect(workspace.getByText('smoke.png')).toBeVisible();
@@ -139,6 +140,50 @@ test('production converter loads, vectorizes, records local workspace metadata, 
   await expect(workspace.getByText(/Local-only workspace/i)).toBeVisible();
   await workspace.getByRole('button', { name: 'Clear history' }).click();
   await expect(workspace.getByText(/No conversion history yet/i)).toBeVisible();
+});
+
+test('describe draws into the workspace, traces on the device, and downloads through the free gate', async ({ page }) => {
+  await page.route('**/api/describe', async (route) => {
+    const body = route.request().postDataJSON() as { prompt?: string; style?: string };
+    expect(body.prompt).toBe('minimal coffee cup logo');
+    expect(body.style).toBe('logo');
+    await route.fulfill({ status: 200, contentType: 'image/png', body: smokePng, headers: { 'cache-control': 'no-store' } });
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Describe what you want' })).toBeEnabled();
+  await expect(page.getByText('Soon')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Describe what you want' }).click();
+  await expect(page.getByText('Your description is sent to Vectraa to draw this image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Logo' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: 'Stamp' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Line art' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Icon' })).toBeVisible();
+
+  await page.getByLabel('Describe what you want').fill('minimal coffee cup logo');
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  await expect(page.getByAltText('Generated artwork')).toBeVisible();
+  await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText(/traced on this device/i)).toBeVisible();
+  const download = page.getByRole('button', { name: /^Download SVG$/ });
+  await expect(download).toBeEnabled();
+  await expect(download).toHaveAttribute('data-export-gate', 'describe');
+
+  const generations = await page.evaluate(() => localStorage.getItem('vectraa.describe.freeGenerations'));
+  expect(generations).toBe('{"freeGenerations":1}');
+  const stored = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(stored.toLowerCase()).not.toContain('coffee');
+
+  const downloadPromise = page.waitForEvent('download');
+  await download.click();
+  const file = await downloadPromise;
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const svg = Buffer.concat(chunks).toString('utf8');
+  expect(svg).toMatch(/^<svg\b/);
+  expect(svg).not.toMatch(/<image\b/i);
 });
 
 test('NSoul noisy-canvas regression preserves brand colours without tracing the background', async ({ page }) => {

@@ -13,23 +13,30 @@ export const INFO_PAGES: InfoPage[] = [
   {
     path: '/privacy',
     title: 'Privacy Policy | Vectraa',
-    description: 'Vectraa converts images to SVG in your browser. The picture and the SVG never leave your device, and you do not need an account.',
+    description: 'Uploaded images never leave your browser. If you describe a picture, only those words are sent to draw it, and Vectraa does not store them.',
     eyebrow: 'PRIVACY POLICY',
     heading: 'Your images never leave the browser.',
-    lead: 'Vectraa is a free image-to-SVG converter that runs on your device. Your image is never uploaded.',
-    lastmod: '2026-12-01',
+    lead: 'Vectraa traces pictures into SVG on your device. An image you upload is never sent. A description you type is sent only to draw an image, and it is not stored.',
+    lastmod: '2026-12-14',
     sections: [
       {
         heading: 'What stays on your device',
         paragraphs: [
-          'The JPG, PNG or WebP you open is decoded and traced in your browser. Vectraa does not receive the image, and it does not receive the SVG. Closing the tab discards the picture from the converter.',
+          'The JPG, PNG or WebP you open is decoded and traced in your browser. Vectraa does not receive that image, and it does not receive the SVG. Closing the tab discards the picture from the converter.',
           'Conversion does not require an account, and the downloaded SVG has no watermark.',
+        ],
+      },
+      {
+        heading: 'When you describe a picture',
+        paragraphs: [
+          'Describe what you want sends the words you type to Vectraa. Those words are used to draw an image, then the image comes back to your browser and is traced on your device. Vectraa does not store the description, the drawing, or the SVG, and it does not write the description to a log.',
+          'This is separate from uploading a picture. An image you upload is never sent. The network address of a describe request is used only to apply a short limit on how many drawings that network can ask for.',
         ],
       },
       {
         heading: 'What a page view can still include',
         paragraphs: [
-          'Like most websites, the network that hosts Vectraa can see that your browser requested a page. Cloudflare Web Analytics, when it is turned on for vectraa.com, records a page view. That measurement does not include your image or your SVG.',
+          'Like most websites, the network that hosts Vectraa can see that your browser requested a page. Cloudflare Web Analytics, when it is turned on for vectraa.com, records a page view. That measurement does not include your image, your description, or your SVG.',
         ],
       },
       {
@@ -54,7 +61,7 @@ export const INFO_PAGES: InfoPage[] = [
     eyebrow: 'ABOUT VECTRAA',
     heading: 'Vectraa converts images to vectors, privately.',
     lead: 'Vectraa (vectraa.com) turns JPG, PNG and WebP artwork — including a photo of a logo, stamp or signature — into real SVG paths, free, in your browser.',
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-14',
     sections: [
       {
         heading: 'What you can convert',
@@ -67,6 +74,7 @@ export const INFO_PAGES: InfoPage[] = [
         heading: 'Why it stays in the browser',
         paragraphs: [
           'Tracing runs on your device. Your image is never uploaded. Vectraa does not require an account and does not add a watermark.',
+          'If you describe a picture instead of uploading one, only the words you type are sent, and only to draw the image. The trace still runs on your device.',
           'You can read the plain-language version of that promise on the privacy policy.',
         ],
       },

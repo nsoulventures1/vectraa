@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { DESCRIBE_MESSAGES } from './messages';
+import { buildImagePrompt, isObviouslyAbusive, parseDescribeBody, validateDescribeFields } from './prompt';
+
+describe('describe prompt validation', () => {
+  it('accepts a short description and a known style', () => {
+    const result = validateDescribeFields('  minimal   coffee cup logo  ', 'logo');
+    expect(result).toEqual({ ok: true, prompt: 'minimal coffee cup logo', style: 'logo' });
+  });
+
+  it('accepts each style chip', () => {
+    for (const style of ['logo', 'icon', 'stamp', 'line-art'] as const) {
+      expect(validateDescribeFields('round star mark', style).ok).toBe(true);
+    }
+  });
+
+  it('rejects empty, short, long, and unknown styles', () => {
+    expect(validateDescribeFields('ok', 'logo')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.tooShort });
+    expect(validateDescribeFields('', 'logo')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.tooShort });
+    expect(validateDescribeFields('a'.repeat(201), 'logo')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.tooLong });
+    expect(validateDescribeFields('minimal coffee cup logo', 'photo')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.badStyle });
+    expect(validateDescribeFields(12, 'logo')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.badJson });
+  });
+
+  it('rejects control characters and broken JSON', () => {
+    expect(validateDescribeFields('logo\u0000mark', 'logo')).toMatchObject({ ok: false, code: 'invalid' });
+    expect(parseDescribeBody('not json')).toMatchObject({ ok: false, error: DESCRIBE_MESSAGES.badJson });
+    expect(parseDescribeBody('{"prompt":"cup","style":"logo"}')).toMatchObject({ ok: true, prompt: 'cup', style: 'logo' });
+  });
+
+  it('blocks sexual content involving minors and leaves ordinary logos alone', () => {
+    expect(isObviouslyAbusive('kids bookstore logo')).toBe(false);
+    expect(isObviouslyAbusive('minimal coffee cup logo')).toBe(false);
+    expect(isObviouslyAbusive('grape leaf mark')).toBe(false);
+    expect(validateDescribeFields('nude child', 'logo')).toMatchObject({ ok: false, code: 'blocked', error: DESCRIBE_MESSAGES.blocked });
+    expect(validateDescribeFields('child porn logo', 'icon')).toMatchObject({ ok: false, code: 'blocked' });
+    expect(validateDescribeFields('a rape scene stamp', 'stamp')).toMatchObject({ ok: false, code: 'blocked' });
+  });
+
+  it('wraps the description so the drawing is flat and high contrast', () => {
+    const prompt = buildImagePrompt('minimal coffee cup logo', 'logo');
+    expect(prompt).toContain('minimal coffee cup logo');
+    expect(prompt.toLowerCase()).toContain('plain white background');
+    expect(prompt.toLowerCase()).toContain('no text unless the description explicitly asks for lettering');
+    expect(prompt.length).toBeLessThan(2048);
+
+    const stamp = buildImagePrompt('round company stamp with a star', 'stamp');
+    expect(stamp.toLowerCase()).toContain('round');
+    expect(stamp.toLowerCase()).toContain('circular border');
+  });
+});

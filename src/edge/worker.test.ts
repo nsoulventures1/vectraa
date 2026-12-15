@@ -46,4 +46,23 @@ describe('www to apex redirect', () => {
     expect(response).toBe(asset);
     expect(fetchAsset).toHaveBeenCalledOnce();
   });
+
+  it('answers describe requests in the worker and leaves assets alone', async () => {
+    const fetchAsset = vi.fn();
+    const response = await worker.fetch(new Request('https://vectraa.com/api/describe', { method: 'POST', body: '{' }), {
+      ASSETS: { fetch: fetchAsset },
+    });
+    expect(response.status).toBe(400);
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  it('redirects a www describe request before generation', async () => {
+    const fetchAsset = vi.fn();
+    const response = await worker.fetch(new Request('https://www.vectraa.com/api/describe', { method: 'POST', body: '{}' }), {
+      ASSETS: { fetch: fetchAsset },
+    });
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('https://vectraa.com/api/describe');
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
 });

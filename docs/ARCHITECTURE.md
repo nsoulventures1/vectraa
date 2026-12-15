@@ -27,10 +27,14 @@ UI code depends only on the `VectorEngine` interface. The first adapter will tar
 
 Generated SVG is treated as untrusted markup until inspected. The application must never inject arbitrary uploaded SVG into the page. Raster input is restricted to supported MIME types and bounded sizes.
 
-## Future AI
+## Describe → Vector
 
-Describe → Vector is intentionally outside the V1 core processing path. Its provider will sit behind a separate replaceable interface so paid APIs, self-hosted generation, or native vector models can be evaluated later without contaminating free raster conversion economics.
+Describe what you want sends only the typed description to the Worker. The Worker calls Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`) and returns a raster image. The browser traces that image with the same on-device pipeline as an upload, so the SVG is real paths.
+
+Uploaded images still never leave the device. The description is not logged or stored.
+
+The preview and the download are separate. `decideExport` in `src/describe/downloadGate.ts` is the only check before `downloadSvg`. It allows the download today. A later paywall should change `allowDescribeDownload` and leave the preview alone. The free-generation count is in localStorage under `vectraa.describe.freeGenerations`. The Worker also caps each network address.
 
 ## Hosting
 
-The V1 application compiles to static assets. This keeps deployment compatible with free static hosting and means tracing compute scales with users' devices rather than our server bill.
+The site is static assets plus a Worker. Tracing still runs on the visitor's device. Drawing uses the Workers AI binding and is meant to stay inside the free daily neuron allocation, with per-address limits in front of the model.

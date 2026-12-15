@@ -3,6 +3,20 @@
   "name": "vectraa",
   "main": "./src/edge/worker.ts",
   "compatibility_date": "2026-08-15",
+  "ai": {
+    "binding": "AI"
+  },
+  "ratelimits": [
+    {
+      "name": "DESCRIBE_MINUTE",
+      // Account-local identifier for this limiter. It is not a dashboard resource.
+      "namespace_id": "48221",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
