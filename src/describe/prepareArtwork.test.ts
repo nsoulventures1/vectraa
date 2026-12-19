@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
+import { clearDescribedOpenings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
+
+function isolated(paint: (x: number, y: number) => [number, number, number], width: number, height: number): Raster {
+  return cropDescribedRaster(isolateDescribedBackground(raster(width, height, paint)));
+}
 
 function raster(width: number, height: number, paint: (x: number, y: number) => [number, number, number]): Raster {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -169,6 +173,59 @@ describe('describe artwork prep', () => {
     const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
     const teal = (20 * 40 + 26) * 4;
     expect(flat.data[teal + 1]).toBeGreaterThan(flat.data[teal] + 15);
+  });
+
+  it('opens a ring hole and a spoked wheel, and keeps painted white fills', () => {
+    const key = isolated((x, y) => {
+      const ring = Math.hypot(x - 28, y - 28);
+      if (ring >= 12 && ring <= 22) return [17, 67, 128];
+      return [255, 255, 255];
+    }, 56, 56);
+    const openedKey = clearDescribedOpenings(key);
+    expect(openedKey.data[(28 * 56 + 28) * 4 + 3]).toBe(0);
+    expect(openedKey.data[(28 * 56 + 45) * 4 + 3]).toBe(255);
+
+    const face = isolated((x, y) => {
+      const dx = x - 40;
+      const dy = y - 40;
+      const d = Math.hypot(dx, dy);
+      if (d >= 30 && d <= 36) return [20, 20, 20];
+      if (x > 28 && x < 52 && y > 34 && y < 42) return [20, 20, 20];
+      return [255, 255, 255];
+    }, 80, 80);
+    const keptFace = clearDescribedOpenings(face);
+    expect(keptFace.data[(22 * 80 + 40) * 4 + 3]).toBe(255);
+
+    const wheel = isolated((x, y) => {
+      const dx = x - 48;
+      const dy = y - 48;
+      const d = Math.hypot(dx, dy);
+      if (d >= 34 && d <= 40) return [30, 30, 30];
+      if (d <= 4) return [30, 30, 30];
+      if (d < 34) {
+        for (let spoke = 0; spoke < 12; spoke += 1) {
+          const angle = (spoke / 12) * Math.PI * 2;
+          const along = dx * Math.cos(angle) + dy * Math.sin(angle);
+          const across = Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle));
+          if (along > 4 && along < 34 && across <= 1.2) return [30, 30, 30];
+        }
+      }
+      return [255, 255, 255];
+    }, 96, 96);
+    const openedWheel = clearDescribedOpenings(wheel);
+    let gapAlpha = 255;
+    for (let y = 0; y < openedWheel.height && gapAlpha === 255; y += 1) {
+      for (let x = 0; x < openedWheel.width; x += 1) {
+        const d = Math.hypot(x - 48, y - 48);
+        const i = (y * openedWheel.width + x) * 4;
+        if (d > 14 && d < 26 && wheel.data[i] > 250) {
+          gapAlpha = openedWheel.data[i + 3];
+          break;
+        }
+      }
+    }
+    expect(gapAlpha).toBe(0);
+    expect(openedWheel.data[(48 * 96 + 86) * 4 + 3]).toBe(255);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {
