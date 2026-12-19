@@ -21,7 +21,16 @@ jobs:
       - name: Install browser and native build dependencies
         run: |
           npm install --no-audit --no-fund
-          npm install --no-save @rollup/rollup-linux-x64-gnu --no-audit --no-fund
+          # The wasm CPU setting skips Rollup's native optional package. Install
+          # the Linux binding that matches the Rollup Vite actually resolved,
+          # so a newer native release cannot replace it and break the parser.
+          rollup_version="$(node -p "require('./node_modules/rollup/package.json').version")"
+          npm install --no-save "@rollup/rollup-linux-x64-gnu@${rollup_version}" --no-audit --no-fund
+          native_version="$(node -p "require('./node_modules/@rollup/rollup-linux-x64-gnu/package.json').version")"
+          if [ "$native_version" != "$rollup_version" ]; then
+            echo "Native Rollup $native_version does not match Rollup $rollup_version" >&2
+            exit 1
+          fi
         env:
           npm_config_cpu: wasm32
       - name: Run unit tests
