@@ -5,6 +5,7 @@ import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from './describe/copy';
 import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
 import { validateDescribeFields } from './describe/prompt';
+import { prepareDescribedFile } from './describe/prepareArtwork';
 import { DESCRIBE_STYLE_LABEL, traceSettingsForStyle, type DescribeStyle } from './describe/styles';
 import { readDescribeGenerations, recordDescribeGeneration } from './describe/usage';
 import { useObjectUrl } from './hooks/useObjectUrl';
@@ -157,11 +158,18 @@ export default function App() {
     setError(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
-      const generated = await requestDescribedImage(parsed.prompt, parsed.style);
+      let generated = await requestDescribedImage(parsed.prompt, parsed.style);
       recordDescribeGeneration();
+      let prepared = await prepareDescribedFile(generated, parsed.style);
+      if (prepared.blank) {
+        generated = await requestDescribedImage(parsed.prompt, parsed.style);
+        recordDescribeGeneration();
+        prepared = await prepareDescribedFile(generated, parsed.style);
+      }
+      if (prepared.blank) throw new Error('The drawing came back blank. Try the description again.');
       const settings = traceSettingsForStyle(parsed.style);
-      await choose(generated, settings);
-      const traced = await vectorize({ file: generated, ...settings });
+      await choose(prepared.file, settings);
+      const traced = await vectorize({ file: prepared.file, ...settings });
       trackGrowthEvent(traced ? 'describe_completed' : 'describe_failed', { style: parsed.style });
     } catch (err) {
       setError(err instanceof Error ? err.message : DESCRIBE_MESSAGES.failed);

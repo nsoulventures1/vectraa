@@ -42,6 +42,8 @@ describe('describe prompt validation', () => {
     expect(prompt).toContain('minimal coffee cup logo');
     expect(prompt.toLowerCase()).toContain('plain white background');
     expect(prompt.toLowerCase()).toContain('no text unless the description explicitly asks for lettering');
+    expect(prompt.toLowerCase()).toContain('filling most of the square');
+    expect(prompt.toLowerCase()).toContain('landscape, skyline, or vehicle');
     expect(prompt.length).toBeLessThan(2048);
 
     const stamp = buildImagePrompt('round company stamp with a star', 'stamp');
