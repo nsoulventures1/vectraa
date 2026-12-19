@@ -2,14 +2,14 @@ import { DESCRIBE_LIMITS, DESCRIBE_MESSAGES } from './messages';
 import { isDescribeStyle, type DescribeStyle } from './styles';
 
 const STYLE_DIRECTION: Record<DescribeStyle, string> = {
-  logo: 'Style: a single flat logo mark. Simple geometric shapes, solid fills, centered on the canvas.',
-  icon: 'Style: a single flat icon. Very simple shapes, solid fills, centered, no fine detail.',
-  stamp: 'Style: a round rubber-stamp seal. Circular border, flat ink, centered, a simple symbol inside the circle.',
-  'line-art': 'Style: clean black line art on white. Uniform strokes, no fill shading, no colour.',
+  logo: 'Draw one simple flat logo of this subject. Bold geometric shapes, solid color fills, crisp edges.',
+  icon: 'Draw one simple flat icon of this subject. A few solid shapes, no tiny details, crisp edges.',
+  stamp: 'Draw one round rubber stamp of this subject. A clean circular border and one simple symbol in the center. Solid ink, no distressed texture, no gray wash.',
+  'line-art': 'Draw one simple line drawing of this subject. Bold even black strokes on white, no hatching, no shading, no tiny texture.',
 };
 
 const VECTOR_DIRECTION =
-  'Flat vector artwork, high contrast, few solid colours, plain white background, no gradients, no photorealism, no texture, no mockup, no shadow, no text unless the description explicitly asks for lettering. One centered subject with a generous white margin.';
+  'The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, at most four solid colors. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. Do not use white, cream, or pale gray for the subject. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture. No text unless the description explicitly asks for lettering.';
 
 const MINOR = String.raw`child(?:ren)?|kid|kids|minor|minors|underage|preteen|toddler|infant|baby|loli|lolita|shota|pedo|paedo|paedophile|pedophile`;
 const SEXUAL = String.raw`nude|naked|sex|sexual|porn|erotic|nsfw|undress|xxx`;

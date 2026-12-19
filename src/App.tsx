@@ -5,6 +5,7 @@ import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from './describe/copy';
 import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
 import { validateDescribeFields } from './describe/prompt';
+import { prepareDescribedFile } from './describe/prepareArtwork';
 import { DESCRIBE_STYLE_LABEL, traceSettingsForStyle, type DescribeStyle } from './describe/styles';
 import { readDescribeGenerations, recordDescribeGeneration } from './describe/usage';
 import { useObjectUrl } from './hooks/useObjectUrl';
@@ -118,13 +119,14 @@ export default function App() {
     finally { if (analysisRun.current.isCurrent(run)) setAnalyzing(false); }
   }
 
-  async function vectorize(control?: { file: File; preset: VectorPreset; detail: number; smoothing: number; colors: number; logoRescue: boolean }): Promise<boolean> {
+  async function vectorize(control?: { file: File; preset: VectorPreset; detail: number; smoothing: number; colors: number; logoRescue: boolean; keepEnclosedWhite?: boolean }): Promise<boolean> {
     const sourceFile = control?.file ?? file;
     const activeLogoRescue = control ? control.logoRescue : logoRescue;
     const chosenPreset = control?.preset ?? preset;
     const activeDetail = control?.detail ?? detail;
     const activeSmoothing = control?.smoothing ?? smoothing;
     const activeColors = control?.colors ?? colors;
+    const keepEnclosedWhite = control?.keepEnclosedWhite === true;
     const activePurpose = control ? 'general' : purpose;
     if (!sourceFile || !capabilities.supported) return false;
     if (!control && (running || describeLock.current)) return false;
@@ -135,7 +137,7 @@ export default function App() {
       const processingFile = activeLogoRescue && analysis ? await preprocessLogoForRescue(sourceFile, recommendedLogoRescueOptions(analysis)) : sourceFile;
       if (!conversionRun.current.isCurrent(run)) return false;
       const activePreset = activeLogoRescue ? 'logo' : chosenPreset;
-      const base = { ...DEFAULT_OPTIONS[activePreset], preset: activePreset, detail: activeDetail, smoothing: activeSmoothing, colors: activeColors, transparentBackground: activeLogoRescue ? true : DEFAULT_OPTIONS[activePreset].transparentBackground };
+      const base = { ...DEFAULT_OPTIONS[activePreset], preset: activePreset, detail: activeDetail, smoothing: activeSmoothing, colors: activeColors, transparentBackground: activeLogoRescue ? true : DEFAULT_OPTIONS[activePreset].transparentBackground, keepEnclosedWhite };
       const multi = await vectorizeBestOf(engine, processingFile, base, 3);
       if (!conversionRun.current.isCurrent(run)) return false;
       setResult(multi.best.result); setFidelity(multi.best.fidelity); setSelectedPass(multi.best.id); setPassCount(multi.candidates.length);
@@ -157,11 +159,18 @@ export default function App() {
     setError(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
-      const generated = await requestDescribedImage(parsed.prompt, parsed.style);
+      let generated = await requestDescribedImage(parsed.prompt, parsed.style);
       recordDescribeGeneration();
+      let prepared = await prepareDescribedFile(generated, parsed.style);
+      if (prepared.blank) {
+        generated = await requestDescribedImage(parsed.prompt, parsed.style);
+        recordDescribeGeneration();
+        prepared = await prepareDescribedFile(generated, parsed.style);
+      }
+      if (prepared.blank) throw new Error('The drawing came back blank. Try the description again.');
       const settings = traceSettingsForStyle(parsed.style);
-      await choose(generated, settings);
-      const traced = await vectorize({ file: generated, ...settings });
+      await choose(prepared.file, settings);
+      const traced = await vectorize({ file: prepared.file, ...settings });
       trackGrowthEvent(traced ? 'describe_completed' : 'describe_failed', { style: parsed.style });
     } catch (err) {
       setError(err instanceof Error ? err.message : DESCRIBE_MESSAGES.failed);

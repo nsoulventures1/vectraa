@@ -39,7 +39,7 @@ export class JsVectorEngine implements VectorEngine {
       colors: Math.max(options.colors, 16),
       smoothing: Math.min(options.smoothing, 6),
     };
-    const structuralBadge = tryVectorizeCenteredBandedBadge(decoded, structuralOptions);
+    const structuralBadge = options.keepEnclosedWhite ? null : tryVectorizeCenteredBandedBadge(decoded, structuralOptions);
     if (structuralBadge) {
       const svg = assertSafeSvg(sanitizeGeneratedSvg(structuralBadge));
       const structural = inspectSvg(svg);
@@ -95,7 +95,7 @@ export class JsVectorEngine implements VectorEngine {
       // tracer: it already learns and freezes exact source colours itself. Doing both
       // stages caused brand colours (especially gold/navy) to drift and regressed logos
       // while improving badges.
-      const centeredBadge = tryVectorizeCenteredBandedBadge(preparedLogo.imageData, precisionOptions);
+      const centeredBadge = options.keepEnclosedWhite ? null : tryVectorizeCenteredBandedBadge(preparedLogo.imageData, precisionOptions);
       if (centeredBadge) {
         const svg = assertSafeSvg(sanitizeGeneratedSvg(centeredBadge));
         const structural = inspectSvg(svg);
@@ -113,7 +113,7 @@ export class JsVectorEngine implements VectorEngine {
         };
       }
 
-      const bandedBadge = tryVectorizeBandedBadge(preparedLogo.imageData, precisionOptions);
+      const bandedBadge = options.keepEnclosedWhite ? null : tryVectorizeBandedBadge(preparedLogo.imageData, precisionOptions);
       if (bandedBadge) {
         const svg = assertSafeSvg(sanitizeGeneratedSvg(bandedBadge));
         const structural = inspectSvg(svg);

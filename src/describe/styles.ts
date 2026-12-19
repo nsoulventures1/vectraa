@@ -15,7 +15,8 @@ export const DESCRIBE_STYLE_LABEL: Record<DescribeStyle, string> = {
 /**
  * Style chips map onto the tracers the converter already uses.
  * Stamp stays on the logo tracer because that path can rebuild a round seal.
- * Icon uses the illustration tracer with a small palette so a simple mark does not pick up shade noise.
+ * Icon stays on the illustration tracer: a logo trace broke thin spokes on
+ * detailed icons. Line art uses the binary tracer.
  */
 export function traceSettingsForStyle(style: DescribeStyle): {
   preset: VectorPreset;
@@ -23,11 +24,19 @@ export function traceSettingsForStyle(style: DescribeStyle): {
   smoothing: number;
   colors: number;
   logoRescue: false;
+  keepEnclosedWhite: true;
 } {
   const preset: VectorPreset = style === 'icon' ? 'illustration' : style === 'line-art' ? 'line-art' : 'logo';
   const defaults = DEFAULT_OPTIONS[preset];
-  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : 6;
-  return { preset, detail: defaults.detail, smoothing: defaults.smoothing, colors, logoRescue: false };
+  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : style === 'logo' ? 10 : 6;
+  return {
+    preset,
+    detail: style === 'icon' ? 82 : defaults.detail,
+    smoothing: style === 'icon' ? 28 : defaults.smoothing,
+    colors,
+    logoRescue: false,
+    keepEnclosedWhite: true,
+  };
 }
 
 export function isDescribeStyle(value: unknown): value is DescribeStyle {

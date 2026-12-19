@@ -31,15 +31,18 @@ export interface LogoPipelineResult {
  */
 export async function vectorizeLogoHighFidelity(source: ImageData, options: VectorizeOptions): Promise<LogoPipelineResult> {
   const background = estimateBackground(source);
-  const foreground = buildForegroundMask(source, background);
+  const foreground = buildForegroundMask(source, background, options.keepEnclosedWhite === true);
   cleanSpeckles(foreground, source.width, source.height);
 
   const learned = dropLightingTints(learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background), background);
+  if (options.keepEnclosedWhite && hasOpaqueWhite(source) && !learned.some((color) => color.r > 250 && color.g > 250 && color.b > 250)) {
+    learned.push({ r: 255, g: 255, b: 255 });
+  }
   const palette: PaletteColor[] = learned.map((rgb) => ({ rgb, lab: rgbToLab(rgb), count: 1 }));
   if (!palette.length) palette.push({ rgb: { r: 20, g: 42, b: 82 }, lab: rgbToLab({ r: 20, g: 42, b: 82 }), count: 1 });
 
-  const labels = assignPixelsToPalette(source, foreground, palette, background);
-  refineLogoLabels(labels, palette.map((entry) => entry.rgb), background, source.width, source.height);
+  const labels = assignPixelsToPalette(source, foreground, palette, background, options.keepEnclosedWhite === true);
+  refineLogoLabels(labels, palette.map((entry) => entry.rgb), background, source.width, source.height, options.keepEnclosedWhite === true);
   const layerMasks = palette.map((_, index) => makeLayerMask(labels, index, source.width, source.height));
   for (const mask of layerMasks) preserveAndCleanLayer(mask, source.width, source.height);
 
@@ -95,7 +98,7 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   }
 
   const tracedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${paths.join('')}</svg>`;
-  const { svg, removedPaths } = stripBackgroundPaths(tracedSvg, background);
+  const { svg, removedPaths } = options.keepEnclosedWhite ? { svg: tracedSvg, removedPaths: 0 } : stripBackgroundPaths(tracedSvg, background);
   const structural = inspectSvg(svg);
   const smoothness = measureEdgeSmoothness(svg);
   const paletteRgb = palette.map((entry) => entry.rgb);
@@ -168,7 +171,15 @@ function stripBackgroundPaths(svg: string, background: Rgb): { svg: string; remo
   return { svg: cleaned, removedPaths };
 }
 
-function buildForegroundMask(source: ImageData, background: Rgb): Uint8Array {
+function hasOpaqueWhite(source: ImageData): boolean {
+  for (let i = 0; i < source.data.length; i += 4) {
+    if (source.data[i + 3] < 16) continue;
+    if (source.data[i] > 250 && source.data[i + 1] > 250 && source.data[i + 2] > 250) return true;
+  }
+  return false;
+}
+
+function buildForegroundMask(source: ImageData, background: Rgb, keepEnclosedWhite: boolean): Uint8Array {
   const mask = new Uint8Array(source.width * source.height);
   const bgLab = rgbToLab(background);
   const bgLum = luminance(background);
@@ -178,6 +189,10 @@ function buildForegroundMask(source: ImageData, background: Rgb): Uint8Array {
   const neutralDeltaThreshold = Math.max(12, Math.min(30, deltaThreshold * 1.8));
   for (let p = 0, i = 0; p < mask.length; p += 1, i += 4) {
     if (source.data[i + 3] < 10) continue;
+    if (keepEnclosedWhite) {
+      mask[p] = 1;
+      continue;
+    }
     const rgb = { r: source.data[i], g: source.data[i + 1], b: source.data[i + 2] };
     const hsv = rgbToHsv(rgb);
     const delta = deltaE76(rgbToLab(rgb), bgLab);
@@ -286,7 +301,7 @@ function mergePaletteFamilies(colors: PaletteColor[]): PaletteColor[] {
   return families;
 }
 
-function assignPixelsToPalette(source: ImageData, foreground: Uint8Array, palette: PaletteColor[], background: Rgb): Int16Array {
+function assignPixelsToPalette(source: ImageData, foreground: Uint8Array, palette: PaletteColor[], background: Rgb, keepEnclosedWhite: boolean): Int16Array {
   const labels = new Int16Array(foreground.length); labels.fill(-1);
   const bgLab = rgbToLab(background);
   for (let p = 0, i = 0; p < foreground.length; p += 1, i += 4) {
@@ -299,7 +314,7 @@ function assignPixelsToPalette(source: ImageData, foreground: Uint8Array, palett
       if (d < bestD) { bestD = d; best = c; }
     }
     const bgD = deltaE76(lab, bgLab);
-    if (bgD + 1.5 < bestD && bestD > 12) continue;
+    if (!keepEnclosedWhite && bgD + 1.5 < bestD && bestD > 12) continue;
     labels[p] = best;
   }
   return labels;

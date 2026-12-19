@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import { cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
+
+function raster(width: number, height: number, paint: (x: number, y: number) => [number, number, number]): Raster {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const [r, g, b] = paint(x, y);
+      const i = (y * width + x) * 4;
+      data[i] = r;
+      data[i + 1] = g;
+      data[i + 2] = b;
+      data[i + 3] = 255;
+    }
+  }
+  return { data, width, height };
+}
+
+describe('describe artwork prep', () => {
+  it('treats a nearly white canvas as blank and a drawn mark as artwork', () => {
+    const blank = raster(40, 40, () => [252, 252, 250]);
+    const drawn = raster(40, 40, (x, y) => (x > 12 && x < 28 && y > 12 && y < 28 ? [20, 70, 140] : [255, 255, 255]));
+    expect(isBlankArtwork(blank)).toBe(true);
+    expect(isBlankArtwork(drawn)).toBe(false);
+  });
+
+  it('turns line art into black ink and crops the empty frame', () => {
+    const source = raster(80, 80, (x, y) => (x > 30 && x < 50 && y > 34 && y < 46 ? [40, 40, 40] : [250, 250, 250]));
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'line-art');
+    const cropped = cropDescribedRaster(flat);
+    expect(cropped.width).toBeLessThan(source.width);
+    expect(cropped.height).toBeLessThan(source.height);
+    const center = ((Math.floor(cropped.height / 2) * cropped.width) + Math.floor(cropped.width / 2)) * 4;
+    expect([...cropped.data.slice(center, center + 3)]).toEqual([16, 16, 16]);
+    expect([...cropped.data.slice(0, 3)]).toEqual([255, 255, 255]);
+  });
+
+  it('snaps a shaded logo to a small solid palette and drops pale background noise', () => {
+    const source = raster(80, 80, (x, y) => {
+      if (x > 28 && x < 52 && y > 28 && y < 52) return x < 40 ? [30, 80, 150] : [48, 96, 162];
+      return [248, 249, 247];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const colors = new Set<string>();
+    for (let i = 0; i < flat.data.length; i += 4) colors.add(`${flat.data[i]},${flat.data[i + 1]},${flat.data[i + 2]}`);
+    expect(colors.has('255,255,255')).toBe(true);
+    expect(colors.size).toBeLessThanOrEqual(3);
+    const cropped = cropDescribedRaster(flat);
+    expect(cropped.width).toBeLessThan(70);
+  });
+
+  it('clears only border-connected white and keeps white enclosed by the drawing', () => {
+    const source = raster(40, 40, (x, y) => {
+      const ring = x >= 10 && x <= 29 && y >= 10 && y <= 29 && (x === 10 || x === 29 || y === 10 || y === 29);
+      return ring ? [20, 40, 80] : [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const outside = (2 * 40 + 2) * 4;
+    const inside = (20 * 40 + 20) * 4;
+    expect(isolated.data[outside + 3]).toBe(0);
+    expect([...isolated.data.slice(inside, inside + 4)]).toEqual([255, 255, 255, 255]);
+  });
+
+  it('keeps a white body enclosed by a faint outline on a white canvas', () => {
+    const source = raster(48, 48, (x, y) => {
+      const outline = x >= 12 && x <= 35 && y >= 12 && y <= 35 && (x === 12 || x === 35 || y === 12 || y === 35);
+      if (outline) return [246, 246, 246];
+      if (x > 12 && x < 35 && y > 12 && y < 35) return [254, 254, 254];
+      return [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const outside = (2 * 48 + 2) * 4;
+    const body = (24 * 48 + 24) * 4;
+    expect(isolated.data[outside + 3]).toBe(0);
+    expect(isolated.data[body + 3]).toBe(255);
+    expect(isolated.data[body]).toBeGreaterThan(250);
+  });
+
+  it('restores a white body left open between separate parts of one object', () => {
+    const source = raster(120, 120, (x, y) => {
+      const window = x >= 40 && x <= 80 && y >= 24 && y <= 42;
+      const leftWheel = (x - 46) ** 2 + (y - 86) ** 2 <= 64;
+      const rightWheel = (x - 74) ** 2 + (y - 86) ** 2 <= 64;
+      const bumper = x >= 84 && x <= 96 && y >= 48 && y <= 70;
+      if (window || leftWheel || rightWheel || bumper) return [30, 60, 110];
+      return [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const outside = (2 * 120 + 2) * 4;
+    const body = (60 * 120 + 60) * 4;
+    expect(isolated.data[outside + 3]).toBe(0);
+    expect([...isolated.data.slice(body, body + 4)]).toEqual([255, 255, 255, 255]);
+  });
+
+  it('leaves the gap between two solid hills transparent', () => {
+    const source = raster(120, 80, (x, y) => {
+      const lower = y >= 48 && y <= 68 && x >= 10 && x <= 110;
+      const upper = y >= 16 && y <= 34 && x >= 28 && x <= 92;
+      if (lower) return [12, 48, 68];
+      if (upper) return [240, 140, 60];
+      return [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const gap = (41 * 120 + 60) * 4;
+    expect(isolated.data[gap + 3]).toBe(0);
+  });
+
+  it('clears a pale rim outside the ink and keeps a cream fill', () => {
+    const source = raster(48, 48, (x, y) => {
+      const dx = x - 24;
+      const dy = y - 24;
+      const d = Math.hypot(dx, dy);
+      if (d <= 12) return [214, 196, 168];
+      if (d <= 15) return [20, 40, 80];
+      if (d <= 17) return [214, 228, 236];
+      return [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const rim = (24 * 48 + 41) * 4;
+    const fill = (24 * 48 + 24) * 4;
+    expect(isolated.data[rim + 3]).toBe(0);
+    expect([...isolated.data.slice(fill, fill + 3)]).toEqual([214, 196, 168]);
+    expect(isolated.data[fill + 3]).toBe(255);
+  });
+
+  it('clears a blue-gray rim outside the ink', () => {
+    const source = raster(48, 48, (x, y) => {
+      const d = Math.hypot(x - 24, y - 24);
+      if (d <= 12) return [17, 67, 128];
+      if (d <= 15) return [180, 203, 228];
+      return [255, 255, 255];
+    });
+    const isolated = isolateDescribedBackground(source);
+    const rim = (24 * 48 + 38) * 4;
+    const ink = (24 * 48 + 24) * 4;
+    expect(isolated.data[rim + 3]).toBe(0);
+    expect(isolated.data[ink + 3]).toBe(255);
+  });
+
+  it('folds a gray shade of the ink back into that ink', () => {
+    const source = raster(40, 40, (x, y) => {
+      if (x > 10 && x < 18 && y > 8 && y < 32) return [84, 108, 116];
+      if (x >= 18 && x < 30 && y > 8 && y < 32) return [2, 45, 61];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const shade = (20 * 40 + 14) * 4;
+    const ink = (20 * 40 + 22) * 4;
+    expect([...flat.data.slice(shade, shade + 3)]).toEqual([...flat.data.slice(ink, ink + 3)]);
+  });
+
+  it('turns a pale wash of the ink into white', () => {
+    const source = raster(40, 40, (x, y) => {
+      if (x > 10 && x < 18 && y > 8 && y < 32) return [178, 196, 204];
+      if (x >= 18 && x < 30 && y > 8 && y < 32) return [2, 45, 61];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const wash = (20 * 40 + 14) * 4;
+    expect([...flat.data.slice(wash, wash + 3)]).toEqual([255, 255, 255]);
+  });
+
+  it('keeps a muted brand colour beside a darker ink', () => {
+    const source = raster(40, 40, (x, y) => {
+      if (x > 8 && x < 20 && y > 8 && y < 32) return [54, 65, 74];
+      if (x >= 20 && x < 32 && y > 8 && y < 32) return [65, 90, 98];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const teal = (20 * 40 + 26) * 4;
+    expect(flat.data[teal + 1]).toBeGreaterThan(flat.data[teal] + 15);
+  });
+
+  it('still floods JPEG paper noise that has no outline', () => {
+    const source = raster(36, 36, (x, y) => (x > 14 && x < 22 && y > 14 && y < 22 ? [20, 70, 140] : [252, 253, 251]));
+    const isolated = isolateDescribedBackground(source);
+    expect(isolated.data[3]).toBe(0);
+    const mark = (18 * 36 + 18) * 4;
+    expect(isolated.data[mark + 3]).toBe(255);
+  });
+});
