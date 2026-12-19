@@ -24,16 +24,18 @@ export function traceSettingsForStyle(style: DescribeStyle): {
   smoothing: number;
   colors: number;
   logoRescue: false;
+  keepEnclosedWhite: true;
 } {
   const preset: VectorPreset = style === 'icon' ? 'illustration' : style === 'line-art' ? 'line-art' : 'logo';
   const defaults = DEFAULT_OPTIONS[preset];
-  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : 6;
+  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : style === 'logo' ? 10 : 6;
   return {
     preset,
     detail: style === 'icon' ? 82 : defaults.detail,
     smoothing: style === 'icon' ? 28 : defaults.smoothing,
     colors,
     logoRescue: false,
+    keepEnclosedWhite: true,
   };
 }
 

@@ -7,7 +7,7 @@ import { extractComponents } from './primitives';
  * closes a gap in a thin stroke or is itself that stroke. It is never added
  * onto a thick ring, which is what made the ring grow into the wave.
  */
-export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background: Rgb, width: number, height: number): void {
+export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background: Rgb, width: number, height: number, preserveDistinctFills = false): void {
   if (!palette.length) return;
   const counts = countLabels(labels, palette.length);
   const parent = palette.map((_, index) => index);
@@ -17,6 +17,9 @@ export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background:
     for (let j = i + 1; j < palette.length; j += 1) {
       if (!counts[j] || isPaperBlend(palette[j], palette, background, j)) continue;
       if (!sameInkFamily(palette[i], palette[j])) continue;
+      // Describe drawings are already flat fills. Neighbouring hill oranges are
+      // separate layers, not JPEG steps of one ink.
+      if (preserveDistinctFills && deltaERgb(palette[i], palette[j]) >= 10 && rgbToHsv(palette[i]).s >= 0.35 && rgbToHsv(palette[j]).s >= 0.35) continue;
       if (deltaERgb(palette[i], palette[j]) >= 28 && contactFraction(labels, width, height, counts[i] <= counts[j] ? i : j, counts[i] <= counts[j] ? j : i) < 0.14) continue;
       union(parent, counts, i, j);
     }
@@ -35,7 +38,8 @@ export function refineLogoLabels(labels: Int16Array, palette: Rgb[], background:
   for (let index = 0; index < palette.length; index += 1) {
     if (!counts[index] || canonical[index] !== index) continue;
     const host = paperBlendHost(palette[index], palette, canonical, background, index);
-    if (host >= 0) fringeHost[index] = host;
+    // A pale hill band is a real fill. Only a small halo should be folded away.
+    if (host >= 0 && !(preserveDistinctFills && counts[index] > 400)) fringeHost[index] = host;
   }
 
   const keep = fringeKeepMask(labels, width, height, fringeHost, counts, palette, background);

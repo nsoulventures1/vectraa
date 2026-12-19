@@ -43,7 +43,29 @@ export function traceBinaryArtwork(source: ImageData, options: VectorizeOptions)
     if (data) shapes.push(`<path fill="${color}" fill-rule="evenodd" d="${data}"/>`);
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${shapes.join('')}</svg>`;
+  const fills = options.keepEnclosedWhite ? traceEnclosedWhite(source, options) : [];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${fills.join('')}${shapes.join('')}</svg>`;
+}
+
+/** White regions that stayed opaque after the border flood fill, drawn behind the ink. */
+function traceEnclosedWhite(source: ImageData, options: VectorizeOptions): string[] {
+  const mask = new Uint8Array(source.width * source.height);
+  for (let i = 0, p = 0; i < source.data.length; i += 4, p += 1) {
+    if (source.data[i + 3] < 16) continue;
+    if (source.data[i] > 250 && source.data[i + 1] > 250 && source.data[i + 2] > 250) mask[p] = 1;
+  }
+  const { components, labels } = extractComponents(mask, source.width, source.height);
+  const shapes: string[] = [];
+  for (const component of components) {
+    if (component.area < 8) continue;
+    const loops = contourLoops(labels, source.width, source.height, component);
+    const data = loops
+      .map((loop) => fitLoop(loop, options))
+      .filter((path) => path.length > 0)
+      .join(' ');
+    if (data) shapes.push(`<path fill="rgb(255,255,255)" fill-rule="evenodd" d="${data}"/>`);
+  }
+  return shapes;
 }
 
 function buildInkMask(source: ImageData): Uint8Array {

@@ -6,6 +6,8 @@ export interface VectorizeOptions {
   smoothing: number;
   colors: number;
   transparentBackground: boolean;
+  /** Keep white enclosed by the artwork as a filled shape. Describe uses this so interiors survive on a non-white page. */
+  keepEnclosedWhite?: boolean;
 }
 
 export interface ImageAnalysis {

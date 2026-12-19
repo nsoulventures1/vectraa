@@ -119,13 +119,14 @@ export default function App() {
     finally { if (analysisRun.current.isCurrent(run)) setAnalyzing(false); }
   }
 
-  async function vectorize(control?: { file: File; preset: VectorPreset; detail: number; smoothing: number; colors: number; logoRescue: boolean }): Promise<boolean> {
+  async function vectorize(control?: { file: File; preset: VectorPreset; detail: number; smoothing: number; colors: number; logoRescue: boolean; keepEnclosedWhite?: boolean }): Promise<boolean> {
     const sourceFile = control?.file ?? file;
     const activeLogoRescue = control ? control.logoRescue : logoRescue;
     const chosenPreset = control?.preset ?? preset;
     const activeDetail = control?.detail ?? detail;
     const activeSmoothing = control?.smoothing ?? smoothing;
     const activeColors = control?.colors ?? colors;
+    const keepEnclosedWhite = control?.keepEnclosedWhite === true;
     const activePurpose = control ? 'general' : purpose;
     if (!sourceFile || !capabilities.supported) return false;
     if (!control && (running || describeLock.current)) return false;
@@ -136,7 +137,7 @@ export default function App() {
       const processingFile = activeLogoRescue && analysis ? await preprocessLogoForRescue(sourceFile, recommendedLogoRescueOptions(analysis)) : sourceFile;
       if (!conversionRun.current.isCurrent(run)) return false;
       const activePreset = activeLogoRescue ? 'logo' : chosenPreset;
-      const base = { ...DEFAULT_OPTIONS[activePreset], preset: activePreset, detail: activeDetail, smoothing: activeSmoothing, colors: activeColors, transparentBackground: activeLogoRescue ? true : DEFAULT_OPTIONS[activePreset].transparentBackground };
+      const base = { ...DEFAULT_OPTIONS[activePreset], preset: activePreset, detail: activeDetail, smoothing: activeSmoothing, colors: activeColors, transparentBackground: activeLogoRescue ? true : DEFAULT_OPTIONS[activePreset].transparentBackground, keepEnclosedWhite };
       const multi = await vectorizeBestOf(engine, processingFile, base, 3);
       if (!conversionRun.current.isCurrent(run)) return false;
       setResult(multi.best.result); setFidelity(multi.best.fidelity); setSelectedPass(multi.best.id); setPassCount(multi.candidates.length);
