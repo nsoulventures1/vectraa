@@ -47,10 +47,17 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   for (const mask of layerMasks) preserveAndCleanLayer(mask, source.width, source.height);
 
   const paths: string[] = [];
-  for (let index = 0; index < palette.length; index += 1) {
+  const layerOrder = palette.map((_, index) => index);
+  if (options.keepEnclosedWhite) {
+    // White is the paper behind the drawing. Tracing it last let a white ring
+    // stroke paint over the symbol and open a hole in the middle of a stamp.
+    layerOrder.sort((left, right) => Number(isPaperWhite(palette[right].rgb)) - Number(isPaperWhite(palette[left].rgb)));
+  }
+  for (const index of layerOrder) {
     const mask = layerMasks[index];
     if (!hasForeground(mask)) continue;
 
+    const whiteLayer = options.keepEnclosedWhite === true && isPaperWhite(palette[index].rgb);
     const color = rgbCss(palette[index].rgb);
     for (const chain of liftThinChains(mask, source.width, source.height)) {
       paths.push(renderTaperedRibbon(chain.points, chain.widths, color));
@@ -58,7 +65,7 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
     const { components, labels: componentLabels } = extractComponents(mask, source.width, source.height);
     const tolerances = fitTolerances(options);
     const emit = (component: MaskComponent, labels: Int32Array, allowSplit: boolean) => {
-      if (allowSplit) {
+      if (allowSplit && !whiteLayer) {
         const split = splitConcentricRings(source.width, source.height, component);
         if (split) {
           for (const ring of split.rings) paths.push(renderPrimitive(ring, color));
@@ -73,7 +80,9 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
       const primitive = fitPrimitive(mask, source.width, source.height, component);
       // A straight-line fit turns a gentle wave into a chord. Letters and
       // swooshes stay filled outlines, so line primitives are not used here.
-      if (primitive && primitive.kind !== 'line') {
+      // A white face with a symbol cut out of it is not a ring. Fitting one
+      // leaves the paper beside the symbol empty.
+      if (primitive && primitive.kind !== 'line' && !(whiteLayer && (primitive.kind === 'circle' || primitive.kind === 'ring'))) {
         paths.push(renderPrimitive(primitive, color));
         return;
       }
@@ -169,6 +178,10 @@ function stripBackgroundPaths(svg: string, background: Rgb): { svg: string; remo
     return '';
   }).replace(/<g\b[^>]*>\s*<\/g>/gi, '');
   return { svg: cleaned, removedPaths };
+}
+
+function isPaperWhite(color: Rgb): boolean {
+  return color.r > 250 && color.g > 250 && color.b > 250;
 }
 
 function hasOpaqueWhite(source: ImageData): boolean {

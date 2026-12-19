@@ -138,10 +138,377 @@ export function cropDescribedRaster(raster: Raster): Raster {
 export async function prepareDescribedFile(file: File, style: DescribeStyle): Promise<{ file: File; blank: boolean }> {
   const raster = await decodeRaster(file);
   if (isBlankArtwork(raster)) return { file, blank: true };
-  const prepared = cropDescribedRaster(flattenDescribedRaster(isolateDescribedBackground(raster), style));
+  const prepared = clearDescribedOpenings(cropDescribedRaster(flattenDescribedRaster(isolateDescribedBackground(raster), style)));
   const blob = await encodePng(prepared);
   const name = file.name.replace(/\.[^.]+$/, '') + '.png';
   return { file: new File([blob], name, { type: 'image/png' }), blank: false };
+}
+
+/**
+ * White that is a hole in a stroke stays open. A key bow, a letter counter,
+ * and the gaps between wheel spokes are see-through. A painted white body,
+ * a stamp face, a star centre, and snow stay solid.
+ */
+export function clearDescribedOpenings(raster: Raster): Raster {
+  const { width, height } = raster;
+  const data = new Uint8ClampedArray(raster.data);
+  const pixels = width * height;
+  const white = new Uint8Array(pixels);
+  const ink = new Uint8Array(pixels);
+  const background = new Uint8Array(pixels);
+  for (let pixel = 0; pixel < pixels; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] < 16) background[pixel] = 1;
+    else if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250) white[pixel] = 1;
+    else ink[pixel] = 1;
+  }
+
+  const whites = labelOpeningMask(white, background, width, height);
+  const inks = labelOpeningMask(ink, background, width, height);
+  const whiteNeighbors = inkWhiteNeighbors(white, ink, whites, inks, width, height);
+  const punch = new Uint8Array(whites.areas.length);
+
+  for (let id = 1; id < whites.areas.length; id += 1) {
+    if (whites.areas[id] < 24 || whites.touchesBackground[id]) continue;
+    const surround = outwardSurround(id, whites, ink, white, background, width, height);
+    if (surround.backgroundShare < 0.88) continue;
+    // A white face inside a thin outline is the drawing, not a hole. Holes and
+    // letter counters stay small beside the canvas.
+    if (whites.areas[id] > pixels * 0.18) continue;
+    if (substantialWhiteNeighbors(id, whites, inks, whiteNeighbors, ink, width, height) > 1) continue;
+    punch[id] = 1;
+  }
+
+  punchSpokedWheels(whites, ink, white, background, width, height, punch);
+
+  for (let pixel = 0; pixel < pixels; pixel += 1) {
+    const id = whites.labels[pixel];
+    if (!id || !punch[id]) continue;
+    const i = pixel * 4;
+    data[i] = 255;
+    data[i + 1] = 255;
+    data[i + 2] = 255;
+    data[i + 3] = 0;
+  }
+  return { data, width, height };
+}
+
+type OpeningMask = {
+  labels: Int32Array;
+  areas: number[];
+  touchesBackground: Uint8Array;
+  sumX: number[];
+  sumY: number[];
+  minX: number[];
+  minY: number[];
+  maxX: number[];
+  maxY: number[];
+};
+
+function labelOpeningMask(mask: Uint8Array, background: Uint8Array, width: number, height: number): OpeningMask {
+  const labels = new Int32Array(mask.length);
+  const areas = [0];
+  const touchesBackground = [0];
+  const sumX = [0];
+  const sumY = [0];
+  const minX = [0];
+  const minY = [0];
+  const maxX = [0];
+  const maxY = [0];
+  const queue = new Int32Array(mask.length);
+  let next = 1;
+  for (let start = 0; start < mask.length; start += 1) {
+    if (!mask[start] || labels[start]) continue;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    labels[start] = next;
+    let area = 0;
+    let sx = 0;
+    let sy = 0;
+    let left = width;
+    let top = height;
+    let right = 0;
+    let bottom = 0;
+    let touches = 0;
+    while (head < tail) {
+      const pixel = queue[head++];
+      const x = pixel % width;
+      const y = (pixel / width) | 0;
+      area += 1;
+      sx += x;
+      sy += y;
+      if (x < left) left = x;
+      if (y < top) top = y;
+      if (x > right) right = x;
+      if (y > bottom) bottom = y;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) {
+          touches = 1;
+          continue;
+        }
+        const neighbor = yy * width + xx;
+        if (background[neighbor]) touches = 1;
+        if (!mask[neighbor] || labels[neighbor]) continue;
+        labels[neighbor] = next;
+        queue[tail++] = neighbor;
+      }
+    }
+    areas[next] = area;
+    touchesBackground[next] = touches;
+    sumX[next] = sx;
+    sumY[next] = sy;
+    minX[next] = left;
+    minY[next] = top;
+    maxX[next] = right;
+    maxY[next] = bottom;
+    next += 1;
+  }
+  return {
+    labels,
+    areas,
+    touchesBackground: Uint8Array.from(touchesBackground),
+    sumX,
+    sumY,
+    minX,
+    minY,
+    maxX,
+    maxY,
+  };
+}
+
+function inkWhiteNeighbors(
+  white: Uint8Array,
+  ink: Uint8Array,
+  whites: OpeningMask,
+  inks: OpeningMask,
+  width: number,
+  height: number,
+): Array<Set<number>> {
+  const neighbors = Array.from({ length: inks.areas.length }, () => new Set<number>());
+  for (let pixel = 0; pixel < white.length; pixel += 1) {
+    const whiteId = whites.labels[pixel];
+    if (!whiteId || whites.areas[whiteId] < 40) continue;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const xx = x + dx;
+      const yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+      const neighbor = yy * width + xx;
+      if (!ink[neighbor]) continue;
+      neighbors[inks.labels[neighbor]]?.add(whiteId);
+    }
+  }
+  return neighbors;
+}
+
+function substantialWhiteNeighbors(
+  whiteId: number,
+  whites: OpeningMask,
+  inks: OpeningMask,
+  neighbors: Array<Set<number>>,
+  ink: Uint8Array,
+  width: number,
+  height: number,
+): number {
+  const inkIds = new Set<number>();
+  for (let pixel = 0; pixel < whites.labels.length; pixel += 1) {
+    if (whites.labels[pixel] !== whiteId) continue;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const xx = x + dx;
+      const yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+      const neighbor = yy * width + xx;
+      if (ink[neighbor]) inkIds.add(inks.labels[neighbor]);
+    }
+  }
+  const whitesTouched = new Set<number>();
+  for (const inkId of inkIds) {
+    for (const id of neighbors[inkId] ?? []) whitesTouched.add(id);
+  }
+  return whitesTouched.size;
+}
+
+function outwardSurround(
+  whiteId: number,
+  whites: OpeningMask,
+  ink: Uint8Array,
+  white: Uint8Array,
+  background: Uint8Array,
+  width: number,
+  height: number,
+): { backgroundShare: number; whiteShare: number; medianThickness: number } {
+  const cx = whites.sumX[whiteId] / whites.areas[whiteId];
+  const cy = whites.sumY[whiteId] / whites.areas[whiteId];
+  let backgroundHits = 0;
+  let whiteHits = 0;
+  let rays = 0;
+  let seenBoundary = 0;
+  const thickness: number[] = [];
+  for (let pixel = 0; pixel < whites.labels.length; pixel += 1) {
+    if (whites.labels[pixel] !== whiteId) continue;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    let edge = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const xx = x + dx;
+      const yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height || whites.labels[yy * width + xx] !== whiteId) {
+        edge = true;
+        break;
+      }
+    }
+    if (!edge) continue;
+    seenBoundary += 1;
+    if (seenBoundary % 2 === 0) continue;
+    let dx = x - cx;
+    let dy = y - cy;
+    const length = Math.hypot(dx, dy) || 1;
+    dx /= length;
+    dy /= length;
+    let crossedInk = false;
+    let band = 0;
+    let hit: 'background' | 'white' | 'other' = 'other';
+    for (let step = 1; step < 96; step += 1) {
+      const xx = Math.round(x + dx * step);
+      const yy = Math.round(y + dy * step);
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height) {
+        hit = 'background';
+        break;
+      }
+      const next = yy * width + xx;
+      if (whites.labels[next] === whiteId) continue;
+      if (ink[next]) {
+        crossedInk = true;
+        band += 1;
+        continue;
+      }
+      if (!crossedInk) {
+        hit = white[next] ? 'white' : 'other';
+        break;
+      }
+      hit = background[next] ? 'background' : white[next] ? 'white' : 'other';
+      break;
+    }
+    rays += 1;
+    thickness.push(band);
+    if (hit === 'background') backgroundHits += 1;
+    else if (hit === 'white') whiteHits += 1;
+  }
+  thickness.sort((a, b) => a - b);
+  return {
+    backgroundShare: rays ? backgroundHits / rays : 0,
+    whiteShare: rays ? whiteHits / rays : 0,
+    medianThickness: thickness.length ? thickness[Math.floor(thickness.length / 2)] : 0,
+  };
+}
+
+/**
+ * Spoke gaps sit inside a round rim and open onto other gaps, not onto the page.
+ * A cluster of those gaps inside one circular rim is a wheel, so the gaps open.
+ */
+function punchSpokedWheels(
+  whites: OpeningMask,
+  ink: Uint8Array,
+  white: Uint8Array,
+  background: Uint8Array,
+  width: number,
+  height: number,
+  punch: Uint8Array,
+): void {
+  const gaps: number[] = [];
+  for (let id = 1; id < whites.areas.length; id += 1) {
+    if (punch[id] || whites.areas[id] < 20 || whites.touchesBackground[id]) continue;
+    const surround = outwardSurround(id, whites, ink, white, background, width, height);
+    if (surround.medianThickness > 10 || surround.whiteShare < 0.45) continue;
+    gaps.push(id);
+  }
+  const parent = gaps.map((_, index) => index);
+  const find = (index: number): number => {
+    let root = index;
+    while (parent[root] !== root) root = parent[root];
+    let cursor = index;
+    while (parent[cursor] !== cursor) {
+      const next = parent[cursor];
+      parent[cursor] = root;
+      cursor = next;
+    }
+    return root;
+  };
+  const near = (left: number, right: number) => {
+    const gap = 16;
+    return whites.minX[left] <= whites.maxX[right] + gap
+      && whites.maxX[left] + gap >= whites.minX[right]
+      && whites.minY[left] <= whites.maxY[right] + gap
+      && whites.maxY[left] + gap >= whites.minY[right];
+  };
+  for (let i = 0; i < gaps.length; i += 1) {
+    for (let j = i + 1; j < gaps.length; j += 1) {
+      if (!near(gaps[i], gaps[j])) continue;
+      const a = find(i);
+      const b = find(j);
+      if (a !== b) parent[b] = a;
+    }
+  }
+  const clusters = new Map<number, number[]>();
+  for (let i = 0; i < gaps.length; i += 1) {
+    const root = find(i);
+    const list = clusters.get(root) ?? [];
+    list.push(gaps[i]);
+    clusters.set(root, list);
+  }
+  for (const members of clusters.values()) {
+    if (members.length < 8) continue;
+    let minX = width;
+    let minY = height;
+    let maxX = 0;
+    let maxY = 0;
+    for (const id of members) {
+      minX = Math.min(minX, whites.minX[id]);
+      minY = Math.min(minY, whites.minY[id]);
+      maxX = Math.max(maxX, whites.maxX[id]);
+      maxY = Math.max(maxY, whites.maxY[id]);
+    }
+    const boxW = maxX - minX + 1;
+    const boxH = maxY - minY + 1;
+    if (Math.min(boxW, boxH) < 48) continue;
+    if (Math.max(boxW, boxH) / Math.min(boxW, boxH) > 1.28) continue;
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    // The gap boxes stop inside the tyre, so the rim sits just outside them.
+    const radius = Math.min(boxW, boxH) * 0.52;
+    if (!rimLooksCircular(ink, width, height, cx, cy, radius)) continue;
+    const inner = radius - 4;
+    for (let id = 1; id < whites.areas.length; id += 1) {
+      if (whites.areas[id] < 12 || whites.touchesBackground[id]) continue;
+      const x = whites.sumX[id] / whites.areas[id];
+      const y = whites.sumY[id] / whites.areas[id];
+      if (Math.hypot(x - cx, y - cy) <= inner) punch[id] = 1;
+    }
+  }
+}
+
+function rimLooksCircular(ink: Uint8Array, width: number, height: number, cx: number, cy: number, radius: number): boolean {
+  let hits = 0;
+  let samples = 0;
+  for (let step = 0; step < 48; step += 1) {
+    const angle = (step / 48) * Math.PI * 2;
+    let found = false;
+    for (let delta = -8; delta <= 8; delta += 1) {
+      const x = Math.round(cx + Math.cos(angle) * (radius + delta));
+      const y = Math.round(cy + Math.sin(angle) * (radius + delta));
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      if (ink[y * width + x]) found = true;
+    }
+    samples += 1;
+    if (found) hits += 1;
+  }
+  return samples > 0 && hits / samples >= 0.72;
 }
 
 function isNearWhite(r: number, g: number, b: number): boolean {
