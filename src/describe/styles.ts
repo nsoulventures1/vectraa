@@ -28,7 +28,7 @@ export function traceSettingsForStyle(style: DescribeStyle): {
 } {
   const preset: VectorPreset = style === 'icon' ? 'illustration' : style === 'line-art' ? 'line-art' : 'logo';
   const defaults = DEFAULT_OPTIONS[preset];
-  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 4 : style === 'logo' ? 10 : 6;
+  const colors = style === 'line-art' ? 2 : style === 'stamp' ? 6 : style === 'logo' ? 10 : 6;
   return {
     preset,
     detail: style === 'icon' ? 82 : defaults.detail,

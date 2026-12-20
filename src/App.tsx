@@ -5,6 +5,7 @@ import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from './describe/copy';
 import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
 import { validateDescribeFields } from './describe/prompt';
+import { composeDescribedMark, rasterizeDescribedMark } from './describe/letterMark';
 import { prepareDescribedFile } from './describe/prepareArtwork';
 import { DESCRIBE_STYLE_LABEL, traceSettingsForStyle, type DescribeStyle } from './describe/styles';
 import { readDescribeGenerations, recordDescribeGeneration } from './describe/usage';
@@ -17,6 +18,8 @@ import type { FidelityResult } from './vector/fidelity';
 import { preprocessLogoForRescue, recommendedLogoRescueOptions } from './vector/logoRescue';
 import { vectorizeBestOf } from './vector/multipass';
 import { JsVectorEngine } from './vector/JsVectorEngine';
+import { inspectSvg } from './vector/quality';
+import { sanitizeGeneratedSvg } from './vector/sanitizeSvg';
 import { DEFAULT_OPTIONS } from './vector/presets';
 import { assessPurpose, PURPOSES, type ProductionPurpose } from './vector/purpose';
 import { purposeLabel, recommendVectorWorkflow, type VectorRecommendation } from './vector/recommendation';
@@ -159,6 +162,19 @@ export default function App() {
     setError(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
+      const mark = composeDescribedMark(parsed.prompt, parsed.style);
+      if (mark) {
+        const preview = await rasterizeDescribedMark(mark.svg);
+        const settings = traceSettingsForStyle(parsed.style);
+        await choose(preview, settings);
+        const svg = sanitizeGeneratedSvg(mark.svg);
+        const quality = inspectSvg(svg);
+        setArtworkOrigin('describe');
+        setResult({ svg, elapsedMs: 0, quality: { ...quality, score: 100, warnings: ['Drawn as exact vector shapes from the description, without the image model.'] } });
+        setFidelity(null);
+        trackGrowthEvent('describe_completed', { style: parsed.style });
+        return;
+      }
       let generated = await requestDescribedImage(parsed.prompt, parsed.style);
       recordDescribeGeneration();
       let prepared = await prepareDescribedFile(generated, parsed.style);

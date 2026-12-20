@@ -41,7 +41,8 @@ describe('describe prompt validation', () => {
     const prompt = buildImagePrompt('minimal coffee cup logo', 'logo');
     expect(prompt).toContain('minimal coffee cup logo');
     expect(prompt.toLowerCase()).toContain('plain white background');
-    expect(prompt.toLowerCase()).toContain('no text unless the description explicitly asks for lettering');
+    expect(prompt.toLowerCase()).toContain('no text unless the description asks for a letter');
+    expect(buildImagePrompt('n inside a circle', 'logo').toLowerCase()).toContain('draw the requested letters clearly');
     expect(prompt.toLowerCase()).toContain('filling most of the square');
     expect(prompt.toLowerCase()).toContain('landscape, skyline, or vehicle');
     expect(prompt.length).toBeLessThan(2048);

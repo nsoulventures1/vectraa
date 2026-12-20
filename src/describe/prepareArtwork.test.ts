@@ -228,6 +228,48 @@ describe('describe artwork prep', () => {
     expect(openedWheel.data[(48 * 96 + 86) * 4 + 3]).toBe(255);
   });
 
+  it('folds a thin colour rim on the outline and keeps a thick colour patch', () => {
+    const source = raster(48, 48, (x, y) => {
+      const outline = x >= 8 && x <= 39 && y >= 8 && y <= 39 && (x <= 11 || x >= 36 || y <= 11 || y >= 36);
+      if (outline) return [1, 3, 40];
+      if (x >= 12 && x <= 13 && y >= 12 && y <= 35) return [210, 94, 87];
+      if (x >= 18 && x <= 30 && y >= 18 && y <= 30) return [210, 94, 87];
+      if (x > 11 && x < 36 && y > 11 && y < 36) return [237, 136, 51];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const rim = (20 * 48 + 12) * 4;
+    const patch = (24 * 48 + 24) * 4;
+    expect([...flat.data.slice(rim, rim + 3)]).toEqual([1, 3, 40]);
+    expect([...flat.data.slice(patch, patch + 3)]).toEqual([210, 94, 87]);
+  });
+
+  it('turns a gray stamp ring into solid ink', () => {
+    const source = raster(40, 40, (x, y) => {
+      const ring = Math.hypot(x - 20, y - 20);
+      if (ring >= 14 && ring <= 17) return [43, 49, 51];
+      if (x > 16 && x < 24 && y > 16 && y < 24) return [253, 155, 11];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'stamp');
+    const ring = (20 * 40 + 35) * 4;
+    const fill = (20 * 40 + 20) * 4;
+    expect([...flat.data.slice(ring, ring + 3)]).toEqual([18, 20, 24]);
+    expect([...flat.data.slice(fill, fill + 3)]).toEqual([253, 155, 11]);
+  });
+
+  it('folds dark outline fringe back into the main dark ink', () => {
+    const source = raster(48, 48, (x, y) => {
+      if (x > 10 && x < 38 && y > 10 && y < 38) return [1, 3, 40];
+      if (x > 8 && x < 40 && y > 8 && y < 40) return [43, 13, 11];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const ink = (24 * 48 + 24) * 4;
+    const fringe = (9 * 48 + 24) * 4;
+    expect([...flat.data.slice(fringe, fringe + 3)]).toEqual([...flat.data.slice(ink, ink + 3)]);
+  });
+
   it('still floods JPEG paper noise that has no outline', () => {
     const source = raster(36, 36, (x, y) => (x > 14 && x < 22 && y > 14 && y < 22 ? [20, 70, 140] : [252, 253, 251]));
     const isolated = isolateDescribedBackground(source);

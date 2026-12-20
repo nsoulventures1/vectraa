@@ -13,10 +13,10 @@ export const INFO_PAGES: InfoPage[] = [
   {
     path: '/privacy',
     title: 'Privacy Policy | Vectraa',
-    description: 'Uploaded images never leave your browser. If you describe a picture, only those words are sent to draw it, and Vectraa does not store them.',
+    description: 'Uploaded images never leave your browser. Simple letter and shape marks are drawn on your device. Other descriptions are sent only to draw an image, and Vectraa does not store them.',
     eyebrow: 'PRIVACY POLICY',
     heading: 'Your images never leave the browser.',
-    lead: 'Vectraa traces pictures into SVG on your device. An image you upload is never sent. A description you type is sent only to draw an image, and it is not stored.',
+    lead: 'Vectraa traces pictures into SVG on your device. An image you upload is never sent. Simple letter and shape marks are drawn on your device. Other descriptions are sent only to draw an image, and they are not stored.',
     lastmod: '2026-12-14',
     sections: [
       {
@@ -29,7 +29,7 @@ export const INFO_PAGES: InfoPage[] = [
       {
         heading: 'When you describe a picture',
         paragraphs: [
-          'Describe what you want sends the words you type to Vectraa. Those words are used to draw an image, then the image comes back to your browser and is traced on your device. Vectraa does not store the description, the drawing, or the SVG, and it does not write the description to a log.',
+          'Simple letter and shape marks, such as a letter inside a circle, are drawn on your device and are not sent. Other Describe what you want requests send the words you type to Vectraa. Those words are used to draw an image, then the image comes back to your browser and is traced on your device. Vectraa does not store the description, the drawing, or the SVG, and it does not write the description to a log.',
           'This is separate from uploading a picture. An image you upload is never sent. The network address of a describe request is used only to apply a short limit on how many drawings that network can ask for.',
         ],
       },
@@ -74,7 +74,7 @@ export const INFO_PAGES: InfoPage[] = [
         heading: 'Why it stays in the browser',
         paragraphs: [
           'Tracing runs on your device. Your image is never uploaded. Vectraa does not require an account and does not add a watermark.',
-          'If you describe a picture instead of uploading one, only the words you type are sent, and only to draw the image. The trace still runs on your device.',
+          'If you describe a picture instead of uploading one, simple letter and shape marks are drawn on your device. Other descriptions are sent only to draw the image. The trace still runs on your device.',
           'You can read the plain-language version of that promise on the privacy policy.',
         ],
       },

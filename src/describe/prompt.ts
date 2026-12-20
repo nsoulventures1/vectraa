@@ -9,7 +9,10 @@ const STYLE_DIRECTION: Record<DescribeStyle, string> = {
 };
 
 const VECTOR_DIRECTION =
-  'The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, at most four solid colors. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. Do not use white, cream, or pale gray for the subject. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture. No text unless the description explicitly asks for lettering.';
+  'The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. Do not use white, cream, or pale gray for the subject. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture.';
+
+const NO_TEXT = 'No text unless the description asks for a letter, initials, a monogram, or other lettering.';
+const DRAW_LETTERING = 'Draw the requested letters clearly, large, and correctly spelled. The letters are the subject.';
 
 const MINOR = String.raw`child(?:ren)?|kid|kids|minor|minors|underage|preteen|toddler|infant|baby|loli|lolita|shota|pedo|paedo|paedophile|pedophile`;
 const SEXUAL = String.raw`nude|naked|sex|sexual|porn|erotic|nsfw|undress|xxx`;
@@ -67,6 +70,12 @@ export function parseDescribeBody(raw: string): DescribePromptResult {
 }
 
 /** Wrap the visitor's words so the drawing is flat enough for the on-device tracer. */
+export function asksForLettering(description: string): boolean {
+  return /\b(letter|letters|lettering|monogram|initials|text|word|typography)\b/i.test(description)
+    || /\b[a-z]\s+inside\b/i.test(description);
+}
+
 export function buildImagePrompt(description: string, style: DescribeStyle): string {
-  return [description, STYLE_DIRECTION[style], VECTOR_DIRECTION].join('\n');
+  const lettering = asksForLettering(description) ? DRAW_LETTERING : NO_TEXT;
+  return [description, STYLE_DIRECTION[style], VECTOR_DIRECTION, lettering].join('\n');
 }
