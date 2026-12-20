@@ -6,6 +6,7 @@ import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
 import { validateDescribeFields } from './describe/prompt';
 import { composeDescribedMark, rasterizeDescribedMark } from './describe/letterMark';
+import { composeDescribedSubject } from './describe/subjectMark';
 import { prepareDescribedFile } from './describe/prepareArtwork';
 import { DESCRIBE_STYLE_LABEL, traceSettingsForStyle, type DescribeStyle } from './describe/styles';
 import { readDescribeGenerations, recordDescribeGeneration } from './describe/usage';
@@ -162,7 +163,7 @@ export default function App() {
     setError(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
-      const mark = composeDescribedMark(parsed.prompt, parsed.style);
+      const mark = composeDescribedMark(parsed.prompt, parsed.style) ?? composeDescribedSubject(parsed.prompt, parsed.style);
       if (mark) {
         const preview = await rasterizeDescribedMark(mark.svg);
         const settings = traceSettingsForStyle(parsed.style);

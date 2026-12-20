@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDescribedOpenings, closeStampRings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
+import { clearDescribedOpenings, closeCenterStampRing, closeStampRings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, keepLineArtPaper, type Raster } from './prepareArtwork';
 
 function isolated(paint: (x: number, y: number) => [number, number, number], width: number, height: number): Raster {
   return cropDescribedRaster(isolateDescribedBackground(raster(width, height, paint)));
@@ -334,6 +334,93 @@ describe('describe artwork prep', () => {
     });
     const left = closeStampRings(arc);
     expect(left.data[(40 * 80 + 8) * 4]).toBeGreaterThan(250);
+  });
+
+  it('darkens pale steam and leaves a white rim white', () => {
+    const source = raster(40, 40, (x, y) => {
+      if (x > 8 && x < 32 && y > 8 && y < 14) return [236, 248, 250];
+      if (x > 8 && x < 32 && y >= 14 && y < 18) return [255, 255, 255];
+      if (x > 8 && x < 32 && y >= 18 && y < 32) return [40, 90, 110];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(isolateDescribedBackground(source), 'logo');
+    const steam = (10 * 40 + 20) * 4;
+    const rim = (16 * 40 + 20) * 4;
+    expect(flat.data[steam]).toBeLessThan(230);
+    expect([...flat.data.slice(rim, rim + 3)]).toEqual([255, 255, 255]);
+  });
+
+  it('keeps white paper inside an open line-art mountain', () => {
+    const source = raster(80, 60, (x, y) => {
+      const left = Math.abs(y - (48 - (x - 10) * 0.7)) <= 1 && x >= 10 && x <= 40;
+      const right = Math.abs(y - (20 + (x - 40) * 0.7)) <= 1 && x >= 40 && x <= 70;
+      if (left || right) return [16, 16, 16];
+      return [255, 255, 255];
+    });
+    const kept = keepLineArtPaper(flattenDescribedRaster(isolateDescribedBackground(source), 'line-art'));
+    const inside = (40 * 80 + 40) * 4;
+    const sky = (8 * 80 + 8) * 4;
+    expect(kept.data[inside + 3]).toBe(255);
+    expect(kept.data[sky + 3]).toBe(0);
+  });
+
+  it('darkens a pale bicycle spoke and leaves a broad gray panel gray', () => {
+    const source = raster(48, 48, (x, y) => {
+      if (x > 6 && x < 18 && y > 6 && y < 42) return [36, 38, 42];
+      if (x === 30 && y > 8 && y < 40) return [170, 171, 173];
+      return [255, 255, 255];
+    });
+    const flat = flattenDescribedRaster(source, 'icon');
+    const spoke = (24 * 48 + 30) * 4;
+    const panel = (24 * 48 + 12) * 4;
+    expect(flat.data[spoke]).toBeLessThan(90);
+    expect(flat.data[panel]).toBeLessThan(60);
+
+    const slate = raster(48, 48, (x, y) => {
+      if (x > 6 && x < 18 && y > 6 && y < 42) return [58, 66, 74];
+      if (x === 30 && y > 8 && y < 40) return [170, 171, 173];
+      return [255, 255, 255];
+    });
+    const slateFlat = flattenDescribedRaster(slate, 'icon');
+    expect(slateFlat.data[spoke]).toBeLessThan(120);
+  });
+
+  it('unifies a lighter distress shade inside a stamp ring', () => {
+    const ring = raster(80, 80, (x, y) => {
+      const d = Math.hypot(x - 40, y - 40);
+      if (d < 28 || d > 36) return [255, 255, 255];
+      if (x > 70 && x < 76 && y > 37 && y < 43) return [196, 78, 72];
+      return [160, 40, 40];
+    });
+    const closed = closeStampRings(ring);
+    const hole = (40 * 80 + 73) * 4;
+    expect(closed.data[hole]).toBeLessThan(180);
+    expect(closed.data[hole + 1]).toBeLessThan(70);
+  });
+
+  it('fills a pale distress hole inside a stamp ring', () => {
+    const ring = raster(80, 80, (x, y) => {
+      const d = Math.hypot(x - 40, y - 40);
+      if (d < 28 || d > 36) return [255, 255, 255];
+      if (x > 70 && x < 76 && y > 37 && y < 43) return [255, 236, 236];
+      return [160, 40, 40];
+    });
+    const closed = closeStampRings(ring);
+    const hole = (40 * 80 + 73) * 4;
+    expect(closed.data[hole]).toBeLessThan(200);
+  });
+
+  it('redraws a broken gray ring in a stamp centre', () => {
+    const stamp = raster(120, 120, (x, y) => {
+      const d = Math.hypot(x - 60, y - 60);
+      if (d >= 48 && d <= 54) return [20, 20, 20];
+      if (d >= 16 && d <= 20 && (x + y) % 5 !== 0) return [168, 170, 172];
+      return [255, 255, 255];
+    });
+    const closed = closeCenterStampRing(stamp);
+    const ring = (60 * 120 + 78) * 4;
+    expect(closed.data[ring]).toBeGreaterThan(140);
+    expect(closed.data[ring]).toBeLessThan(200);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {
