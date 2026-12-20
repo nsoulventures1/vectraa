@@ -145,7 +145,7 @@ test('production converter loads, vectorizes, records local workspace metadata, 
 test('describe draws into the workspace, traces on the device, and downloads through the free gate', async ({ page }) => {
   await page.route('**/api/describe', async (route) => {
     const body = route.request().postDataJSON() as { prompt?: string; style?: string };
-    expect(body.prompt).toBe('minimal owl logo');
+    expect(body.prompt).toBe('a lighthouse on a cliff');
     expect(body.style).toBe('logo');
     await route.fulfill({ status: 200, contentType: 'image/png', body: smokePng, headers: { 'cache-control': 'no-store' } });
   });
@@ -154,13 +154,13 @@ test('describe draws into the workspace, traces on the device, and downloads thr
   await expect(page.getByRole('button', { name: 'Describe what you want' })).toBeEnabled();
   await expect(page.getByText('Soon')).toHaveCount(0);
   await page.getByRole('button', { name: 'Describe what you want' }).click();
-  await expect(page.getByText('Simple letter marks, symbols, and common objects are drawn on this device. Other descriptions are sent to Vectraa to draw the image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
+  await expect(page.getByText('Simple letter marks, symbols, common objects, animals, and simple scenes are drawn on this device. Other descriptions are sent to Vectraa to draw the image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Logo' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Stamp' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Line art' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Icon' })).toBeVisible();
 
-  await page.getByLabel('Describe what you want').fill('minimal owl logo');
+  await page.getByLabel('Describe what you want').fill('a lighthouse on a cliff');
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
 
   await expect(page.getByAltText('Generated artwork')).toBeVisible();
@@ -243,6 +243,35 @@ test('a simple cup is drawn on the device with a handle and steam', async ({ pag
   const svg = Buffer.concat(chunks).toString('utf8');
   expect(svg).toContain('M332 214');
   expect(svg).toContain('M176 148');
+  expect(svg).not.toMatch(/<image\b/i);
+});
+
+test('a minimal owl logo is drawn on the device with both ears intact', async ({ page }) => {
+  let apiCalls = 0;
+  await page.route('**/api/describe', async (route) => {
+    apiCalls += 1;
+    await route.fulfill({ status: 500, body: 'a minimal owl logo should not call the image model' });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Describe what you want' }).click();
+  await page.getByLabel('Describe what you want').fill('minimal owl logo');
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  await expect(page.getByAltText('Generated artwork')).toBeVisible();
+  await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.result .score')).toHaveText('Vector match 100/100');
+  expect(apiCalls).toBe(0);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download SVG$/ }).click();
+  const file = await downloadPromise;
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const svg = Buffer.concat(chunks).toString('utf8');
+  expect(svg).toContain('M176 118 L196 62 L228 112 Z');
+  expect(svg).toContain('M284 112 L316 62 L336 118 Z');
   expect(svg).not.toMatch(/<image\b/i);
 });
 

@@ -82,6 +82,8 @@ export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Ra
     if (style === 'icon' && mostlyGrayIcon(data)) {
       darkenIconHairlines(data, raster.width, raster.height);
       thickenThinDarkStrokes(data, raster.width, raster.height);
+      closeIconStrokeGaps(data, raster.width, raster.height);
+      joinIconStrokeEnds(data, raster.width, raster.height);
     } else if (style === 'icon') {
       thickenThinDarkStrokes(data, raster.width, raster.height);
     }
@@ -216,6 +218,101 @@ function darkenIconHairlines(data: Uint8ClampedArray, width: number, height: num
       data[i + 1] = host[1];
       data[i + 2] = host[2];
     }
+  }
+}
+
+/**
+ * A spoke can reach the rim in the drawing and still leave a one-pixel break
+ * after tracing. Close a short gap only when ink continues on both sides, so
+ * the white openings between spokes stay open.
+ */
+function closeIconStrokeGaps(data: Uint8ClampedArray, width: number, height: number): void {
+  const host = iconInkHost(data);
+  if (!host) return;
+  const dark = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < dark.length; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 80) dark[pixel] = 1;
+  }
+  const fill: number[] = [];
+  for (let y = 2; y < height - 2; y += 1) {
+    for (let x = 2; x < width - 2; x += 1) {
+      const pixel = y * width + x;
+      if (dark[pixel]) continue;
+      const i = pixel * 4;
+      if (luminance(data[i], data[i + 1], data[i + 2]) < 180) continue;
+      const horizontal = (dark[pixel - 1] || dark[pixel - 2]) && (dark[pixel + 1] || dark[pixel + 2]);
+      const vertical = (dark[pixel - width] || dark[pixel - width * 2]) && (dark[pixel + width] || dark[pixel + width * 2]);
+      // Spokes meet the rim on a diagonal, so a horizontal check misses that gap.
+      const diag = (dark[pixel - width - 1] || dark[pixel - width * 2 - 2]) && (dark[pixel + width + 1] || dark[pixel + width * 2 + 2]);
+      const other = (dark[pixel - width + 1] || dark[pixel - width * 2 + 2]) && (dark[pixel + width - 1] || dark[pixel + width * 2 - 2]);
+      if (!horizontal && !vertical && !diag && !other) continue;
+      fill.push(pixel);
+    }
+  }
+  for (const pixel of fill) {
+    const i = pixel * 4;
+    data[i] = host[0];
+    data[i + 1] = host[1];
+    data[i + 2] = host[2];
+  }
+}
+
+/**
+ * A spoke can stop a few pixels short of the rim. Walk out from the spoke end
+ * and fill the gap only when a thicker stroke is waiting on the same line.
+ */
+function joinIconStrokeEnds(data: Uint8ClampedArray, width: number, height: number): void {
+  const host = iconInkHost(data);
+  if (!host) return;
+  const dark = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < dark.length; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 80) dark[pixel] = 1;
+  }
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+  const fills: number[] = [];
+  for (let y = 3; y < height - 3; y += 1) {
+    for (let x = 3; x < width - 3; x += 1) {
+      const pixel = y * width + x;
+      if (!dark[pixel]) continue;
+      let neighbors = 0;
+      for (const [dx, dy] of dirs) {
+        if (dark[(y + dy) * width + (x + dx)]) neighbors += 1;
+      }
+      if (neighbors === 0 || neighbors > 3) continue;
+      for (const [dx, dy] of dirs) {
+        if (dark[(y + dy) * width + (x + dx)]) continue;
+        if (dark[(y - dy) * width + (x - dx)] === 0) continue;
+        const gap: number[] = [];
+        let hit = false;
+        for (let step = 1; step <= 5; step += 1) {
+          const xx = x + dx * step;
+          const yy = y + dy * step;
+          if (xx < 1 || yy < 1 || xx >= width - 1 || yy >= height - 1) break;
+          const next = yy * width + xx;
+          if (!dark[next]) {
+            gap.push(next);
+            continue;
+          }
+          let mass = 0;
+          for (let oy = -1; oy <= 1; oy += 1) {
+            for (let ox = -1; ox <= 1; ox += 1) {
+              if (dark[(yy + oy) * width + (xx + ox)]) mass += 1;
+            }
+          }
+          hit = mass >= 5;
+          break;
+        }
+        if (hit && gap.length > 0 && gap.length <= 4) fills.push(...gap);
+      }
+    }
+  }
+  for (const pixel of fills) {
+    const i = pixel * 4;
+    data[i] = host[0];
+    data[i + 1] = host[1];
+    data[i + 2] = host[2];
   }
 }
 
@@ -878,7 +975,7 @@ export function closeCenterStampRing(raster: Raster): Raster {
         const j = ((y + dy) * width + (x + dx)) * 4;
         if (Math.abs(data[j] - colour[0]) < 18 && Math.abs(data[j + 1] - colour[1]) < 18 && Math.abs(data[j + 2] - colour[2]) < 18) gray += 1;
       }
-      if (gray >= 5) bites.push(y * width + x);
+      if (gray >= 3) bites.push(y * width + x);
     }
   }
   for (const pixel of bites) {
@@ -888,7 +985,110 @@ export function closeCenterStampRing(raster: Raster): Raster {
     data[i + 2] = colour[2];
     data[i + 3] = 255;
   }
+  // Speckles sit on the outer lip of the ring, just past the redrawn band.
+  const lip: number[] = [];
+  for (let y = Math.floor(cy - outerEdge - 4); y <= Math.ceil(cy + outerEdge + 4); y += 1) {
+    for (let x = Math.floor(cx - outerEdge - 4); x <= Math.ceil(cx + outerEdge + 4); x += 1) {
+      if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < outerEdge || radius > outerEdge + 3) continue;
+      const i = (y * width + x) * 4;
+      if (luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      let gray = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const j = ((y + dy) * width + (x + dx)) * 4;
+        if (Math.abs(data[j] - colour[0]) < 22 && Math.abs(data[j + 1] - colour[1]) < 22 && Math.abs(data[j + 2] - colour[2]) < 22) gray += 1;
+      }
+      if (gray >= 2) lip.push(y * width + x);
+    }
+  }
+  for (const pixel of lip) {
+    const i = pixel * 4;
+    data[i] = colour[0];
+    data[i + 1] = colour[1];
+    data[i + 2] = colour[2];
+    data[i + 3] = 255;
+  }
+  // White distress on the black star can open into the stamp face, so a flood
+  // from the blot escapes. A blot pixel still hits the star on most rays.
+  fillStarRingDistress(data, width, height, cx, cy, outerEdge);
   return { data, width, height };
+}
+
+/**
+ * Paint white distress that sits in the black star beside the centre ring.
+ * The open stamp face is left alone: most rays from a face pixel stay in white.
+ */
+function fillStarRingDistress(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  cx: number,
+  cy: number,
+  outerEdge: number,
+): void {
+  const limit = outerEdge + Math.max(28, Math.round(outerEdge * 0.5));
+  const innerBand = Math.max(0, outerEdge - 4);
+  const painted = new Uint8Array(width * height);
+  const hitsStar = (x: number, y: number) => {
+    let hits = 0;
+    for (let dir = 0; dir < 16; dir += 1) {
+      const angle = (dir * Math.PI) / 8;
+      const stepX = Math.cos(angle);
+      const stepY = Math.sin(angle);
+      for (let step = 1; step <= 20; step += 1) {
+        const xx = Math.round(x + stepX * step);
+        const yy = Math.round(y + stepY * step);
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) break;
+        const i = (yy * width + xx) * 4;
+        if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 60) {
+          hits += 1;
+          break;
+        }
+      }
+    }
+    return hits;
+  };
+  const paint = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    data[i] = 18;
+    data[i + 1] = 20;
+    data[i + 2] = 24;
+    data[i + 3] = 255;
+    painted[y * width + x] = 1;
+  };
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 16 || luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < innerBand || radius > limit) continue;
+      if (hitsStar(x, y) >= 11) paint(x, y);
+    }
+  }
+  // A few rim pixels of the blot sit where the star opens toward the face.
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const pixel = y * width + x;
+      const i = pixel * 4;
+      if (painted[pixel] || data[i + 3] < 16 || luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < innerBand || radius > limit) continue;
+      let beside = false;
+      let black = 0;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          if (painted[yy * width + xx]) beside = true;
+          const j = (yy * width + xx) * 4;
+          if (luminance(data[j], data[j + 1], data[j + 2]) < 50) black += 1;
+        }
+      }
+      if (beside && black >= 10) paint(x, y);
+    }
+  }
 }
 
 /**
@@ -932,23 +1132,103 @@ export function keepLineArtPaper(raster: Raster): Raster {
     }
   }
   const exterior = floodFromBorder(closed, width, height);
-  const reach = Math.max(width, height);
-  const hitsInk = (x: number, y: number, dx: number, dy: number) => {
-    for (let step = 1; step < reach; step += 1) {
-      const xx = x + dx * step;
-      const yy = y + dy * step;
-      if (xx < 0 || yy < 0 || xx >= width || yy >= height) return false;
-      if (ink[yy * width + xx]) return true;
+  // An open mountain or river is not trapped by the outline, but its paper
+  // cannot be reached from the top or sides once the open bottom is sealed.
+  // A bay that opens outward can still be reached, so a tree or bank does not
+  // keep a white halo outside the ink.
+  const sealLeft = minX;
+  const sealRight = maxX;
+  const blocked = new Uint8Array(closed);
+  if (sealRight >= sealLeft) {
+    for (let x = sealLeft; x <= sealRight; x += 1) blocked[maxY * width + x] = 1;
+    // A slope can end a few rows above the baseline. Close that short side gap.
+    // A tree canopy ends far above the roots, so its edge is left open.
+    const reach = Math.max(12, Math.round(height * 0.04));
+    for (const x of [sealLeft, sealRight]) {
+      let lowest = -1;
+      for (let y = minY; y <= maxY; y += 1) {
+        if (ink[y * width + x]) lowest = y;
+      }
+      if (lowest < 0 || maxY - lowest > reach) continue;
+      for (let y = lowest; y <= maxY; y += 1) blocked[y * width + x] = 1;
     }
-    return false;
-  };
+  }
+  for (let y = maxY + 1; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) blocked[y * width + x] = 1;
+  }
+  const reached = floodFromTopSides(blocked, width, height);
+  const inkLeft = new Int16Array(width);
+  const inkRight = new Int16Array(width);
+  const midY = (minY + maxY) / 2;
+  // A mountain baseline runs across the drawing. A tree or river does not, and
+  // painting that bottom row would leave a white line beside the trunk or bank.
+  let bottomInkCols = 0;
+  let bottomFirst = width;
+  let bottomLast = -1;
+  for (let x = minX; x <= maxX; x += 1) {
+    let hit = false;
+    for (let y = Math.max(minY, maxY - 2); y <= maxY; y += 1) {
+      if (ink[y * width + x]) hit = true;
+    }
+    if (!hit) continue;
+    bottomInkCols += 1;
+    if (x < bottomFirst) bottomFirst = x;
+    if (x > bottomLast) bottomLast = x;
+  }
+  const wideBase = bottomInkCols / Math.max(1, maxX - minX + 1) >= 0.6;
+  // A river foreground is open along the bottom. A tree or house stands on a
+  // ground line, and filling every gap under that canopy paints a white fringe.
+  const band = Math.max(2, Math.round((maxY - minY + 1) * 0.06));
+  let bottomInk = 0;
+  let bottomTotal = 0;
+  for (let y = Math.max(minY, maxY - band + 1); y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      bottomTotal += 1;
+      if (ink[y * width + x]) bottomInk += 1;
+    }
+  }
+  const openBottom = bottomTotal > 0 && bottomInk / bottomTotal < 0.1;
   for (let y = minY; y <= maxY; y += 1) {
+    let left = -1;
+    for (let x = minX; x <= maxX; x += 1) {
+      if (ink[y * width + x]) left = x;
+      inkLeft[x] = left;
+    }
+    let right = -1;
+    for (let x = maxX; x >= minX; x -= 1) {
+      if (ink[y * width + x]) right = x;
+      inkRight[x] = right;
+    }
     for (let x = minX; x <= maxX; x += 1) {
       const pixel = y * width + x;
       if (ink[pixel]) continue;
       const enclosed = !exterior[pixel];
-      const underOutline = hitsInk(x, y, 0, -1) && hitsInk(x, y, -1, 0) && hitsInk(x, y, 1, 0);
-      if (!enclosed && !underOutline) continue;
+      let inkAbove = false;
+      for (let yy = y - 1; yy >= minY && !inkAbove; yy -= 1) {
+        if (ink[yy * width + x]) inkAbove = true;
+      }
+      // The sealed bottom can mark empty paper under a tree as unreachable.
+      // Keep that paper only when the drawing is actually above it.
+      // On the seal row, keep paper only beside the drawing, or across a wide
+      // baseline whose ink is broken.
+      let besideInk = false;
+      if (y >= maxY - 2) {
+        for (let yy = Math.max(minY, y - 2); yy <= Math.min(maxY, y + 2) && !besideInk; yy += 1) {
+          for (let xx = Math.max(minX, x - 2); xx <= Math.min(maxX, x + 2); xx += 1) {
+            if (ink[yy * width + xx]) {
+              besideInk = true;
+              break;
+            }
+          }
+        }
+      }
+      const wideBaseFill = wideBase && y >= maxY - 2 && x >= bottomFirst && x <= bottomLast;
+      const sealGap = y >= maxY - 1 && !besideInk && !wideBaseFill;
+      const underDrawing = (!reached[pixel] && inkAbove && !sealGap) || wideBaseFill;
+      // A river foreground is open at the bottom, so the side flood can enter.
+      // Below the middle, paper between the banks is still part of the scene.
+      const betweenBanks = openBottom && y >= midY && inkLeft[x] >= 0 && inkRight[x] >= 0 && inkAbove;
+      if (!enclosed && !underDrawing && !betweenBanks) continue;
       const i = pixel * 4;
       data[i] = 255;
       data[i + 1] = 255;
@@ -957,6 +1237,38 @@ export function keepLineArtPaper(raster: Raster): Raster {
     }
   }
   return { data, width, height };
+}
+
+/** Paper reached from the top or sides is outside the drawing. The bottom stays sealed. */
+function floodFromTopSides(blocked: Uint8Array, width: number, height: number): Uint8Array {
+  const reached = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  let head = 0;
+  let tail = 0;
+  const visit = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const pixel = y * width + x;
+    if (reached[pixel] || blocked[pixel]) return;
+    reached[pixel] = 1;
+    queue[tail] = pixel;
+    tail += 1;
+  };
+  for (let x = 0; x < width; x += 1) visit(x, 0);
+  for (let y = 0; y < height; y += 1) {
+    visit(0, y);
+    visit(width - 1, y);
+  }
+  while (head < tail) {
+    const pixel = queue[head];
+    head += 1;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    visit(x + 1, y);
+    visit(x - 1, y);
+    visit(x, y + 1);
+    visit(x, y - 1);
+  }
+  return reached;
 }
 
 /**

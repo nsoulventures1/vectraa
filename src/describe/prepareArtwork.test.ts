@@ -362,6 +362,29 @@ describe('describe artwork prep', () => {
     const sky = (8 * 80 + 8) * 4;
     expect(kept.data[inside + 3]).toBe(255);
     expect(kept.data[sky + 3]).toBe(0);
+    const beside = (40 * 80 + 4) * 4;
+    expect(kept.data[beside + 3]).toBe(0);
+    const corner = (47 * 80 + 66) * 4;
+    expect(kept.data[corner + 3]).toBe(255);
+  });
+
+  it('does not paint a white halo beside a line-art tree canopy', () => {
+    const source = raster(80, 80, (x, y) => {
+      const canopy = Math.hypot(x - 40, y - 28) <= 16;
+      const trunk = x >= 37 && x <= 43 && y >= 42 && y <= 68;
+      if ((canopy || trunk) && (Math.hypot(x - 40, y - 28) >= 14 || trunk)) return [16, 16, 16];
+      if (trunk) return [16, 16, 16];
+      return [255, 255, 255];
+    });
+    const kept = keepLineArtPaper(flattenDescribedRaster(isolateDescribedBackground(source), 'line-art'));
+    const halo = (28 * 80 + 18) * 4;
+    const inside = (28 * 80 + 40) * 4;
+    expect(kept.data[halo + 3]).toBe(0);
+    expect(kept.data[inside + 3]).toBe(255);
+    // The canopy is wider than the trunk, so the sealed bottom must not draw a
+    // white line across the empty paper beside the roots.
+    const besideRoots = (68 * 80 + 12) * 4;
+    expect(kept.data[besideRoots + 3]).toBe(0);
   });
 
   it('darkens a pale bicycle spoke and leaves a broad gray panel gray', () => {
@@ -421,6 +444,19 @@ describe('describe artwork prep', () => {
     const ring = (60 * 120 + 78) * 4;
     expect(closed.data[ring]).toBeGreaterThan(140);
     expect(closed.data[ring]).toBeLessThan(200);
+
+    const speckled = raster(120, 120, (x, y) => {
+      const d = Math.hypot(x - 60, y - 60);
+      if (d >= 48 && d <= 54) return [20, 20, 20];
+      if (d >= 16 && d <= 22) return [168, 170, 172];
+      if (d > 22 && d < 30 && x > 78 && y > 52 && y < 68) return [18, 18, 18];
+      if (x >= 84 && x <= 87 && y >= 58 && y <= 61) return [255, 255, 255];
+      if (d > 22 && d < 36) return [18, 18, 18];
+      return [255, 255, 255];
+    });
+    const cleaned = closeCenterStampRing(speckled);
+    const speck = (59 * 120 + 85) * 4;
+    expect(cleaned.data[speck]).toBeLessThan(40);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {
