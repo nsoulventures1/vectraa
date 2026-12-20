@@ -45,6 +45,9 @@ describe('describe prompt validation', () => {
     expect(buildImagePrompt('n inside a circle', 'logo').toLowerCase()).toContain('draw the requested letters clearly');
     expect(prompt.toLowerCase()).toContain('filling most of the square');
     expect(prompt.toLowerCase()).toContain('landscape, skyline, or vehicle');
+    expect(prompt.toLowerCase()).toContain('draw only the requested subject');
+    expect(prompt.toLowerCase()).toContain('not a mountain peak');
+    expect(buildImagePrompt('a simple cup', 'icon').toLowerCase()).toContain('handle on a cup');
     expect(prompt.length).toBeLessThan(2048);
 
     const stamp = buildImagePrompt('round company stamp with a star', 'stamp');

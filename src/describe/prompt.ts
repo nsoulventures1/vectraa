@@ -2,14 +2,14 @@ import { DESCRIBE_LIMITS, DESCRIBE_MESSAGES } from './messages';
 import { isDescribeStyle, type DescribeStyle } from './styles';
 
 const STYLE_DIRECTION: Record<DescribeStyle, string> = {
-  logo: 'Draw one simple flat logo of this subject. Bold geometric shapes, solid color fills, crisp edges.',
-  icon: 'Draw one simple flat icon of this subject. A few solid shapes, no tiny details, crisp edges.',
-  stamp: 'Draw one round rubber stamp of this subject. A clean circular border and one simple symbol in the center. Solid ink, no distressed texture, no gray wash.',
-  'line-art': 'Draw one simple line drawing of this subject. Bold even black strokes on white, no hatching, no shading, no tiny texture.',
+  logo: 'Draw one simple flat logo of exactly this subject. Bold geometric shapes, solid color fills, crisp edges.',
+  icon: 'Draw one simple flat icon of exactly this subject. A few solid shapes, crisp edges. Include the parts that make the subject recognizable, such as a handle on a cup or spokes on a bicycle.',
+  stamp: 'Draw one round rubber stamp of exactly this subject. A clean solid circular border and one simple symbol in the center. Solid ink, no distressed texture, no gray wash, no broken ring.',
+  'line-art': 'Draw one simple line drawing of exactly this subject. Bold even black strokes on white, closed outlines, no hatching, no shading, no tiny texture.',
 };
 
 const VECTOR_DIRECTION =
-  'The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. Do not use white, cream, or pale gray for the subject. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture.';
+  'Draw only the requested subject. Do not add scenery, mountains, landscapes, badges, frames, extra objects, or a second subject unless the description asks for them. A valley is a low valley between hills, not a mountain peak. A cup is a drinking cup with a handle, not a paper takeaway cup unless the description asks for one. The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. If the subject itself is white or pale, give it a clear dark outline so it stays visible. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture.';
 
 const NO_TEXT = 'No text unless the description asks for a letter, initials, a monogram, or other lettering.';
 const DRAW_LETTERING = 'Draw the requested letters clearly, large, and correctly spelled. The letters are the subject.';
