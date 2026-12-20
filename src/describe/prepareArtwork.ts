@@ -23,6 +23,7 @@ export function isBlankArtwork(raster: Raster): boolean {
  * Line art becomes pure black and white. Other styles snap to a small palette.
  */
 export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Raster {
+  const source = new Uint8ClampedArray(raster.data);
   const data = new Uint8ClampedArray(raster.data);
   if (style === 'line-art') {
     for (let i = 0; i < data.length; i += 4) {
@@ -60,7 +61,45 @@ export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Ra
   foldDarkFringe(data);
   foldOutlineFringe(data, raster.width, raster.height);
   if (style === 'stamp') solidifyStampInk(data);
+  else restoreThinDarkStrokes(data, source, raster.width, raster.height);
   return { data, width: raster.width, height: raster.height };
+}
+
+/**
+ * Palette snapping drops the gray rim of a thin stroke, so antennae and wing
+ * veins come out thinner than the drawing. Put back a white pixel that still
+ * belongs to that stroke.
+ */
+function restoreThinDarkStrokes(data: Uint8ClampedArray, source: Uint8ClampedArray, width: number, height: number): void {
+  const host = dominantDarkInk(data);
+  if (!host) return;
+  const dark = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < dark.length; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 55) dark[pixel] = 1;
+  }
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const pixel = y * width + x;
+      const i = pixel * 4;
+      // Only pale pixels. A colour fill can be dark in luminance and must stay.
+      if (Math.min(data[i], data[i + 1], data[i + 2]) < 200) continue;
+      if (luminance(source[i], source[i + 1], source[i + 2]) >= 150) continue;
+      let touches = false;
+      let sourceDark = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const neighbor = (y + dy) * width + (x + dx);
+        if (dark[neighbor]) touches = true;
+        const j = neighbor * 4;
+        if (luminance(source[j], source[j + 1], source[j + 2]) < 150) sourceDark += 1;
+      }
+      // A lone dark speck is noise. A stroke pixel has dark neighbours in the drawing.
+      if (!touches && sourceDark < 2) continue;
+      data[i] = host[0];
+      data[i + 1] = host[1];
+      data[i + 2] = host[2];
+    }
+  }
 }
 
 /**
@@ -246,10 +285,191 @@ export function cropDescribedRaster(raster: Raster): Raster {
 export async function prepareDescribedFile(file: File, style: DescribeStyle): Promise<{ file: File; blank: boolean }> {
   const raster = await decodeRaster(file);
   if (isBlankArtwork(raster)) return { file, blank: true };
-  const prepared = clearDescribedOpenings(cropDescribedRaster(flattenDescribedRaster(isolateDescribedBackground(raster), style)));
+  // Stamp rings are closed before the background flood. A dashed ring otherwise
+  // leaks, and the white stamp face is cleared with the paper.
+  const flattened = style === 'stamp'
+    ? flattenDescribedRaster(raster, style)
+    : flattenDescribedRaster(isolateDescribedBackground(raster), style);
+  const ringed = style === 'stamp' ? closeStampRings(flattened) : flattened;
+  const isolated = style === 'stamp' ? isolateDescribedBackground(ringed) : ringed;
+  const cropped = cropDescribedRaster(isolated);
+  const prepared = clearDescribedOpenings(cropped);
   const blob = await encodePng(prepared);
   const name = file.name.replace(/\.[^.]+$/, '') + '.png';
   return { file: new File([blob], name, { type: 'image/png' }), blank: false };
+}
+
+/**
+ * Stamp drawings often come back with a dashed or distressed ring. Close short
+ * gaps on a ring that is already mostly drawn, so the trace keeps a continuous
+ * border. A ring that is only a short arc is left alone.
+ */
+export function closeStampRings(raster: Raster): Raster {
+  const { width, height } = raster;
+  const data = new Uint8ClampedArray(raster.data);
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  const inkAt = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    const i = (y * width + x) * 4;
+    return data[i + 3] >= 16 && !(data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250);
+  };
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!inkAt(x, y)) continue;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < minX) return raster;
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const outer = Math.max(maxX - minX, maxY - minY) / 2;
+  const sample = (radius: number, step: number, steps: number) => {
+    const angle = (step / steps) * Math.PI * 2;
+    const x = Math.round(cx + Math.cos(angle) * radius);
+    const y = Math.round(cy + Math.sin(angle) * radius);
+    return inkAt(x, y);
+  };
+  const coverage = (radius: number) => {
+    let ink = 0;
+    for (let step = 0; step < 360; step += 1) {
+      let hit = false;
+      for (let delta = -2; delta <= 2; delta += 1) {
+        if (!sample(radius + delta, step, 360)) continue;
+        hit = true;
+        break;
+      }
+      if (hit) ink += 1;
+    }
+    return ink / 360;
+  };
+  const whiteShare = (radius: number) => {
+    if (radius < 2) return 0;
+    let white = 0;
+    for (let step = 0; step < 180; step += 1) {
+      if (!sample(radius, step, 180)) white += 1;
+    }
+    return white / 180;
+  };
+
+  const bands: Array<{ inner: number; outer: number; cover: number }> = [];
+  let bandStart = -1;
+  let bandCover = 0;
+  const flush = (end: number) => {
+    if (bandStart < 0) return;
+    const inner = bandStart;
+    const outerEdge = end;
+    bandStart = -1;
+    if (outerEdge - inner > 48) return;
+    // A ring is a thin band with paper just inside and just outside. The subject
+    // itself can cover a circle, but it is not white on both sides.
+    if (whiteShare(inner - 8) < 0.62 || whiteShare(outerEdge + 8) < 0.62) return;
+    if (bandCover < 0.42) return;
+    bands.push({ inner, outer: outerEdge, cover: bandCover });
+  };
+  for (let radius = Math.round(outer * 0.55); radius <= Math.round(outer * 0.995); radius += 1) {
+    const cover = coverage(radius);
+    if (cover >= 0.42) {
+      if (bandStart < 0) {
+        bandStart = radius;
+        bandCover = cover;
+      } else if (cover > bandCover) bandCover = cover;
+    } else flush(radius - 1);
+  }
+  flush(Math.round(outer * 0.995));
+
+  for (const band of bands) {
+    const present = new Uint8Array(360);
+    const colours: Array<[number, number, number]> = [];
+    for (let step = 0; step < 360; step += 1) {
+      for (let radius = band.inner - 1; radius <= band.outer + 1; radius += 1) {
+        if (!sample(radius, step, 360)) continue;
+        present[step] = 1;
+        const angle = (step / 360) * Math.PI * 2;
+        const x = Math.round(cx + Math.cos(angle) * radius);
+        const y = Math.round(cy + Math.sin(angle) * radius);
+        const i = (y * width + x) * 4;
+        colours.push([data[i], data[i + 1], data[i + 2]]);
+        break;
+      }
+    }
+    // Pale fringe pixels sit on the ring and would otherwise make the gap fill
+    // nearly white, so the closed ring still looks broken.
+    const inkColours = colours.filter((colour) => luminance(colour[0], colour[1], colour[2]) < 200);
+    const chosen = inkColours.length >= 20 ? inkColours : colours;
+    if (chosen.length < 40) continue;
+    const channel = (index: 0 | 1 | 2) => chosen.map((colour) => colour[index]).sort((a, b) => a - b)[Math.floor(chosen.length / 2)];
+    const colour: [number, number, number] = [channel(0), channel(1), channel(2)];
+    const paint = (step: number, steps: number) => {
+      const angle = (step / steps) * Math.PI * 2;
+      for (let radius = band.inner; radius <= band.outer; radius += 1) {
+        const x = Math.round(cx + Math.cos(angle) * radius);
+        const y = Math.round(cy + Math.sin(angle) * radius);
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        const i = (y * width + x) * 4;
+        if (inkAt(x, y)) continue;
+        data[i] = colour[0];
+        data[i + 1] = colour[1];
+        data[i + 2] = colour[2];
+        data[i + 3] = 255;
+      }
+    };
+    // One degree is several pixels apart on a large stamp, so the ring is
+    // painted densely enough that neighbouring pixels touch.
+    const dense = Math.max(360, Math.ceil(Math.PI * 2 * band.outer));
+    let longest = 0;
+    let run = 0;
+    for (let step = 0; step < 720; step += 1) {
+      if (present[step % 360]) {
+        if (run > longest) longest = run;
+        run = 0;
+      } else run += 1;
+    }
+    if (run > longest) longest = run;
+    // A stamp border that is already drawn most of the way around is closed.
+    // A short arc has one long missing span and stays open.
+    const redraw = longest <= 28;
+    for (let step = 0; step < dense; step += 1) {
+      const degree = Math.floor((step / dense) * 360) % 360;
+      if (redraw || present[degree]) {
+        paint(step, dense);
+        continue;
+      }
+      let gap = 1;
+      for (let offset = 1; offset < 36 && !present[(degree + offset) % 360]; offset += 1) gap += 1;
+      for (let offset = 1; offset < 36 && !present[(degree - offset + 360) % 360]; offset += 1) gap += 1;
+      if (gap > 28) continue;
+      paint(step, dense);
+    }
+    // Polar sampling leaves single-pixel pinholes. Close those on the ring only.
+    const pinholes: number[] = [];
+    for (let y = 1; y < height - 1; y += 1) {
+      for (let x = 1; x < width - 1; x += 1) {
+        const radius = Math.hypot(x - cx, y - cy);
+        if (radius < band.inner - 1 || radius > band.outer + 1) continue;
+        if (inkAt(x, y)) continue;
+        let neighbors = 0;
+        if (inkAt(x + 1, y)) neighbors += 1;
+        if (inkAt(x - 1, y)) neighbors += 1;
+        if (inkAt(x, y + 1)) neighbors += 1;
+        if (inkAt(x, y - 1)) neighbors += 1;
+        if (neighbors >= 3) pinholes.push(y * width + x);
+      }
+    }
+    for (const pixel of pinholes) {
+      const i = pixel * 4;
+      data[i] = colour[0];
+      data[i + 1] = colour[1];
+      data[i + 2] = colour[2];
+      data[i + 3] = 255;
+    }
+  }
+  return { data, width, height };
 }
 
 /**
@@ -279,11 +499,17 @@ export function clearDescribedOpenings(raster: Raster): Raster {
   for (let id = 1; id < whites.areas.length; id += 1) {
     if (whites.areas[id] < 24 || whites.touchesBackground[id]) continue;
     const surround = outwardSurround(id, whites, ink, white, background, width, height);
-    if (surround.backgroundShare < 0.88) continue;
+    const far = outwardSurround(id, whites, ink, white, background, width, height, Math.max(width, height));
+    const box = Math.max(1, (whites.maxX[id] - whites.minX[id] + 1) * (whites.maxY[id] - whites.minY[id] + 1));
+    const fill = whites.areas[id] / box;
+    // A key bow can sit on the same ink as painted snow. Rays that stop inside
+    // the shaft miss the page, so the hole check follows each ray until it leaves the ink.
+    const ringHole = far.backgroundShare >= 0.8 && far.whiteShare <= 0.08 && far.medianThickness >= 18 && fill >= 0.68;
+    if (!ringHole && surround.backgroundShare < 0.88) continue;
     // A white face inside a thin outline is the drawing, not a hole. Holes and
     // letter counters stay small beside the canvas.
     if (whites.areas[id] > pixels * 0.18) continue;
-    if (substantialWhiteNeighbors(id, whites, inks, whiteNeighbors, ink, width, height) > 1) continue;
+    if (!ringHole && substantialWhiteNeighbors(id, whites, inks, whiteNeighbors, ink, width, height) > 1) continue;
     punch[id] = 1;
   }
 
@@ -450,6 +676,7 @@ function outwardSurround(
   background: Uint8Array,
   width: number,
   height: number,
+  maxSteps = 96,
 ): { backgroundShare: number; whiteShare: number; medianThickness: number } {
   const cx = whites.sumX[whiteId] / whites.areas[whiteId];
   const cy = whites.sumY[whiteId] / whites.areas[whiteId];
@@ -482,7 +709,7 @@ function outwardSurround(
     let crossedInk = false;
     let band = 0;
     let hit: 'background' | 'white' | 'other' = 'other';
-    for (let step = 1; step < 96; step += 1) {
+    for (let step = 1; step < maxSteps; step += 1) {
       const xx = Math.round(x + dx * step);
       const yy = Math.round(y + dy * step);
       if (xx < 0 || yy < 0 || xx >= width || yy >= height) {

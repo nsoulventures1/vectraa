@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clearDescribedOpenings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
+import { clearDescribedOpenings, closeStampRings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, type Raster } from './prepareArtwork';
 
 function isolated(paint: (x: number, y: number) => [number, number, number], width: number, height: number): Raster {
   return cropDescribedRaster(isolateDescribedBackground(raster(width, height, paint)));
+}
+
+function isolatedFrom(source: Raster): Raster {
+  return cropDescribedRaster(isolateDescribedBackground(source));
 }
 
 function raster(width: number, height: number, paint: (x: number, y: number) => [number, number, number]): Raster {
@@ -268,6 +272,68 @@ describe('describe artwork prep', () => {
     const ink = (24 * 48 + 24) * 4;
     const fringe = (9 * 48 + 24) * 4;
     expect([...flat.data.slice(fringe, fringe + 3)]).toEqual([...flat.data.slice(ink, ink + 3)]);
+  });
+
+  it('opens a compact key-bow hole even when the same ink also holds painted snow', () => {
+    const source = raster(80, 48, (x, y) => {
+      const bow = Math.hypot(x - 22, y - 24);
+      if (bow >= 10 && bow <= 18) return [20, 140, 150];
+      if (x > 36 && x < 70 && y > 18 && y < 30) return [20, 140, 150];
+      if (x > 48 && x < 62 && y > 8 && y < 18) return [20, 70, 90];
+      return [255, 255, 255];
+    });
+    // Paint a snow cap on the mountain so the hole is not the only enclosed white.
+    for (let y = 10; y < 16; y += 1) {
+      for (let x = 52; x < 58; x += 1) {
+        const i = (y * 80 + x) * 4;
+        source.data[i] = 255;
+        source.data[i + 1] = 255;
+        source.data[i + 2] = 255;
+      }
+    }
+    const opened = clearDescribedOpenings(isolatedFrom(source));
+    expect(opened.data[(24 * opened.width + 22) * 4 + 3]).toBe(0);
+  });
+
+  it('closes short gaps in a stamp ring and leaves a short arc open', () => {
+    const ring = raster(80, 80, (x, y) => {
+      const d = Math.hypot(x - 40, y - 40);
+      if (d < 28 || d > 34) return [255, 255, 255];
+      const angle = Math.atan2(y - 40, x - 40);
+      if (angle > 0.2 && angle < 0.55) return [255, 255, 255];
+      return [160, 40, 40];
+    });
+    const closed = closeStampRings(ring);
+    const gap = (51 * 80 + 69) * 4;
+    expect(ring.data[gap]).toBeGreaterThan(250);
+    expect(closed.data[gap]).toBeLessThan(200);
+
+    const dashed = raster(120, 120, (x, y) => {
+      const d = Math.hypot(x - 60, y - 60);
+      if (d < 46 || d > 52) return [255, 255, 255];
+      const angle = Math.atan2(y - 60, x - 60);
+      const dash = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * 36);
+      return dash % 2 === 0 ? [20, 20, 20] : [255, 255, 255];
+    });
+    const sealed = closeStampRings(dashed);
+    let open = 0;
+    for (let step = 0; step < 360; step += 1) {
+      const angle = (step / 360) * Math.PI * 2;
+      const x = Math.round(60 + Math.cos(angle) * 49);
+      const y = Math.round(60 + Math.sin(angle) * 49);
+      if (sealed.data[(y * 120 + x) * 4] > 200) open += 1;
+    }
+    expect(open).toBe(0);
+
+    const arc = raster(80, 80, (x, y) => {
+      const d = Math.hypot(x - 40, y - 40);
+      if (d < 28 || d > 34) return [255, 255, 255];
+      const angle = Math.atan2(y - 40, x - 40);
+      if (angle < -0.4 || angle > 0.4) return [255, 255, 255];
+      return [160, 40, 40];
+    });
+    const left = closeStampRings(arc);
+    expect(left.data[(40 * 80 + 8) * 4]).toBeGreaterThan(250);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {

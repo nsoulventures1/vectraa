@@ -18,9 +18,19 @@ export function composeDescribedMark(prompt: string, style: DescribeStyle): Desc
   const ink = style === 'line-art' ? '#111111' : '#10243f';
 
   const letterInside = text.match(/^(?:the\s+)?(?:letter\s+)?([a-z])\s+(?:inside|in)\s+(?:a\s+|an\s+)?(circle|square|ring)$/);
-  if (letterInside) {
-    const frame = letterInside[2] === 'ring' ? 'circle' : letterInside[2];
-    return { label: `${letterInside[1].toUpperCase()} inside a ${frame}`, svg: markSvg(letterInside[1].toUpperCase(), frame as ShapeName, ink, style) };
+  const framedLetter = text.match(/^(circle|square|ring)\s+with\s+(?:the\s+)?(?:letter\s+)?([a-z])\s+inside$/);
+  if (letterInside || framedLetter) {
+    const letter = (letterInside?.[1] ?? framedLetter?.[2] ?? '').toUpperCase();
+    const frameName = letterInside?.[2] ?? framedLetter?.[1] ?? 'circle';
+    const frame = frameName === 'ring' ? 'circle' : frameName;
+    return { label: `${letter} inside a ${frame}`, svg: markSvg(letter, frame as ShapeName, ink, style) };
+  }
+
+  const initialsInside = text.match(/^(?:the\s+)?(?:initials|monogram)\s+([a-z]{2,3})\s+(?:inside|in)\s+(?:a\s+|an\s+)?(circle|square|ring)$/)
+    ?? text.match(/^([a-z]{2,3})\s+(?:initials|monogram)\s+(?:inside|in)\s+(?:a\s+|an\s+)?(circle|square|ring)$/);
+  if (initialsInside) {
+    const frame = initialsInside[2] === 'ring' ? 'circle' : initialsInside[2];
+    return { label: `${initialsInside[1].toUpperCase()} inside a ${frame}`, svg: markSvg(initialsInside[1].toUpperCase(), frame as ShapeName, ink, style) };
   }
 
   const shapeInside = text.match(/^(?:a\s+)?(star|heart|circle|triangle|square)\s+(?:inside|in)\s+(?:a\s+|an\s+)?(circle|square)$/);

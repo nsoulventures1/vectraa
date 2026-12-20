@@ -195,12 +195,12 @@ test('letter and shape marks are drawn on the device without calling the image m
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Describe what you want' }).click();
-  await page.getByLabel('Describe what you want').fill('n inside a circle');
+  await page.getByLabel('Describe what you want').fill('circle with n inside');
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
 
   await expect(page.getByAltText('Generated artwork')).toBeVisible();
   await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
-  await expect(page.locator('.result .score')).toHaveText('Quality 100/100');
+  await expect(page.locator('.result .score')).toHaveText('Vector match 100/100');
   expect(apiCalls).toBe(0);
 
   const downloadPromise = page.waitForEvent('download');
