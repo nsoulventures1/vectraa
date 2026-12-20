@@ -46,7 +46,7 @@ export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Ra
     }
     data[i + 3] = 255;
   }
-  const palette = foldInkBlends(buildPalette(data, style === 'stamp' ? 4 : style === 'logo' ? 10 : 6, style === 'logo' ? 18 : 28));
+  const palette = foldInkBlends(buildPalette(data, style === 'stamp' ? 6 : style === 'logo' ? 10 : 6, style === 'logo' ? 18 : style === 'stamp' ? 22 : 28));
   if (palette.length === 0) return { data, width: raster.width, height: raster.height };
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 16) continue;
@@ -57,7 +57,115 @@ export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Ra
     data[i + 2] = snapped[2];
     if (snapped[0] === 255 && snapped[1] === 255 && snapped[2] === 255) data[i + 3] = 255;
   }
+  foldDarkFringe(data);
+  foldOutlineFringe(data, raster.width, raster.height);
+  if (style === 'stamp') solidifyStampInk(data);
   return { data, width: raster.width, height: raster.height };
+}
+
+/**
+ * Antialiased edges of one dark outline land as several near-black shades.
+ * Tracing each shade separately breaks small dots and pulls the outline into spikes.
+ */
+function foldDarkFringe(data: Uint8ClampedArray): void {
+  const counts = new Map<string, { rgb: [number, number, number]; n: number }>();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    if (luminance(data[i], data[i + 1], data[i + 2]) >= 55) continue;
+    const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+    const entry = counts.get(key) ?? { rgb: [data[i], data[i + 1], data[i + 2]], n: 0 };
+    entry.n += 1;
+    counts.set(key, entry);
+  }
+  const host = [...counts.values()].sort((a, b) => b.n - a.n)[0]?.rgb;
+  if (!host) return;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    if (luminance(data[i], data[i + 1], data[i + 2]) >= 55) continue;
+    if (distance([data[i], data[i + 1], data[i + 2]], host) >= 64) continue;
+    data[i] = host[0];
+    data[i + 1] = host[1];
+    data[i + 2] = host[2];
+  }
+}
+
+/**
+ * A one- or two-pixel rim of a fill colour often sits on the dark outline.
+ * Tracing that rim draws spikes and broken dots. A real colour patch stays
+ * several pixels thick as it leaves the outline, so only the thin rim is folded
+ * back into the ink. White dots stay white.
+ */
+function foldOutlineFringe(data: Uint8ClampedArray, width: number, height: number): void {
+  const host = dominantDarkInk(data);
+  if (!host) return;
+  const source = new Uint8ClampedArray(data);
+  const darkAt = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    const i = (y * width + x) * 4;
+    return source[i + 3] >= 16 && luminance(source[i], source[i + 1], source[i + 2]) < 55;
+  };
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const i = (y * width + x) * 4;
+      if (source[i + 3] < 16) continue;
+      if (luminance(source[i], source[i + 1], source[i + 2]) < 55) continue;
+      if (source[i] > 250 && source[i + 1] > 250 && source[i + 2] > 250) continue;
+      let darkDx = 0;
+      let darkDy = 0;
+      let touchesDark = false;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        if (!darkAt(x + dx, y + dy)) continue;
+        darkDx = dx;
+        darkDy = dy;
+        touchesDark = true;
+        break;
+      }
+      if (!touchesDark) continue;
+      let run = 1;
+      for (let step = 1; step <= 4; step += 1) {
+        const xx = x - darkDx * step;
+        const yy = y - darkDy * step;
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) break;
+        const j = (yy * width + xx) * 4;
+        if (source[j + 3] < 16) break;
+        if (source[j] !== source[i] || source[j + 1] !== source[i + 1] || source[j + 2] !== source[i + 2]) break;
+        run += 1;
+      }
+      if (run > 2) continue;
+      data[i] = host[0];
+      data[i + 1] = host[1];
+      data[i + 2] = host[2];
+    }
+  }
+}
+
+function dominantDarkInk(data: Uint8ClampedArray): [number, number, number] | null {
+  const counts = new Map<string, { rgb: [number, number, number]; n: number }>();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    if (luminance(data[i], data[i + 1], data[i + 2]) >= 55) continue;
+    const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+    const entry = counts.get(key) ?? { rgb: [data[i], data[i + 1], data[i + 2]], n: 0 };
+    entry.n += 1;
+    counts.set(key, entry);
+  }
+  return [...counts.values()].sort((a, b) => b.n - a.n)[0]?.rgb ?? null;
+}
+
+/** Stamp drawings often come back with a gray distressed ring. Solid ink traces cleanly. */
+function solidifyStampInk(data: Uint8ClampedArray): void {
+  const host = dominantDarkInk(data);
+  const ink: [number, number, number] = host && luminance(host[0], host[1], host[2]) < 32 ? host : [18, 20, 24];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 16) continue;
+    const max = Math.max(data[i], data[i + 1], data[i + 2]);
+    const min = Math.min(data[i], data[i + 1], data[i + 2]);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    if (sat >= 0.22 || luminance(data[i], data[i + 1], data[i + 2]) >= 120) continue;
+    data[i] = ink[0];
+    data[i + 1] = ink[1];
+    data[i + 2] = ink[2];
+  }
 }
 
 /**

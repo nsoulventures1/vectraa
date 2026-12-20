@@ -10,11 +10,11 @@ export const HOME_FAQS: Faq[] = [
   },
   {
     question: 'Does my image leave my browser?',
-    answer: 'No. An image you upload is never sent. Vectraa traces JPG, PNG and WebP on your device, and the SVG stays there too. If you use Describe what you want, only the words you type are sent so Vectraa can draw an image. Those words are not stored, and the drawing is traced on your device as well.',
+    answer: 'No. An image you upload is never sent. Vectraa traces JPG, PNG and WebP on your device, and the SVG stays there too. If you use Describe what you want, simple letter and shape marks are drawn on this device. Other descriptions are sent so Vectraa can draw an image. Those words are not stored, and the drawing is traced on your device as well.',
   },
   {
     question: 'What does Describe what you want send?',
-    answer: 'Only the short description you type. Vectraa uses it to draw an image, then traces that image into SVG paths on your device. The description is not saved. An image you upload is never sent.',
+    answer: 'Simple letter and shape marks are drawn on this device and are not sent. Other descriptions are sent only to draw an image, then that image is traced into SVG paths on your device. The description is not saved. An image you upload is never sent.',
   },
   {
     question: 'Can I use the SVG for printing or cutting?',

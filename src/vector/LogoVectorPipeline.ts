@@ -34,7 +34,13 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
   const foreground = buildForegroundMask(source, background, options.keepEnclosedWhite === true);
   cleanSpeckles(foreground, source.width, source.height);
 
-  const learned = dropLightingTints(learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background), background);
+  const separated = learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background);
+  const withoutLighting = dropLightingTints(separated, background);
+  // A pale separator between flat petals is closer to the paper than to either
+  // petal. Dropping it as lighting opens white cracks, so Describe keeps that tint.
+  const learned = options.keepEnclosedWhite
+    ? keepPaperSnappedTints(withoutLighting, separated, source, background)
+    : withoutLighting;
   if (options.keepEnclosedWhite && hasOpaqueWhite(source) && !learned.some((color) => color.r > 250 && color.g > 250 && color.b > 250)) {
     learned.push({ r: 255, g: 255, b: 255 });
   }
@@ -149,6 +155,31 @@ function dropLightingTints(colors: Rgb[], background: Rgb): Rgb[] {
     return !colors.some((other) => other !== color && luminance(other) < luminance(color) - 40 && rgbToHsv(other).s > 0.15);
   });
   return kept.length ? kept : colors;
+}
+
+/** Keep a dropped pale tint when its pixels would otherwise snap to the paper and open a gap. */
+function keepPaperSnappedTints(kept: Rgb[], separated: Rgb[], source: ImageData, background: Rgb): Rgb[] {
+  const restored = kept.map((color) => ({ ...color }));
+  const backgroundLab = rgbToLab(background);
+  for (const color of separated) {
+    if (restored.some((entry) => entry.r === color.r && entry.g === color.g && entry.b === color.b)) continue;
+    const colorLab = rgbToLab(color);
+    let samples = 0;
+    let paperSnaps = 0;
+    for (let i = 0; i < source.data.length; i += 16) {
+      if (source.data[i + 3] < 16) continue;
+      const pixel = { r: source.data[i], g: source.data[i + 1], b: source.data[i + 2] };
+      const pixelLab = rgbToLab(pixel);
+      if (deltaE76(pixelLab, colorLab) > 10) continue;
+      samples += 1;
+      const paperDistance = deltaE76(pixelLab, backgroundLab);
+      let nearest = Infinity;
+      for (const entry of restored) nearest = Math.min(nearest, deltaE76(pixelLab, rgbToLab(entry)));
+      if (paperDistance + 1.5 < nearest) paperSnaps += 1;
+    }
+    if (samples >= 8 && paperSnaps / samples > 0.6) restored.push({ ...color });
+  }
+  return restored;
 }
 
 function fitTolerances(options: VectorizeOptions): { straight: number; curve: number; cornerDegrees: number } {

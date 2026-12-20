@@ -154,7 +154,7 @@ test('describe draws into the workspace, traces on the device, and downloads thr
   await expect(page.getByRole('button', { name: 'Describe what you want' })).toBeEnabled();
   await expect(page.getByText('Soon')).toHaveCount(0);
   await page.getByRole('button', { name: 'Describe what you want' }).click();
-  await expect(page.getByText('Your description is sent to Vectraa to draw this image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
+  await expect(page.getByText('Simple letter and shape marks are drawn on this device. Other descriptions are sent to Vectraa to draw the image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Logo' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Stamp' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Line art' })).toBeVisible();
@@ -183,6 +183,36 @@ test('describe draws into the workspace, traces on the device, and downloads thr
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const svg = Buffer.concat(chunks).toString('utf8');
   expect(svg).toMatch(/^<svg\b/);
+  expect(svg).not.toMatch(/<image\b/i);
+});
+
+test('letter and shape marks are drawn on the device without calling the image model', async ({ page }) => {
+  let apiCalls = 0;
+  await page.route('**/api/describe', async (route) => {
+    apiCalls += 1;
+    await route.fulfill({ status: 500, body: 'letter marks should not call the image model' });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Describe what you want' }).click();
+  await page.getByLabel('Describe what you want').fill('n inside a circle');
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  await expect(page.getByAltText('Generated artwork')).toBeVisible();
+  await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.result .score')).toHaveText('Quality 100/100');
+  expect(apiCalls).toBe(0);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download SVG$/ }).click();
+  const file = await downloadPromise;
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const svg = Buffer.concat(chunks).toString('utf8');
+  expect(svg).toContain('<path');
+  expect(svg).toContain('<circle');
+  expect(svg).not.toMatch(/<text\b/i);
   expect(svg).not.toMatch(/<image\b/i);
 });
 
