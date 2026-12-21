@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { detectRasterMime } from '../vector/fileSignature';
 import { DESCRIBE_MODEL, DESCRIBE_STEPS, handleDescribe, type DescribeAi } from './handleDescribe';
 import { DESCRIBE_MESSAGES } from './messages';
+import { buildImagePrompt } from './prompt';
 import { createDescribeQuota, createMemoryDailyBucket } from './quota';
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -47,9 +48,30 @@ describe('describe endpoint', () => {
     expect(calls[0]?.input).not.toHaveProperty('seed');
     expect(String(calls[0]?.input.prompt).toLowerCase()).toContain('minimal coffee cup logo');
     expect(String(calls[0]?.input.prompt).toLowerCase()).toContain('plain white background');
+    expect(calls[0]?.input.prompt).toBe(buildImagePrompt('minimal coffee cup logo', 'logo'));
     const logged = [warn, log, info, error].flatMap((spy) => spy.mock.calls.flat().map(String)).join('\n');
     expect(logged).not.toContain('coffee');
     warn.mockRestore(); log.mockRestore(); info.mockRestore(); error.mockRestore();
+  });
+
+  it('sends the lone-subject wrapper to the model for rocket, butterfly, and lighthouse', async () => {
+    const calls: string[] = [];
+    const ai: DescribeAi = {
+      async run(_model, input) {
+        calls.push(input.prompt);
+        return { image: PNG };
+      },
+    };
+    for (const prompt of ['a rocket', 'butterfly', 'a lighthouse']) {
+      const response = await handleDescribe(request({ prompt, style: 'logo' }, `203.0.113.${20 + calls.length}`), { ai, quota: quota() });
+      expect(response.status).toBe(200);
+    }
+    expect(calls).toHaveLength(3);
+    for (const [index, prompt] of ['a rocket', 'butterfly', 'a lighthouse'].entries()) {
+      expect(calls[index]).toBe(buildImagePrompt(prompt, 'logo'));
+      expect(calls[index]?.toLowerCase()).toContain('draw that subject alone');
+      expect(calls[index]?.toLowerCase()).toContain('plain white background');
+    }
   });
 
   it('rejects an invalid or abusive description before calling the model', async () => {
@@ -148,7 +170,28 @@ describe('describe endpoint', () => {
     expect(fromBytes.headers.get('content-type')).toBe('image/png');
   });
 
-  it('does not spend the daily allowance on a failed drawing', async () => {
+  it('retries one transient model failure and still spends only one daily drawing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let calls = 0;
+    const ai: DescribeAi = {
+      async run() {
+        calls += 1;
+        if (calls === 1) throw new Error('synthesis interrupted');
+        return { image: PNG };
+      },
+    };
+    const limits = createDescribeQuota({ perMinute: 10, perDay: 1, bucket: createMemoryDailyBucket() });
+    const first = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    const second = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    expect(first.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(second.status).toBe(429);
+    expect(await second.json()).toMatchObject({ code: 'day' });
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('line drawing');
+    warn.mockRestore();
+  });
+
+  it('does not spend the daily allowance when both drawing attempts fail', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     let fail = true;
     const ai: DescribeAi = {
@@ -165,9 +208,20 @@ describe('describe endpoint', () => {
     expect(first.status).toBe(502);
     expect(second.status).toBe(200);
     expect(third.status).toBe(429);
-    expect(await third.json()).toMatchObject({ code: 'day' });
     expect(warn.mock.calls.flat().join(' ')).not.toContain('line drawing');
     warn.mockRestore();
+  });
+
+  it('does not retry a quota failure', async () => {
+    const run = vi.fn(async () => {
+      throw new Error('quota exceeded');
+    });
+    const response = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), {
+      ai: { run },
+      quota: quota(),
+    });
+    expect(response.status).toBe(503);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('rejects anything other than POST', async () => {

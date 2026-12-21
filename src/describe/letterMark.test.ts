@@ -20,6 +20,9 @@ describe('described letter and shape marks', () => {
     expect(composeDescribedMark('star in a square', 'logo')?.svg).toContain('<rect');
     expect(composeDescribedMark('circle with n inside', 'logo')?.svg).toContain('<circle');
     expect(composeDescribedMark('letter A in a square', 'logo')?.svg).toContain('<rect');
+    expect(composeDescribedMark('logo of n inside a circle', 'logo')?.svg).toContain('<circle');
+    expect(composeDescribedMark('picture of letter N', 'logo')?.label).toBe('N');
+    expect(composeDescribedMark('minimal logo of n inside a circle', 'logo')?.svg).toContain('<circle');
     expect(composeDescribedMark('NK monogram', 'logo')?.svg.match(/<path/g)?.length).toBe(2);
     expect(composeDescribedMark('the letter R', 'logo')?.svg).toContain('<path');
     expect(composeDescribedMark('initials AB inside a ring', 'logo')?.svg).toContain('<circle');

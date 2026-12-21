@@ -178,11 +178,11 @@ export default function App() {
       }
       let generated = await requestDescribedImage(parsed.prompt, parsed.style);
       recordDescribeGeneration();
-      let prepared = await prepareDescribedFile(generated, parsed.style);
-      if (prepared.blank) {
+      let prepared = await prepareDescribedFile(generated, parsed.style, parsed.prompt);
+      if (prepared.blank || prepared.scenery) {
         generated = await requestDescribedImage(parsed.prompt, parsed.style);
         recordDescribeGeneration();
-        prepared = await prepareDescribedFile(generated, parsed.style);
+        prepared = await prepareDescribedFile(generated, parsed.style, parsed.prompt);
       }
       if (prepared.blank) throw new Error('The drawing came back blank. Try the description again.');
       const settings = traceSettingsForStyle(parsed.style);

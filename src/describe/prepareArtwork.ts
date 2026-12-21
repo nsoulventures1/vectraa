@@ -1,3 +1,4 @@
+import { asksForSetting } from './prompt';
 import type { DescribeStyle } from './styles';
 
 export type Raster = {
@@ -82,6 +83,8 @@ export function flattenDescribedRaster(raster: Raster, style: DescribeStyle): Ra
     if (style === 'icon' && mostlyGrayIcon(data)) {
       darkenIconHairlines(data, raster.width, raster.height);
       thickenThinDarkStrokes(data, raster.width, raster.height);
+      closeIconStrokeGaps(data, raster.width, raster.height);
+      joinIconStrokeEnds(data, raster.width, raster.height);
     } else if (style === 'icon') {
       thickenThinDarkStrokes(data, raster.width, raster.height);
     }
@@ -216,6 +219,101 @@ function darkenIconHairlines(data: Uint8ClampedArray, width: number, height: num
       data[i + 1] = host[1];
       data[i + 2] = host[2];
     }
+  }
+}
+
+/**
+ * A spoke can reach the rim in the drawing and still leave a one-pixel break
+ * after tracing. Close a short gap only when ink continues on both sides, so
+ * the white openings between spokes stay open.
+ */
+function closeIconStrokeGaps(data: Uint8ClampedArray, width: number, height: number): void {
+  const host = iconInkHost(data);
+  if (!host) return;
+  const dark = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < dark.length; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 80) dark[pixel] = 1;
+  }
+  const fill: number[] = [];
+  for (let y = 2; y < height - 2; y += 1) {
+    for (let x = 2; x < width - 2; x += 1) {
+      const pixel = y * width + x;
+      if (dark[pixel]) continue;
+      const i = pixel * 4;
+      if (luminance(data[i], data[i + 1], data[i + 2]) < 180) continue;
+      const horizontal = (dark[pixel - 1] || dark[pixel - 2]) && (dark[pixel + 1] || dark[pixel + 2]);
+      const vertical = (dark[pixel - width] || dark[pixel - width * 2]) && (dark[pixel + width] || dark[pixel + width * 2]);
+      // Spokes meet the rim on a diagonal, so a horizontal check misses that gap.
+      const diag = (dark[pixel - width - 1] || dark[pixel - width * 2 - 2]) && (dark[pixel + width + 1] || dark[pixel + width * 2 + 2]);
+      const other = (dark[pixel - width + 1] || dark[pixel - width * 2 + 2]) && (dark[pixel + width - 1] || dark[pixel + width * 2 - 2]);
+      if (!horizontal && !vertical && !diag && !other) continue;
+      fill.push(pixel);
+    }
+  }
+  for (const pixel of fill) {
+    const i = pixel * 4;
+    data[i] = host[0];
+    data[i + 1] = host[1];
+    data[i + 2] = host[2];
+  }
+}
+
+/**
+ * A spoke can stop a few pixels short of the rim. Walk out from the spoke end
+ * and fill the gap only when a thicker stroke is waiting on the same line.
+ */
+function joinIconStrokeEnds(data: Uint8ClampedArray, width: number, height: number): void {
+  const host = iconInkHost(data);
+  if (!host) return;
+  const dark = new Uint8Array(width * height);
+  for (let pixel = 0; pixel < dark.length; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 80) dark[pixel] = 1;
+  }
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+  const fills: number[] = [];
+  for (let y = 3; y < height - 3; y += 1) {
+    for (let x = 3; x < width - 3; x += 1) {
+      const pixel = y * width + x;
+      if (!dark[pixel]) continue;
+      let neighbors = 0;
+      for (const [dx, dy] of dirs) {
+        if (dark[(y + dy) * width + (x + dx)]) neighbors += 1;
+      }
+      if (neighbors === 0 || neighbors > 3) continue;
+      for (const [dx, dy] of dirs) {
+        if (dark[(y + dy) * width + (x + dx)]) continue;
+        if (dark[(y - dy) * width + (x - dx)] === 0) continue;
+        const gap: number[] = [];
+        let hit = false;
+        for (let step = 1; step <= 5; step += 1) {
+          const xx = x + dx * step;
+          const yy = y + dy * step;
+          if (xx < 1 || yy < 1 || xx >= width - 1 || yy >= height - 1) break;
+          const next = yy * width + xx;
+          if (!dark[next]) {
+            gap.push(next);
+            continue;
+          }
+          let mass = 0;
+          for (let oy = -1; oy <= 1; oy += 1) {
+            for (let ox = -1; ox <= 1; ox += 1) {
+              if (dark[(yy + oy) * width + (xx + ox)]) mass += 1;
+            }
+          }
+          hit = mass >= 5;
+          break;
+        }
+        if (hit && gap.length > 0 && gap.length <= 4) fills.push(...gap);
+      }
+    }
+  }
+  for (const pixel of fills) {
+    const i = pixel * 4;
+    data[i] = host[0];
+    data[i + 1] = host[1];
+    data[i + 2] = host[2];
   }
 }
 
@@ -459,9 +557,9 @@ export function cropDescribedRaster(raster: Raster): Raster {
   return { data, width, height };
 }
 
-export async function prepareDescribedFile(file: File, style: DescribeStyle): Promise<{ file: File; blank: boolean }> {
+export async function prepareDescribedFile(file: File, style: DescribeStyle, prompt = ''): Promise<{ file: File; blank: boolean; scenery: boolean }> {
   const raster = await decodeRaster(file);
-  if (isBlankArtwork(raster)) return { file, blank: true };
+  if (isBlankArtwork(raster)) return { file, blank: true, scenery: false };
   // Stamp rings are closed before the background flood. A dashed ring otherwise
   // leaks, and the white stamp face is cleared with the paper.
   const flattened = style === 'stamp'
@@ -473,12 +571,246 @@ export async function prepareDescribedFile(file: File, style: DescribeStyle): Pr
     : style === 'line-art'
       ? keepLineArtPaper(ringed)
       : ringed;
-  const cropped = cropDescribedRaster(isolated);
+  const cleaned = prompt ? dropUnrequestedScenery(isolated, style, prompt) : { raster: isolated, scenery: false };
+  const cropped = cropDescribedRaster(cleaned.raster);
   const opened = clearDescribedOpenings(cropped);
   const prepared = style === 'stamp' ? closeCenterStampRing(closeStampRings(opened)) : opened;
   const blob = await encodePng(prepared);
   const name = file.name.replace(/\.[^.]+$/, '') + '.png';
-  return { file: new File([blob], name, { type: 'image/png' }), blank: false };
+  return { file: new File([blob], name, { type: 'image/png' }), blank: false, scenery: cleaned.scenery };
+}
+
+type SceneryComponent = {
+  pixels: number[];
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  sumX: number;
+  sumY: number;
+  sat: number;
+};
+
+/**
+ * When the visitor named only an object, drop detached shapes that read as
+ * scenery, a ground band, or a sun. Parts that sit on the object stay.
+ * Requested scenery is left alone.
+ */
+export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, prompt: string): { raster: Raster; scenery: boolean } {
+  if (!prompt || asksForSetting(prompt)) return { raster, scenery: false };
+  const { width, height } = raster;
+  const components = labelInkComponents(raster);
+  if (components.length < 2) return { raster, scenery: false };
+
+  const rings = new Set<number>();
+  if (style === 'stamp') {
+    components.forEach((component, index) => {
+      if (isStampRing(component, width, height)) rings.add(index);
+    });
+  }
+
+  let seed = -1;
+  let seedArea = 0;
+  components.forEach((component, index) => {
+    if (rings.has(index)) return;
+    if (component.pixels.length > seedArea) {
+      seed = index;
+      seedArea = component.pixels.length;
+    }
+  });
+  if (seed < 0) return { raster, scenery: false };
+
+  const gap = Math.max(4, Math.round(Math.min(width, height) * 0.012));
+  const subject = new Set<number>([seed]);
+  const scenery = new Set<number>();
+  const seedBox = components[seed];
+
+  components.forEach((component, index) => {
+    if (index === seed || rings.has(index)) return;
+    if (looksLikeDetachedScenery(component, seedBox, width, height, gap)) scenery.add(index);
+  });
+
+  let grew = true;
+  while (grew) {
+    grew = false;
+    components.forEach((component, index) => {
+      if (subject.has(index) || rings.has(index) || scenery.has(index)) return;
+      if (nearSubject(component, components, subject, width, gap)) {
+        subject.add(index);
+        grew = true;
+      }
+    });
+  }
+
+  // A short leftover bar or speck beside a lone object is not part of the drawing.
+  components.forEach((component, index) => {
+    if (subject.has(index) || rings.has(index) || scenery.has(index)) return;
+    const separated = component.maxX < seedBox.minX - gap
+      || component.minX > seedBox.maxX + gap
+      || component.maxY < seedBox.minY - gap
+      || component.minY > seedBox.maxY + gap;
+    if (separated && component.pixels.length < seedArea * 0.12) scenery.add(index);
+  });
+
+  if (scenery.size === 0) return { raster, scenery: false };
+
+  const data = new Uint8ClampedArray(raster.data);
+  const clear = (pixel: number) => {
+    const i = pixel * 4;
+    const transparent = data[i + 3] < 16 || nearbyTransparent(data, width, height, pixel);
+    data[i] = 255;
+    data[i + 1] = 255;
+    data[i + 2] = 255;
+    data[i + 3] = transparent ? 0 : 255;
+  };
+  for (const index of scenery) {
+    for (const pixel of components[index].pixels) clear(pixel);
+  }
+
+  const cleaned = { data, width, height };
+  const remaining = labelInkComponents(cleaned).some((component) => {
+    if (style === 'stamp' && isStampRing(component, width, height)) return false;
+    return looksLikeDetachedScenery(component, boundsOfSubject(subject, components), width, height, gap);
+  });
+  return { raster: cleaned, scenery: remaining };
+}
+
+function labelInkComponents(raster: Raster): SceneryComponent[] {
+  const { width, height, data } = raster;
+  const seen = new Uint8Array(width * height);
+  const components: SceneryComponent[] = [];
+  const ink = (pixel: number) => {
+    const i = pixel * 4;
+    if (data[i + 3] < 16) return false;
+    return !isNearWhite(data[i], data[i + 1], data[i + 2]);
+  };
+  for (let start = 0; start < seen.length; start += 1) {
+    if (seen[start] || !ink(start)) continue;
+    const pixels: number[] = [];
+    const stack = [start];
+    seen[start] = 1;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    let sumX = 0;
+    let sumY = 0;
+    let satSum = 0;
+    while (stack.length) {
+      const pixel = stack.pop()!;
+      pixels.push(pixel);
+      const x = pixel % width;
+      const y = (pixel / width) | 0;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+      sumX += x;
+      sumY += y;
+      const i = pixel * 4;
+      const max = Math.max(data[i], data[i + 1], data[i + 2]);
+      const min = Math.min(data[i], data[i + 1], data[i + 2]);
+      satSum += max === 0 ? 0 : (max - min) / max;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          const next = yy * width + xx;
+          if (seen[next] || !ink(next)) continue;
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    if (pixels.length < 8) continue;
+    components.push({ pixels, minX, minY, maxX, maxY, sumX, sumY, sat: satSum / pixels.length });
+  }
+  return components;
+}
+
+function isStampRing(component: SceneryComponent, width: number, height: number): boolean {
+  const boxW = component.maxX - component.minX + 1;
+  const boxH = component.maxY - component.minY + 1;
+  if (boxW < width * 0.45 || boxH < height * 0.45) return false;
+  const aspect = boxW / boxH;
+  if (aspect < 0.75 || aspect > 1.35) return false;
+  const fill = component.pixels.length / (boxW * boxH);
+  return fill < 0.45;
+}
+
+function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryComponent, width: number, height: number, gap: number): boolean {
+  const boxW = component.maxX - component.minX + 1;
+  const boxH = component.maxY - component.minY + 1;
+  const subjectW = subject.maxX - subject.minX + 1;
+  const subjectH = subject.maxY - subject.minY + 1;
+  const cx = component.sumX / component.pixels.length;
+  const outside = component.maxX < subject.minX - gap
+    || component.minX > subject.maxX + gap
+    || component.maxY < subject.minY - gap
+    || component.minY > subject.maxY + gap;
+  if (!outside) return false;
+
+  const aspect = boxW / Math.max(1, boxH);
+  const fill = component.pixels.length / Math.max(1, boxW * boxH);
+  const round = aspect >= 0.72 && aspect <= 1.38 && fill >= 0.55;
+  const above = component.maxY < subject.minY - gap;
+  if (round && (above || cx < subject.minX || cx > subject.maxX) && boxW >= Math.max(10, width * 0.03)) return true;
+
+  const wideBand = boxW >= Math.max(subjectW * 0.45, width * 0.28) && boxH <= Math.max(10, subjectH * 0.18);
+  const below = component.minY > subject.maxY;
+  if (wideBand && below) return true;
+
+  const beside = component.maxX < subject.minX || component.minX > subject.maxX;
+  const peaked = boxH >= boxW * 0.35;
+  const sitsLow = component.maxY >= subject.minY + subjectH * 0.45;
+  if (beside && peaked && sitsLow) return true;
+
+  if (component.sat < 0.22 && wideBand && component.minY > height * 0.62) return true;
+  return false;
+}
+
+function nearSubject(component: SceneryComponent, components: SceneryComponent[], subject: Set<number>, width: number, gap: number): boolean {
+  for (const index of subject) {
+    const other = components[index];
+    const dx = component.maxX < other.minX ? other.minX - component.maxX : other.maxX < component.minX ? component.minX - other.maxX : 0;
+    const dy = component.maxY < other.minY ? other.minY - component.maxY : other.maxY < component.minY ? component.minY - other.maxY : 0;
+    if (dx <= gap && dy <= gap) return true;
+  }
+  void width;
+  return false;
+}
+
+function nearbyTransparent(data: Uint8ClampedArray, width: number, height: number, pixel: number): boolean {
+  const x = pixel % width;
+  const y = (pixel / width) | 0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const xx = x + dx;
+    const yy = y + dy;
+    if (xx < 0 || yy < 0 || xx >= width || yy >= height) return true;
+    if (data[(yy * width + xx) * 4 + 3] < 16) return true;
+  }
+  return false;
+}
+
+function boundsOfSubject(subject: Set<number>, components: SceneryComponent[]): SceneryComponent {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -1;
+  let maxY = -1;
+  let sumX = 0;
+  let sumY = 0;
+  for (const index of subject) {
+    const component = components[index];
+    minX = Math.min(minX, component.minX);
+    minY = Math.min(minY, component.minY);
+    maxX = Math.max(maxX, component.maxX);
+    maxY = Math.max(maxY, component.maxY);
+    sumX += component.sumX;
+    sumY += component.sumY;
+  }
+  return { pixels: [], minX, minY, maxX, maxY, sumX, sumY, sat: 0 };
 }
 
 /**
@@ -878,7 +1210,7 @@ export function closeCenterStampRing(raster: Raster): Raster {
         const j = ((y + dy) * width + (x + dx)) * 4;
         if (Math.abs(data[j] - colour[0]) < 18 && Math.abs(data[j + 1] - colour[1]) < 18 && Math.abs(data[j + 2] - colour[2]) < 18) gray += 1;
       }
-      if (gray >= 5) bites.push(y * width + x);
+      if (gray >= 3) bites.push(y * width + x);
     }
   }
   for (const pixel of bites) {
@@ -888,7 +1220,110 @@ export function closeCenterStampRing(raster: Raster): Raster {
     data[i + 2] = colour[2];
     data[i + 3] = 255;
   }
+  // Speckles sit on the outer lip of the ring, just past the redrawn band.
+  const lip: number[] = [];
+  for (let y = Math.floor(cy - outerEdge - 4); y <= Math.ceil(cy + outerEdge + 4); y += 1) {
+    for (let x = Math.floor(cx - outerEdge - 4); x <= Math.ceil(cx + outerEdge + 4); x += 1) {
+      if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < outerEdge || radius > outerEdge + 3) continue;
+      const i = (y * width + x) * 4;
+      if (luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      let gray = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+        const j = ((y + dy) * width + (x + dx)) * 4;
+        if (Math.abs(data[j] - colour[0]) < 22 && Math.abs(data[j + 1] - colour[1]) < 22 && Math.abs(data[j + 2] - colour[2]) < 22) gray += 1;
+      }
+      if (gray >= 2) lip.push(y * width + x);
+    }
+  }
+  for (const pixel of lip) {
+    const i = pixel * 4;
+    data[i] = colour[0];
+    data[i + 1] = colour[1];
+    data[i + 2] = colour[2];
+    data[i + 3] = 255;
+  }
+  // White distress on the black star can open into the stamp face, so a flood
+  // from the blot escapes. A blot pixel still hits the star on most rays.
+  fillStarRingDistress(data, width, height, cx, cy, outerEdge);
   return { data, width, height };
+}
+
+/**
+ * Paint white distress that sits in the black star beside the centre ring.
+ * The open stamp face is left alone: most rays from a face pixel stay in white.
+ */
+function fillStarRingDistress(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  cx: number,
+  cy: number,
+  outerEdge: number,
+): void {
+  const limit = outerEdge + Math.max(28, Math.round(outerEdge * 0.5));
+  const innerBand = Math.max(0, outerEdge - 4);
+  const painted = new Uint8Array(width * height);
+  const hitsStar = (x: number, y: number) => {
+    let hits = 0;
+    for (let dir = 0; dir < 16; dir += 1) {
+      const angle = (dir * Math.PI) / 8;
+      const stepX = Math.cos(angle);
+      const stepY = Math.sin(angle);
+      for (let step = 1; step <= 20; step += 1) {
+        const xx = Math.round(x + stepX * step);
+        const yy = Math.round(y + stepY * step);
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) break;
+        const i = (yy * width + xx) * 4;
+        if (data[i + 3] >= 16 && luminance(data[i], data[i + 1], data[i + 2]) < 60) {
+          hits += 1;
+          break;
+        }
+      }
+    }
+    return hits;
+  };
+  const paint = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    data[i] = 18;
+    data[i + 1] = 20;
+    data[i + 2] = 24;
+    data[i + 3] = 255;
+    painted[y * width + x] = 1;
+  };
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = (y * width + x) * 4;
+      if (data[i + 3] < 16 || luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < innerBand || radius > limit) continue;
+      if (hitsStar(x, y) >= 11) paint(x, y);
+    }
+  }
+  // A few rim pixels of the blot sit where the star opens toward the face.
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const pixel = y * width + x;
+      const i = pixel * 4;
+      if (painted[pixel] || data[i + 3] < 16 || luminance(data[i], data[i + 1], data[i + 2]) < 220) continue;
+      const radius = Math.hypot(x - cx, y - cy);
+      if (radius < innerBand || radius > limit) continue;
+      let beside = false;
+      let black = 0;
+      for (let dy = -2; dy <= 2; dy += 1) {
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          if (painted[yy * width + xx]) beside = true;
+          const j = (yy * width + xx) * 4;
+          if (luminance(data[j], data[j + 1], data[j + 2]) < 50) black += 1;
+        }
+      }
+      if (beside && black >= 10) paint(x, y);
+    }
+  }
 }
 
 /**
@@ -932,23 +1367,103 @@ export function keepLineArtPaper(raster: Raster): Raster {
     }
   }
   const exterior = floodFromBorder(closed, width, height);
-  const reach = Math.max(width, height);
-  const hitsInk = (x: number, y: number, dx: number, dy: number) => {
-    for (let step = 1; step < reach; step += 1) {
-      const xx = x + dx * step;
-      const yy = y + dy * step;
-      if (xx < 0 || yy < 0 || xx >= width || yy >= height) return false;
-      if (ink[yy * width + xx]) return true;
+  // An open mountain or river is not trapped by the outline, but its paper
+  // cannot be reached from the top or sides once the open bottom is sealed.
+  // A bay that opens outward can still be reached, so a tree or bank does not
+  // keep a white halo outside the ink.
+  const sealLeft = minX;
+  const sealRight = maxX;
+  const blocked = new Uint8Array(closed);
+  if (sealRight >= sealLeft) {
+    for (let x = sealLeft; x <= sealRight; x += 1) blocked[maxY * width + x] = 1;
+    // A slope can end a few rows above the baseline. Close that short side gap.
+    // A tree canopy ends far above the roots, so its edge is left open.
+    const reach = Math.max(12, Math.round(height * 0.04));
+    for (const x of [sealLeft, sealRight]) {
+      let lowest = -1;
+      for (let y = minY; y <= maxY; y += 1) {
+        if (ink[y * width + x]) lowest = y;
+      }
+      if (lowest < 0 || maxY - lowest > reach) continue;
+      for (let y = lowest; y <= maxY; y += 1) blocked[y * width + x] = 1;
     }
-    return false;
-  };
+  }
+  for (let y = maxY + 1; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) blocked[y * width + x] = 1;
+  }
+  const reached = floodFromTopSides(blocked, width, height);
+  const inkLeft = new Int16Array(width);
+  const inkRight = new Int16Array(width);
+  const midY = (minY + maxY) / 2;
+  // A mountain baseline runs across the drawing. A tree or river does not, and
+  // painting that bottom row would leave a white line beside the trunk or bank.
+  let bottomInkCols = 0;
+  let bottomFirst = width;
+  let bottomLast = -1;
+  for (let x = minX; x <= maxX; x += 1) {
+    let hit = false;
+    for (let y = Math.max(minY, maxY - 2); y <= maxY; y += 1) {
+      if (ink[y * width + x]) hit = true;
+    }
+    if (!hit) continue;
+    bottomInkCols += 1;
+    if (x < bottomFirst) bottomFirst = x;
+    if (x > bottomLast) bottomLast = x;
+  }
+  const wideBase = bottomInkCols / Math.max(1, maxX - minX + 1) >= 0.6;
+  // A river foreground is open along the bottom. A tree or house stands on a
+  // ground line, and filling every gap under that canopy paints a white fringe.
+  const band = Math.max(2, Math.round((maxY - minY + 1) * 0.06));
+  let bottomInk = 0;
+  let bottomTotal = 0;
+  for (let y = Math.max(minY, maxY - band + 1); y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      bottomTotal += 1;
+      if (ink[y * width + x]) bottomInk += 1;
+    }
+  }
+  const openBottom = bottomTotal > 0 && bottomInk / bottomTotal < 0.1;
   for (let y = minY; y <= maxY; y += 1) {
+    let left = -1;
+    for (let x = minX; x <= maxX; x += 1) {
+      if (ink[y * width + x]) left = x;
+      inkLeft[x] = left;
+    }
+    let right = -1;
+    for (let x = maxX; x >= minX; x -= 1) {
+      if (ink[y * width + x]) right = x;
+      inkRight[x] = right;
+    }
     for (let x = minX; x <= maxX; x += 1) {
       const pixel = y * width + x;
       if (ink[pixel]) continue;
       const enclosed = !exterior[pixel];
-      const underOutline = hitsInk(x, y, 0, -1) && hitsInk(x, y, -1, 0) && hitsInk(x, y, 1, 0);
-      if (!enclosed && !underOutline) continue;
+      let inkAbove = false;
+      for (let yy = y - 1; yy >= minY && !inkAbove; yy -= 1) {
+        if (ink[yy * width + x]) inkAbove = true;
+      }
+      // The sealed bottom can mark empty paper under a tree as unreachable.
+      // Keep that paper only when the drawing is actually above it.
+      // On the seal row, keep paper only beside the drawing, or across a wide
+      // baseline whose ink is broken.
+      let besideInk = false;
+      if (y >= maxY - 2) {
+        for (let yy = Math.max(minY, y - 2); yy <= Math.min(maxY, y + 2) && !besideInk; yy += 1) {
+          for (let xx = Math.max(minX, x - 2); xx <= Math.min(maxX, x + 2); xx += 1) {
+            if (ink[yy * width + xx]) {
+              besideInk = true;
+              break;
+            }
+          }
+        }
+      }
+      const wideBaseFill = wideBase && y >= maxY - 2 && x >= bottomFirst && x <= bottomLast;
+      const sealGap = y >= maxY - 1 && !besideInk && !wideBaseFill;
+      const underDrawing = (!reached[pixel] && inkAbove && !sealGap) || wideBaseFill;
+      // A river foreground is open at the bottom, so the side flood can enter.
+      // Below the middle, paper between the banks is still part of the scene.
+      const betweenBanks = openBottom && y >= midY && inkLeft[x] >= 0 && inkRight[x] >= 0 && inkAbove;
+      if (!enclosed && !underDrawing && !betweenBanks) continue;
       const i = pixel * 4;
       data[i] = 255;
       data[i + 1] = 255;
@@ -957,6 +1472,38 @@ export function keepLineArtPaper(raster: Raster): Raster {
     }
   }
   return { data, width, height };
+}
+
+/** Paper reached from the top or sides is outside the drawing. The bottom stays sealed. */
+function floodFromTopSides(blocked: Uint8Array, width: number, height: number): Uint8Array {
+  const reached = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  let head = 0;
+  let tail = 0;
+  const visit = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const pixel = y * width + x;
+    if (reached[pixel] || blocked[pixel]) return;
+    reached[pixel] = 1;
+    queue[tail] = pixel;
+    tail += 1;
+  };
+  for (let x = 0; x < width; x += 1) visit(x, 0);
+  for (let y = 0; y < height; y += 1) {
+    visit(0, y);
+    visit(width - 1, y);
+  }
+  while (head < tail) {
+    const pixel = queue[head];
+    head += 1;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    visit(x + 1, y);
+    visit(x - 1, y);
+    visit(x, y + 1);
+    visit(x, y - 1);
+  }
+  return reached;
 }
 
 /**

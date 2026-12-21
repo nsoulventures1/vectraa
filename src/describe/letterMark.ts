@@ -57,10 +57,20 @@ export function composeDescribedMark(prompt: string, style: DescribeStyle): Desc
 
 function normalizeMarkPrompt(prompt: string): string {
   let text = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  text = text.replace(/^(?:please\s+)?(?:draw|make|create|generate)\s+(?:me\s+)?/, '');
-  text = text.replace(/^(?:i\s+want|i\s+need)\s+(?:a\s+|an\s+)?/, '');
-  text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
-  text = text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol)$/g, '');
+  for (let pass = 0; pass < 4; pass += 1) {
+    text = text.replace(/^(?:please\s+)?(?:draw|make|create|generate)\s+(?:me\s+)?/, '');
+    text = text.replace(/^(?:i\s+want|i\s+need|i\s+would\s+like)\s+(?:a\s+|an\s+)?/, '');
+    text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+    text = text.replace(/^(?:logo|icon|stamp|mark|badge|symbol|picture|image|drawing|illustration|photo|sketch)\s+of\s+/, '');
+    text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+  }
+  text = text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol|design)$/g, '');
+  text = text.replace(/\b(?:simple|plain|minimal|small|basic)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let pass = 0; pass < 2; pass += 1) {
+    text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+    text = text.replace(/^(?:logo|icon|stamp|mark|badge|symbol|picture|image|drawing|illustration|photo|sketch)\s+of\s+/, '');
+  }
+  text = text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol|design)$/g, '');
   return text.trim();
 }
 

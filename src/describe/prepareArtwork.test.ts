@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDescribedOpenings, closeCenterStampRing, closeStampRings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, keepLineArtPaper, type Raster } from './prepareArtwork';
+import { clearDescribedOpenings, closeCenterStampRing, closeStampRings, cropDescribedRaster, dropUnrequestedScenery, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, keepLineArtPaper, type Raster } from './prepareArtwork';
 
 function isolated(paint: (x: number, y: number) => [number, number, number], width: number, height: number): Raster {
   return cropDescribedRaster(isolateDescribedBackground(raster(width, height, paint)));
@@ -362,6 +362,29 @@ describe('describe artwork prep', () => {
     const sky = (8 * 80 + 8) * 4;
     expect(kept.data[inside + 3]).toBe(255);
     expect(kept.data[sky + 3]).toBe(0);
+    const beside = (40 * 80 + 4) * 4;
+    expect(kept.data[beside + 3]).toBe(0);
+    const corner = (47 * 80 + 66) * 4;
+    expect(kept.data[corner + 3]).toBe(255);
+  });
+
+  it('does not paint a white halo beside a line-art tree canopy', () => {
+    const source = raster(80, 80, (x, y) => {
+      const canopy = Math.hypot(x - 40, y - 28) <= 16;
+      const trunk = x >= 37 && x <= 43 && y >= 42 && y <= 68;
+      if ((canopy || trunk) && (Math.hypot(x - 40, y - 28) >= 14 || trunk)) return [16, 16, 16];
+      if (trunk) return [16, 16, 16];
+      return [255, 255, 255];
+    });
+    const kept = keepLineArtPaper(flattenDescribedRaster(isolateDescribedBackground(source), 'line-art'));
+    const halo = (28 * 80 + 18) * 4;
+    const inside = (28 * 80 + 40) * 4;
+    expect(kept.data[halo + 3]).toBe(0);
+    expect(kept.data[inside + 3]).toBe(255);
+    // The canopy is wider than the trunk, so the sealed bottom must not draw a
+    // white line across the empty paper beside the roots.
+    const besideRoots = (68 * 80 + 12) * 4;
+    expect(kept.data[besideRoots + 3]).toBe(0);
   });
 
   it('darkens a pale bicycle spoke and leaves a broad gray panel gray', () => {
@@ -421,6 +444,80 @@ describe('describe artwork prep', () => {
     const ring = (60 * 120 + 78) * 4;
     expect(closed.data[ring]).toBeGreaterThan(140);
     expect(closed.data[ring]).toBeLessThan(200);
+
+    const speckled = raster(120, 120, (x, y) => {
+      const d = Math.hypot(x - 60, y - 60);
+      if (d >= 48 && d <= 54) return [20, 20, 20];
+      if (d >= 16 && d <= 22) return [168, 170, 172];
+      if (d > 22 && d < 30 && x > 78 && y > 52 && y < 68) return [18, 18, 18];
+      if (x >= 84 && x <= 87 && y >= 58 && y <= 61) return [255, 255, 255];
+      if (d > 22 && d < 36) return [18, 18, 18];
+      return [255, 255, 255];
+    });
+    const cleaned = closeCenterStampRing(speckled);
+    const speck = (59 * 120 + 85) * 4;
+    expect(cleaned.data[speck]).toBeLessThan(40);
+  });
+
+  it('drops detached scenery, a sun, and a ground band from a lone object', () => {
+    const source = raster(120, 120, (x, y) => {
+      if (x >= 42 && x <= 78 && y >= 48 && y <= 86) return [30, 70, 140];
+      if (Math.hypot(x - 60, y - 18) <= 8) return [230, 140, 30];
+      if (x >= 8 && x <= 28 && y >= 58 && y <= 86 && y >= 86 - (x - 8)) return [70, 120, 70];
+      if (x >= 92 && x <= 112 && y >= 58 && y <= 86 && y >= 86 - (112 - x)) return [70, 120, 70];
+      if (x >= 16 && x <= 104 && y >= 104 && y <= 110) return [170, 172, 174];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(source, 'icon', 'a pair of scissors');
+    const body = (66 * 120 + 60) * 4;
+    const sun = (18 * 120 + 60) * 4;
+    const hill = (80 * 120 + 16) * 4;
+    const band = (107 * 120 + 60) * 4;
+    expect(cleaned.scenery).toBe(false);
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([30, 70, 140]);
+    expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
+    expect([...cleaned.raster.data.slice(hill, hill + 3)]).toEqual([255, 255, 255]);
+    expect([...cleaned.raster.data.slice(band, band + 3)]).toEqual([255, 255, 255]);
+
+    const kept = dropUnrequestedScenery(source, 'logo', 'a green valley with a river');
+    expect([...kept.raster.data.slice(sun, sun + 3)]).toEqual([230, 140, 30]);
+  });
+
+  it('drops a small detached bar under a lone object', () => {
+    const source = raster(100, 100, (x, y) => {
+      if (x >= 30 && x <= 70 && y >= 28 && y <= 62) return [30, 70, 140];
+      if (x >= 40 && x <= 60 && y >= 78 && y <= 82) return [30, 70, 140];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(source, 'icon', 'a pair of scissors');
+    const body = (44 * 100 + 50) * 4;
+    const bar = (80 * 100 + 50) * 4;
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([30, 70, 140]);
+    expect([...cleaned.raster.data.slice(bar, bar + 3)]).toEqual([255, 255, 255]);
+  });
+
+  it('keeps a bottle cap that sits on the bottle and a stamp ring', () => {
+    const bottle = raster(80, 80, (x, y) => {
+      if (x >= 30 && x <= 50 && y >= 28 && y <= 64) return [20, 80, 140];
+      if (x >= 34 && x <= 46 && y >= 20 && y <= 27) return [20, 80, 140];
+      return [255, 255, 255];
+    });
+    const kept = dropUnrequestedScenery(bottle, 'logo', 'a bottle');
+    const cap = (23 * 80 + 40) * 4;
+    expect([...kept.raster.data.slice(cap, cap + 3)]).toEqual([20, 80, 140]);
+
+    const stamp = raster(100, 100, (x, y) => {
+      const d = Math.hypot(x - 50, y - 50);
+      if (d >= 40 && d <= 44) return [20, 20, 20];
+      if (x >= 40 && x <= 60 && y >= 42 && y <= 62) return [20, 70, 140];
+      if (Math.hypot(x - 8, y - 8) <= 5) return [230, 140, 30];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(stamp, 'stamp', 'a ceramic teapot');
+    const ring = (50 * 100 + 92) * 4;
+    const sun = (8 * 100 + 8) * 4;
+    expect(cleaned.raster.data[ring]).toBeLessThan(40);
+    expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {
