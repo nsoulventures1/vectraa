@@ -44,7 +44,8 @@ describe('describe prompt validation', () => {
     expect(prompt.toLowerCase()).toContain('no text unless the description asks for a letter');
     expect(buildImagePrompt('n inside a circle', 'logo').toLowerCase()).toContain('draw the requested letters clearly');
     expect(prompt.toLowerCase()).toContain('filling most of the square');
-    expect(prompt.toLowerCase()).toContain('landscape, skyline, or vehicle');
+    expect(prompt.toLowerCase()).toContain('landscape or skyline');
+    expect(prompt.toLowerCase()).toContain('one connected shape');
     expect(prompt.toLowerCase()).toContain('draw only the requested subject');
     expect(prompt.toLowerCase()).toContain('not a mountain peak');
     expect(prompt.toLowerCase()).toContain('do not place the subject inside a circle');
@@ -63,6 +64,12 @@ describe('describe prompt validation', () => {
     expect(dog).toContain('do not add mountains');
     expect(asksForSetting('dog')).toBe(false);
     expect(asksForSetting('a rocket')).toBe(false);
+    expect(asksForSetting('butterfly')).toBe(false);
+    expect(asksForSetting('a lighthouse')).toBe(false);
+    expect(buildImagePrompt('a rocket', 'logo').toLowerCase()).toContain('draw that subject alone');
+    expect(buildImagePrompt('butterfly', 'logo').toLowerCase()).toContain('do not add mountains');
+    expect(buildImagePrompt('a lighthouse', 'icon').toLowerCase()).toContain('whole and connected');
+    expect(buildImagePrompt('a rocket', 'logo').indexOf('a rocket')).toBeLessThan(buildImagePrompt('a rocket', 'logo').toLowerCase().indexOf('draw that subject alone'));
 
     const valley = buildImagePrompt('a green valley with a river', 'logo').toLowerCase();
     expect(asksForSetting('a green valley with a river')).toBe(true);

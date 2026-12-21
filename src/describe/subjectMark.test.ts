@@ -34,25 +34,37 @@ describe('described simple subjects', () => {
     expect(composeDescribedSubject('dog', 'icon')?.label).toBe('dog');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('M250 146 C286 158 292 206 262 236 C214 206 214 132 250 146 Z');
     expect(composeDescribedSubject('a horse', 'logo')?.label).toBe('horse');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M314 92 C272 108 256 162 280 216');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('H294 V376 H272');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M108 186 C58 188 36 228 48 274');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M274 46 C222 66 200 120 220 178');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M228 214 H256 L260 348 H268 V364 H220');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M56 206 C16 188 4 230 34 266');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M248 184 V348');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('white horse', 'logo')?.svg ?? '')).toContain('M248 184 V348');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('L404 56 C440 66 462 88 452 112');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('rabbit', 'line-art')?.svg ?? '')).toContain('M168 346 V372 H198');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('M282 336 H316 V346');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'line-art')?.svg ?? '')).toContain('fill="#111111"');
     expect(composeDescribedSubject('white horse', 'logo')?.svg).toContain('#c5d4e2');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('bird', 'logo')?.svg ?? '')).toContain('M258 176 L338 168 L262 206 Z');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('duck', 'logo')?.svg ?? '')).toContain('M350 146 L416 142 L420 160 L352 172 Z');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('rabbit', 'line-art')?.svg ?? '')).toContain('fill="#111111"');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('H238 V336 H212');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('rabbit', 'logo')?.svg ?? '')).toContain('M286 300 C330 292 348 328 318 352');
     expect(composeDescribedSubject('horse', 'logo')?.svg).toContain('#2f5278');
-    expect(composeDescribedSubject('white horse', 'logo')?.svg).toContain('fill="#10243f"/>');
+    expect(composeDescribedSubject('white horse', 'logo')?.svg).toContain('#10243f');
     expect(composeDescribedSubject('bird', 'logo')?.svg).toContain('#e0b15a');
     expect(composeDescribedSubject('rabbit', 'icon')?.label).toBe('rabbit');
     expect(composeDescribedSubject('duck', 'logo')?.label).toBe('duck');
   });
 
-  it('leaves unmatched animals and letter marks for the image model or letter drawer', () => {
-    expect(composeDescribedSubject('butterfly', 'icon')).toBeNull();
-    expect(composeDescribedSubject('a rocket', 'logo')).toBeNull();
+  it('draws a rocket, butterfly, and lighthouse on the device, and leaves letter marks alone', () => {
+    expect(composeDescribedSubject('a rocket', 'logo')?.label).toBe('rocket');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('a rocket', 'logo')?.svg ?? '')).toContain('M256 48 C292 96 308 150 308 214');
+    expect(composeDescribedSubject('butterfly', 'icon')?.label).toBe('butterfly');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('butterfly', 'logo')?.svg ?? '')).toContain('M248 168 C180 70 70 92 78 176');
+    expect(composeDescribedSubject('a lighthouse', 'logo')?.label).toBe('lighthouse');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('a lighthouse', 'logo')?.svg ?? '')).toContain('M214 168 H298 L286 392 H226 Z');
+    expect(composeDescribedSubject('a lighthouse on a cliff', 'logo')).toBeNull();
+    expect(composeDescribedSubject('a green valley with a river', 'logo')).toBeNull();
     expect(composeDescribedSubject('n inside a circle', 'logo')).toBeNull();
   });
 });

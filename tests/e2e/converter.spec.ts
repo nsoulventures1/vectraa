@@ -256,7 +256,7 @@ test('dog, horse, and bird are drawn on the device without scenery', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: 'Describe what you want' }).click();
 
-  for (const prompt of ['dog', 'horse', 'bird']) {
+  for (const prompt of ['dog', 'horse', 'rabbit', 'a rocket', 'butterfly', 'a lighthouse', 'bird']) {
     await page.getByLabel('Describe what you want').fill(prompt);
     await page.getByRole('button', { name: 'Generate', exact: true }).click();
     await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });

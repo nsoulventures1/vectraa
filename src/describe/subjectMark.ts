@@ -72,6 +72,9 @@ const SUBJECTS: Record<string, string> = {
   rabbit: 'rabbit',
   bunny: 'rabbit',
   duck: 'duck',
+  rocket: 'rocket',
+  butterfly: 'butterfly',
+  lighthouse: 'lighthouse',
   'coffee shop with a cup': 'coffee-shop',
   'coffee shop logo with a cup': 'coffee-shop',
   'coffee shop cup': 'coffee-shop',
@@ -316,23 +319,50 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
       strokePath('M64 216 C26 198 20 150 54 130', 16),
       line ? '<circle cx="304" cy="158" r="6" fill="#111111"/>' : eye(304, 158, 7),
       `<ellipse cx="362" cy="186" rx="8" ry="6" fill="${muzzle}"/>`,
+      line ? '' : `<path d="M282 336 H316 V346 C316 356 282 356 282 346 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`,
+      line ? '' : `<path d="M208 336 H242 V346 C242 356 208 356 208 346 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`,
+      line ? '' : `<path d="M134 336 H168 V346 C168 356 134 356 134 346 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`,
+      line ? '' : `<path d="M60 336 H94 V346 C94 356 60 356 60 346 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`,
     ].join('');
   }
   if (subject === 'horse') {
     const mane = ink === '#10243f' ? '#2f5278' : ink === '#f4f7fb' ? '#c5d4e2' : ink;
     const outlined = line || ink === '#f4f7fb';
-    const tail = outlined
-      ? 'M108 186 C58 188 36 228 48 274'
-      : 'M124 184 C72 176 40 214 50 266';
-    const manePath = 'M314 92 C272 108 256 162 280 216 C264 234 290 248 306 224 C286 170 294 128 340 108 C332 98 324 92 314 92 Z';
+    const body = 'M52 214 C46 164 96 138 154 148 L206 160 C214 112 236 72 276 50 L282 34 L286 12 L304 32 L318 8 L334 34 L350 42 L404 56 C440 66 462 88 452 112 L428 128 C406 142 382 134 370 116 L352 130 C322 154 292 156 274 136 L258 198 C234 250 176 270 118 256 H74 C54 252 44 236 52 214 Z';
+    const manePath = 'M274 46 C222 66 200 120 220 178 C200 170 194 194 214 206 C200 222 214 248 242 240 C228 208 238 154 268 112 C282 92 290 70 298 54 C288 46 280 42 274 46 Z';
+    const tailFill = 'M64 196 C16 170 -2 222 26 276 C44 246 50 214 68 202 Z';
+    const tailStroke = 'M56 206 C16 188 4 230 34 266';
+    const face = [
+      line ? '<circle cx="412" cy="72" r="6" fill="#111111"/>' : eye(412, 72, 7),
+      line ? '' : `<ellipse cx="440" cy="104" rx="6" ry="4" fill="${ink === '#10243f' ? '#2f5278' : stroke === 'none' ? '#10243f' : stroke}"/>`,
+    ];
+    if (outlined) {
+      return [
+        p(body),
+        line
+          ? strokePath('M262 62 C228 88 214 136 230 184', 10)
+          : `<path d="${manePath}" fill="${mane}" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>`,
+        strokePath(tailStroke, 16),
+        strokePath('M248 184 V348', 16),
+        strokePath('M190 272 V348', 16),
+        strokePath('M124 272 V348', 16),
+        strokePath('M74 266 V348', 16),
+        strokePath('M236 356 H266', 12),
+        strokePath('M176 356 H206', 12),
+        strokePath('M110 356 H140', 12),
+        strokePath('M60 356 H90', 12),
+        ...face,
+      ].join('');
+    }
     return [
-      p('M108 198 C92 156 140 138 194 148 L232 156 C244 118 268 92 302 84 C308 64 302 40 316 34 C328 30 332 54 324 78 C334 62 342 38 356 34 C368 30 372 54 364 78 L408 96 L486 118 L504 134 L488 148 L450 154 C434 176 408 190 378 182 L348 220 C330 246 300 258 268 254 H294 V376 H272 V268 H230 V376 H208 V268 H166 V376 H144 V268 H112 V376 H90 V236 C96 220 102 208 108 198 Z'),
-      strokePath(tail, outlined ? 16 : 18),
-      line
-        ? strokePath('M310 110 C282 126 276 170 294 202', 12)
-        : `<path d="${manePath}" fill="${mane}" stroke="${stroke === 'none' ? 'none' : stroke}" stroke-width="${stroke === 'none' ? 0 : 6}" stroke-linejoin="round"/>`,
-      line ? '<circle cx="448" cy="128" r="6" fill="#111111"/>' : eye(448, 128, 7),
-      line ? '' : `<circle cx="478" cy="136" r="3.5" fill="${ink === '#10243f' ? '#2f5278' : stroke === 'none' ? '#10243f' : stroke}"/>`,
+      p(body),
+      `<path d="${manePath}" fill="${mane}" stroke="none" stroke-width="0" stroke-linejoin="round"/>`,
+      p(tailFill),
+      p('M228 214 H256 L260 348 H268 V364 H220 V348 H228 Z'),
+      p('M176 236 H204 L206 348 H214 V364 H168 V348 H176 Z'),
+      p('M108 236 H136 L134 348 H142 V364 H96 V348 H104 Z'),
+      p('M58 226 H86 L82 348 H90 V364 H44 V348 H52 Z'),
+      ...face,
     ].join('');
   }
   if (subject === 'bird') {
@@ -350,19 +380,92 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     ].join('');
   }
   if (subject === 'rabbit') {
-    const inner = line ? 'none' : '#d7e4f0';
+    if (line) {
+      return [
+        strokePath('M176 168 C164 78 198 48 214 132', 14),
+        strokePath('M236 164 C252 70 292 58 268 140', 14),
+        p('M156 214 C156 168 190 148 228 156 C266 164 284 196 274 228 C304 240 322 276 304 312 C282 352 220 364 176 346 C128 328 112 282 128 246 C136 228 146 218 156 214 Z'),
+        strokePath('M292 292 C328 286 340 318 314 338', 12),
+        '<circle cx="206" cy="198" r="6" fill="#111111"/>',
+        '<circle cx="242" cy="198" r="6" fill="#111111"/>',
+        '<ellipse cx="224" cy="220" rx="7" ry="5" fill="#111111"/>',
+        strokePath('M168 346 V372 H198', 12),
+        strokePath('M214 350 V372 H244', 12),
+        strokePath('M278 348 V372 H318', 12),
+      ].join('');
+    }
+    const inner = '#d7e4f0';
     return [
-      p('M148 140 C132 60 168 32 186 108 L192 158 Z'),
-      p('M214 138 C236 56 274 48 258 118 L244 166 Z'),
-      `<path d="M156 108 C148 68 172 54 180 102 Z" fill="${inner}"/>`,
-      `<path d="M226 106 C240 68 258 66 248 108 Z" fill="${inner}"/>`,
-      p('M108 204 C108 146 150 118 206 126 C262 134 296 172 288 222 C280 272 236 306 186 308 C132 310 100 264 108 204 Z'),
-      `<circle cx="268" cy="282" r="26" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`,
-      line ? '<circle cx="176" cy="178" r="8" fill="#111111"/>' : eye(176, 178, 8),
-      line ? '<circle cx="220" cy="178" r="8" fill="#111111"/>' : eye(220, 178, 8),
-      line ? '' : '<ellipse cx="198" cy="204" rx="14" ry="10" fill="#f4f7fb"/>',
-      p('M146 294 V330 H174 V302 Z'),
-      p('M214 302 V330 H242 V294 Z'),
+      p('M168 168 C150 70 196 36 214 128 L206 176 Z'),
+      p('M214 164 C230 62 286 48 268 140 L246 184 Z'),
+      `<path d="M176 150 C168 86 196 68 206 128 Z" fill="${inner}"/>`,
+      `<path d="M226 146 C244 82 268 78 256 138 Z" fill="${inner}"/>`,
+      p('M150 214 C150 168 188 146 230 156 C268 164 286 196 276 228 C300 236 318 268 304 304 C286 348 230 362 184 348 C132 332 112 286 128 248 C136 230 142 220 150 214 Z'),
+      p('M286 300 C330 292 348 328 318 352 C292 372 262 348 286 300 Z'),
+      line ? '<circle cx="206" cy="198" r="7" fill="#111111"/>' : eye(206, 198, 8),
+      line ? '<circle cx="242" cy="198" r="7" fill="#111111"/>' : eye(242, 198, 8),
+      line ? '' : '<ellipse cx="224" cy="222" rx="11" ry="8" fill="#f4f7fb"/>',
+      p('M168 336 H206 V358 C206 372 168 372 168 358 Z'),
+      p('M222 336 H260 V358 C260 372 222 372 222 358 Z'),
+      p('M292 344 H346 V358 C346 372 292 372 292 358 Z'),
+    ].join('');
+  }
+  if (subject === 'rocket') {
+    const pale = ink === '#f4f7fb';
+    const accent = line ? 'none' : pale ? fill : (ink === '#10243f' ? '#c62828' : fill);
+    const accentStroke = line || pale ? paint : accent;
+    const windowFill = line ? 'none' : '#d7e4f0';
+    const flame = line ? paint : '#ef6c00';
+    const core = line ? 'none' : '#f9a825';
+    return [
+      p('M256 48 C292 96 308 150 308 214 V312 H204 V214 C204 150 220 96 256 48 Z'),
+      `<path d="M256 48 C276 78 286 112 288 148 H224 C226 112 236 78 256 48 Z" fill="${accent}" stroke="${accentStroke}" stroke-width="${line || pale ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
+      `<circle cx="256" cy="196" r="28" fill="${windowFill}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      line ? '' : '<circle cx="256" cy="196" r="14" fill="#7eb6d9"/>',
+      `<path d="M204 248 L148 318 L204 312 Z" fill="${accent}" stroke="${accentStroke}" stroke-width="${line || pale ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
+      `<path d="M308 248 L364 318 L308 312 Z" fill="${accent}" stroke="${accentStroke}" stroke-width="${line || pale ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
+      `<path d="M228 312 C228 368 256 430 256 430 C256 430 284 368 284 312 Z" fill="${line ? 'none' : flame}" stroke="${pale ? paint : flame}" stroke-width="${line || pale ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
+      line ? '' : `<path d="M244 312 C244 352 256 392 256 392 C256 392 268 352 268 312 Z" fill="${core}"/>`,
+    ].join('');
+  }
+  if (subject === 'butterfly') {
+    const wing = line ? 'none' : (ink === '#10243f' ? '#0f766e' : fill);
+    const wingStroke = line ? paint : (ink === '#10243f' ? '#0f766e' : fill);
+    const upper = line ? 'none' : (ink === '#10243f' ? '#5ee0c8' : '#d7e4f0');
+    const lower = line ? 'none' : (ink === '#10243f' ? '#7ddec8' : '#e7eef5');
+    return [
+      `<path d="M248 168 C180 70 70 92 78 176 C84 236 150 250 214 230 C170 270 150 340 196 372 C236 400 256 340 256 292 Z" fill="${wing}" stroke="${wingStroke}" stroke-width="${line ? sw : 0}" stroke-linejoin="round"/>`,
+      `<path d="M264 168 C332 70 442 92 434 176 C428 236 362 250 298 230 C342 270 362 340 316 372 C276 400 256 340 256 292 Z" fill="${wing}" stroke="${wingStroke}" stroke-width="${line ? sw : 0}" stroke-linejoin="round"/>`,
+      line ? '' : `<path d="M248 176 C196 108 112 122 118 176 C124 214 176 222 220 206 Z" fill="${upper}"/>`,
+      line ? '' : `<path d="M264 176 C316 108 400 122 394 176 C388 214 336 222 292 206 Z" fill="${upper}"/>`,
+      line ? '' : `<path d="M236 214 C210 250 206 318 236 348 C250 328 252 270 248 230 Z" fill="${lower}"/>`,
+      line ? '' : `<path d="M276 214 C302 250 306 318 276 348 C262 328 260 270 264 230 Z" fill="${lower}"/>`,
+      `<ellipse cx="256" cy="250" rx="16" ry="78" fill="${line ? 'none' : ink}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
+      `<circle cx="256" cy="168" r="16" fill="${line ? 'none' : ink}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
+      strokePath('M248 156 C230 120 206 108 188 118', 8),
+      strokePath('M264 156 C282 120 306 108 324 118', 8),
+      `<circle cx="188" cy="118" r="7" fill="${paint}"/>`,
+      `<circle cx="324" cy="118" r="7" fill="${paint}"/>`,
+    ].join('');
+  }
+  if (subject === 'lighthouse') {
+    const band = line ? 'none' : (ink === '#f4f7fb' ? '#d7e4f0' : '#f4f7fb');
+    const lamp = line ? 'none' : '#f9a825';
+    const pale = ink === '#f4f7fb';
+    const roof = line ? 'none' : pale ? fill : (ink === '#10243f' ? '#c62828' : fill);
+    const roofStroke = line || pale ? paint : roof;
+    const rock = line ? 'none' : '#54606c';
+    const water = line ? paint : '#7eb6d9';
+    return [
+      p('M214 168 H298 L286 392 H226 Z'),
+      `<path d="M226 214 H286 V248 H226 Z" fill="${band}" stroke="${paint}" stroke-width="${line ? Math.max(sw - 4, 8) : 0}"/>`,
+      `<path d="M222 292 H290 V326 H222 Z" fill="${band}" stroke="${paint}" stroke-width="${line ? Math.max(sw - 4, 8) : 0}"/>`,
+      `<path d="M206 148 H306 V176 H206 Z" fill="${roof}" stroke="${roofStroke}" stroke-width="${line || pale ? sw : 0}" stroke-linejoin="round"/>`,
+      `<path d="M222 108 H290 V148 H222 Z" fill="${lamp}" stroke="${paint}" stroke-width="${line ? sw : 6}" stroke-linejoin="round"/>`,
+      `<path d="M214 108 L256 72 L298 108 Z" fill="${roof}" stroke="${roofStroke}" stroke-width="${line || pale ? sw : 0}" stroke-linejoin="round"/>`,
+      `<circle cx="256" cy="64" r="8" fill="${paint}"/>`,
+      `<path d="M196 392 H316 L340 430 H172 Z" fill="${rock}" stroke="${paint}" stroke-width="${line ? sw : 0}" stroke-linejoin="round"/>`,
+      `<path d="M150 430 H362 C340 456 172 456 150 430 Z" fill="${line ? 'none' : water}" stroke="${water}" stroke-width="${line ? Math.max(sw, 10) : 0}" stroke-linejoin="round"/>`,
     ].join('');
   }
   if (subject === 'duck') {
