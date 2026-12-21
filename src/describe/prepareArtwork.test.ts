@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDescribedOpenings, closeCenterStampRing, closeStampRings, cropDescribedRaster, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, keepLineArtPaper, type Raster } from './prepareArtwork';
+import { clearDescribedOpenings, closeCenterStampRing, closeStampRings, cropDescribedRaster, dropUnrequestedScenery, flattenDescribedRaster, isolateDescribedBackground, isBlankArtwork, keepLineArtPaper, type Raster } from './prepareArtwork';
 
 function isolated(paint: (x: number, y: number) => [number, number, number], width: number, height: number): Raster {
   return cropDescribedRaster(isolateDescribedBackground(raster(width, height, paint)));
@@ -457,6 +457,54 @@ describe('describe artwork prep', () => {
     const cleaned = closeCenterStampRing(speckled);
     const speck = (59 * 120 + 85) * 4;
     expect(cleaned.data[speck]).toBeLessThan(40);
+  });
+
+  it('drops detached scenery, a sun, and a ground band from a lone object', () => {
+    const source = raster(120, 120, (x, y) => {
+      if (x >= 42 && x <= 78 && y >= 48 && y <= 86) return [30, 70, 140];
+      if (Math.hypot(x - 60, y - 18) <= 8) return [230, 140, 30];
+      if (x >= 8 && x <= 28 && y >= 58 && y <= 86 && y >= 86 - (x - 8)) return [70, 120, 70];
+      if (x >= 92 && x <= 112 && y >= 58 && y <= 86 && y >= 86 - (112 - x)) return [70, 120, 70];
+      if (x >= 16 && x <= 104 && y >= 104 && y <= 110) return [170, 172, 174];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(source, 'icon', 'a pair of scissors');
+    const body = (66 * 120 + 60) * 4;
+    const sun = (18 * 120 + 60) * 4;
+    const hill = (80 * 120 + 16) * 4;
+    const band = (107 * 120 + 60) * 4;
+    expect(cleaned.scenery).toBe(false);
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([30, 70, 140]);
+    expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
+    expect([...cleaned.raster.data.slice(hill, hill + 3)]).toEqual([255, 255, 255]);
+    expect([...cleaned.raster.data.slice(band, band + 3)]).toEqual([255, 255, 255]);
+
+    const kept = dropUnrequestedScenery(source, 'logo', 'a green valley with a river');
+    expect([...kept.raster.data.slice(sun, sun + 3)]).toEqual([230, 140, 30]);
+  });
+
+  it('keeps a bottle cap that sits on the bottle and a stamp ring', () => {
+    const bottle = raster(80, 80, (x, y) => {
+      if (x >= 30 && x <= 50 && y >= 28 && y <= 64) return [20, 80, 140];
+      if (x >= 34 && x <= 46 && y >= 20 && y <= 27) return [20, 80, 140];
+      return [255, 255, 255];
+    });
+    const kept = dropUnrequestedScenery(bottle, 'logo', 'a bottle');
+    const cap = (23 * 80 + 40) * 4;
+    expect([...kept.raster.data.slice(cap, cap + 3)]).toEqual([20, 80, 140]);
+
+    const stamp = raster(100, 100, (x, y) => {
+      const d = Math.hypot(x - 50, y - 50);
+      if (d >= 40 && d <= 44) return [20, 20, 20];
+      if (x >= 40 && x <= 60 && y >= 42 && y <= 62) return [20, 70, 140];
+      if (Math.hypot(x - 8, y - 8) <= 5) return [230, 140, 30];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(stamp, 'stamp', 'a ceramic teapot');
+    const ring = (50 * 100 + 92) * 4;
+    const sun = (8 * 100 + 8) * 4;
+    expect(cleaned.raster.data[ring]).toBeLessThan(40);
+    expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
   });
 
   it('still floods JPEG paper noise that has no outline', () => {

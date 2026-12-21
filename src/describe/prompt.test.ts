@@ -55,17 +55,17 @@ describe('describe prompt validation', () => {
     const stamp = buildImagePrompt('round company stamp with a star', 'stamp');
     expect(stamp.toLowerCase()).toContain('round');
     expect(stamp.toLowerCase()).toContain('circular border');
-    expect(stamp.toLowerCase()).not.toContain('the description names only the subject');
+    expect(stamp.toLowerCase()).toContain('draw that subject alone inside the stamp ring');
   });
 
   it('keeps a lone subject isolated and still allows scenery the description asks for', () => {
     const dog = buildImagePrompt('dog', 'logo').toLowerCase();
     expect(dog).toContain('draw that subject alone');
     expect(dog).toContain('do not add ground');
-    expect(dog).toContain('nothing sits under or behind the subject');
+    expect(dog).toContain('nothing sits under, beside, or behind the subject');
     expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('draw that subject alone');
     expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('plain white background');
-    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('do not paint a landscape');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('do not paint scenery onto or inside it');
     expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('saucer');
     expect(buildImagePrompt('a ceramic teapot', 'logo').length).toBeLessThan(2048);
     expect(asksForSetting('dog')).toBe(false);
@@ -75,6 +75,11 @@ describe('describe prompt validation', () => {
     expect(buildImagePrompt('a rocket', 'logo').toLowerCase()).toContain('draw that subject alone');
     expect(buildImagePrompt('butterfly', 'logo').toLowerCase()).toContain('mountains');
     expect(buildImagePrompt('a lighthouse', 'icon').toLowerCase()).toContain('whole and connected');
+    expect(buildImagePrompt('a rocket', 'icon').toLowerCase()).toContain('no decorative circles');
+    expect(buildImagePrompt('a pair of scissors', 'icon').toLowerCase()).toContain('draw that subject alone');
+    expect(buildImagePrompt('a pair of scissors', 'icon').toLowerCase()).toContain('no decorative circles');
+    expect(buildImagePrompt('a ceramic teapot', 'stamp').toLowerCase()).toContain('draw that subject alone inside the stamp ring');
+    expect(buildImagePrompt('a ceramic teapot', 'line-art').toLowerCase()).toContain('draw that subject alone');
     expect(buildImagePrompt('a rocket', 'logo').indexOf('a rocket')).toBeLessThan(buildImagePrompt('a rocket', 'logo').toLowerCase().indexOf('draw that subject alone'));
 
     const valley = buildImagePrompt('a green valley with a river', 'logo').toLowerCase();
@@ -83,7 +88,9 @@ describe('describe prompt validation', () => {
     expect(valley).toContain('a green valley with a river');
     expect(buildImagePrompt('a lighthouse on a cliff', 'icon').toLowerCase()).not.toContain('draw that subject alone');
     expect(buildImagePrompt('bird', 'stamp').toLowerCase()).toContain('circular border');
+    expect(buildImagePrompt('bird', 'stamp').toLowerCase()).toContain('draw that subject alone inside the stamp ring');
     expect(buildImagePrompt('bird', 'stamp').length).toBeLessThan(2048);
+    expect(buildImagePrompt('a pair of scissors', 'icon').length).toBeLessThan(2048);
     expect(dog.length).toBeLessThan(2048);
   });
 });

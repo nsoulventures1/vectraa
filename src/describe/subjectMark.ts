@@ -260,11 +260,11 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
   }
   if (subject === 'cat') {
     const paw = (x: number) => line
-      ? `${strokePath(`M${x} 318 L${x + 8} 352 L${x + 2} 370 L${x + 4} 412`, 14)}${strokePath(`M${x - 16} 422 H${x + 16}`, 12)}`
-      : `${p(`M${x - 13} 312 H${x + 13} L${x + 16} 352 L${x + 11} 370 L${x + 13} 408 H${x + 18} C${x + 18} 424 ${x + 8} 430 ${x - 2} 430 C${x - 14} 430 ${x - 20} 422 ${x - 18} 408 H${x - 11} L${x - 13} 370 L${x - 16} 352 Z`)}`;
+      ? `${strokePath(`M${x} 312 L${x + 12} 348 L${x + 2} 372 L${x + 8} 408`, 14)}${strokePath(`M${x - 12} 420 H${x + 18}`, 12)}`
+      : `${p(`M${x - 12} 308 H${x + 12} L${x + 18} 346 L${x + 6} 370 L${x + 14} 404 H${x + 22} C${x + 22} 422 ${x + 8} 430 ${x - 4} 430 C${x - 18} 430 ${x - 24} 420 ${x - 16} 406 L${x - 8} 372 L${x - 18} 348 Z`)}`;
     const hind = (x: number) => line
-      ? `${strokePath(`M${x} 328 L${x + 6} 358 L${x} 374 L${x + 2} 406`, 12)}${strokePath(`M${x - 12} 414 H${x + 12}`, 10)}`
-      : `${p(`M${x - 11} 318 H${x + 11} L${x + 14} 354 L${x + 9} 370 L${x + 11} 400 H${x + 15} C${x + 15} 414 ${x + 6} 420 ${x - 2} 420 C${x - 12} 420 ${x - 17} 412 ${x - 15} 400 H${x - 9} L${x - 11} 370 L${x - 14} 354 Z`)}`;
+      ? `${strokePath(`M${x} 322 L${x + 10} 354 L${x} 376 L${x + 6} 404`, 12)}${strokePath(`M${x - 10} 414 H${x + 14}`, 10)}`
+      : `${p(`M${x - 10} 314 H${x + 10} L${x + 16} 350 L${x + 4} 372 L${x + 12} 398 H${x + 18} C${x + 18} 414 ${x + 6} 422 ${x - 4} 422 C${x - 16} 422 ${x - 20} 412 ${x - 14} 400 L${x - 6} 374 L${x - 16} 352 Z`)}`;
     return `${hind(168)}${hind(344)}${p('M176 196 L156 108 L214 156 C236 132 286 132 308 156 L366 108 L346 196 C392 220 392 292 348 322 C320 348 192 348 164 322 C128 292 132 220 176 196 Z')}${paw(198)}${paw(314)}${strokePath('M348 300 C410 292 430 240 404 206', 14)}${eye(214, 214, 8)}${eye(292, 214, 8)}${line ? '' : '<path d="M246 246 L256 258 L266 246 Z" fill="#ffffff"/>'}`;
   }
   if (subject === 'owl') {
@@ -370,8 +370,8 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     const muzzle = line ? 'none' : '#d7e4f0';
     const ear = line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill);
     const leg = (x: number) => line
-      ? `${strokePath(`M${x} 268 L${x + 8} 310 L${x + 2} 328 L${x + 4} 350`, 14)}${strokePath(`M${x - 16} 358 H${x + 16}`, 12)}`
-      : `${p(`M${x - 13} 256 H${x + 13} L${x + 15} 304 L${x + 9} 322 L${x + 11} 346 H${x + 18} C${x + 18} 360 ${x + 8} 366 ${x - 2} 366 C${x - 14} 366 ${x - 20} 358 ${x - 18} 346 H${x - 11} L${x - 9} 322 L${x - 15} 304 Z`)}`;
+      ? `${strokePath(`M${x} 262 L${x + 12} 300 L${x + 2} 322 L${x + 8} 348`, 14)}${strokePath(`M${x - 10} 356 H${x + 18}`, 12)}`
+      : `${p(`M${x - 12} 252 H${x + 12} L${x + 18} 292 L${x + 6} 318 L${x + 14} 344 H${x + 22} C${x + 22} 360 ${x + 10} 368 ${x - 2} 368 C${x - 16} 368 ${x - 22} 358 ${x - 16} 346 L${x - 8} 322 L${x - 18} 294 Z`)}`;
     return [
       p('M56 238 C56 188 102 160 160 168 L220 180 L248 146 C270 124 312 132 322 162 L358 174 C378 180 380 200 362 206 L324 214 L312 238 C300 272 248 292 176 286 C108 280 64 262 56 238 Z'),
       `<path d="M250 146 C286 158 292 206 262 236 C214 206 214 132 250 146 Z" fill="${ear}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`,
@@ -400,15 +400,16 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
       return [
         p(lineBody),
         strokePath('M358 58 C326 100 314 144 324 184', 10),
-        strokePath('M100 206 C54 196 32 240 38 300 C44 348 62 372 88 366', 16),
+        strokePath('M100 206 C48 188 18 230 28 286 C36 332 58 358 86 348', 14),
+        strokePath('M92 214 C58 230 46 276 58 322 C66 348 78 360 92 354', 10),
         strokePath('M358 248 C364 296 380 318 362 344 C348 372 352 414 350 436', 12),
         strokePath('M286 296 C292 324 306 340 290 360 C276 382 280 414 278 436', 12),
         strokePath('M206 296 C200 324 184 340 200 360 C214 382 210 414 212 436', 12),
         strokePath('M138 288 C132 318 116 336 132 356 C146 378 142 414 144 436', 12),
-        `<path d="M338 434 H358 L368 448 L364 464 H334 L332 448 Z" fill="${paint}"/>`,
-        `<path d="M266 434 H286 L296 448 L292 464 H262 L260 448 Z" fill="${paint}"/>`,
-        `<path d="M200 434 H220 L230 448 L226 464 H196 L194 448 Z" fill="${paint}"/>`,
-        `<path d="M132 434 H152 L162 448 L158 464 H128 L126 448 Z" fill="${paint}"/>`,
+        `<path d="M336 434 C334 446 338 456 350 458 C362 456 368 446 364 434" fill="none" stroke="${paint}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="M264 434 C262 446 266 456 278 458 C290 456 296 446 292 434" fill="none" stroke="${paint}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="M198 434 C196 446 200 456 212 458 C224 456 230 446 226 434" fill="none" stroke="${paint}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="M130 434 C128 446 132 456 144 458 C156 456 162 446 158 434" fill="none" stroke="${paint}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,
         ...face,
       ].join('');
     }
