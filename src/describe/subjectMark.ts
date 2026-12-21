@@ -204,16 +204,13 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     return `${p('M128 176 H332 V300 C332 360 286 404 214 404 C150 404 128 360 128 300 Z')}${strokePath('M332 214 H386 C424 214 424 292 386 292 H332', 16)}${strokePath('M176 148 C184 112 206 112 214 148', 12)}${strokePath('M236 140 C244 100 268 100 276 140', 12)}`;
   }
   if (subject === 'chair') {
-    const rail = line ? paint : (ink === '#10243f' ? '#2f5278' : fill);
+    const slatFill = line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill);
+    const slatStroke = line ? paint : 'none';
+    const slatWidth = line ? Math.max(sw, 8) : 0;
     return [
-      p('M132 64 H168 V268 H132 Z'),
-      p('M300 64 H336 V268 H300 Z'),
-      `<path d="M168 92 H300 V124 H168 Z" fill="${rail}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
-      `<path d="M168 156 H300 V188 H168 Z" fill="${rail}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
-      p('M108 268 H372 V312 H108 Z'),
-      p('M132 312 H168 V444 H132 Z'),
-      p('M300 312 H336 V444 H300 Z'),
-      strokePath('M168 372 H300', 12),
+      p('M132 56 H176 V248 H392 V430 H352 V292 H176 V430 H132 Z'),
+      `<path d="M176 88 H300 V124 H176 Z" fill="${slatFill}" stroke="${slatStroke}" stroke-width="${slatWidth}"/>`,
+      `<path d="M176 156 H300 V192 H176 Z" fill="${slatFill}" stroke="${slatStroke}" stroke-width="${slatWidth}"/>`,
     ].join('');
   }
   if (subject === 'lamp') {
@@ -842,9 +839,13 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     ].join('');
   }
   if (subject === 'hammer') {
+    const clawWidth = line ? 18 : 28;
     return [
-      p('M78 150 L118 118 H300 V150 L332 150 V214 H300 V246 H214 L168 214 H118 L78 246 L108 196 L78 150 Z'),
-      p('M214 246 H278 L268 430 H224 Z'),
+      p('M220 164 H400 V284 H220 Z'),
+      p('M400 152 H444 V296 H400 Z'),
+      p('M292 284 H340 V472 H292 Z'),
+      strokePath('M214 176 C148 148 102 176 98 222', clawWidth),
+      strokePath('M214 240 C142 248 100 282 108 326', clawWidth),
     ].join('');
   }
   if (subject === 'spoon') {
