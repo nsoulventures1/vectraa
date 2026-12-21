@@ -65,6 +65,9 @@ describe('describe prompt validation', () => {
     expect(dog).toContain('nothing sits under or behind the subject');
     expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('draw that subject alone');
     expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('plain white background');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('do not paint a landscape');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('saucer');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').length).toBeLessThan(2048);
     expect(asksForSetting('dog')).toBe(false);
     expect(asksForSetting('a rocket')).toBe(false);
     expect(asksForSetting('butterfly')).toBe(false);
