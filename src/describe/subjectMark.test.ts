@@ -107,7 +107,14 @@ describe('described simple subjects', () => {
     }
     expect(composeDescribedSubject('picture of a house', 'logo')?.label).toBe('house');
     expect(composeDescribedSubject('drawing of an apple', 'icon')?.label).toBe('apple');
-    expect(composeDescribedSubject('a ceramic teapot', 'logo')).toBeNull();
+    expect(composeDescribedSubject('a ceramic teapot', 'logo')?.label).toBe('teapot');
+    expect(composeDescribedSubject('a wooden chair', 'logo')?.label).toBe('chair');
+    expect(composeDescribedSubject('a pair of scissors', 'icon')?.label).toBe('scissors');
+    expect(composeDescribedSubject('logo of a red shoe', 'logo')?.label).toBe('red shoe');
+    for (const prompt of ['a shoe', 'a hat', 'a bell', 'a bottle', 'a candle', 'a bag', 'glasses', 'a watch', 'a ring', 'an envelope', 'a hammer', 'a spoon', 'a fork', 'a mug', 'a flag', 'a diamond', 'a trophy', 'a castle', 'a bridge', 'a train', 'a bus', 'a truck']) {
+      expect(composeDescribedSubject(prompt, 'logo')?.svg).toMatch(/<(?:path|rect|circle|polygon)\b/);
+    }
+    expect(composeDescribedSubject('a dragon', 'logo')).toBeNull();
     expect(composeDescribedSubject('umbrella', 'logo')?.label).toBe('umbrella');
     expect(composeDescribedSubject('leaf', 'logo')?.label).toBe('leaf');
     expect(composeDescribedSubject('camera', 'logo')?.label).toBe('camera');

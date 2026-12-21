@@ -27,6 +27,37 @@ const SUBJECTS: Record<string, string> = {
   chair: 'chair',
   armchair: 'chair',
   lamp: 'lamp',
+  scissors: 'scissors',
+  teapot: 'teapot',
+  shoe: 'shoe',
+  shoes: 'shoe',
+  sneaker: 'shoe',
+  boot: 'shoe',
+  hat: 'hat',
+  cap: 'hat',
+  bell: 'bell',
+  bottle: 'bottle',
+  candle: 'candle',
+  bag: 'bag',
+  handbag: 'bag',
+  glasses: 'glasses',
+  spectacles: 'glasses',
+  watch: 'watch',
+  wristwatch: 'watch',
+  ring: 'ring',
+  envelope: 'envelope',
+  hammer: 'hammer',
+  spoon: 'spoon',
+  fork: 'fork',
+  flag: 'flag',
+  diamond: 'diamond',
+  trophy: 'trophy',
+  castle: 'castle',
+  bridge: 'bridge',
+  train: 'train',
+  bus: 'bus',
+  truck: 'truck',
+  lorry: 'truck',
   key: 'key',
   umbrella: 'umbrella',
   camera: 'camera',
@@ -129,6 +160,7 @@ function parseSubjectPrompt(prompt: string): { subject: string; colour: string |
   let text = stripRequestWording(prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim());
   const colourful = /\b(?:colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/.test(text);
   text = text.replace(/\b(?:simple|plain|minimal|small|basic|colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  text = text.replace(/\b(?:pairs?\s+of|wooden|ceramic|metal|metallic|glass|leather|plastic|paper|stone|rubber|cotton|clay|porcelain|steel|iron|copper|brass)\b/g, ' ').replace(/\s+/g, ' ').trim();
   text = stripRequestWording(text);
 
   let colour: string | null = null;
@@ -698,6 +730,186 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
       `<path d="M236 156 H276 V400 H236 Z" fill="${line ? 'none' : ribbon}" stroke="${ribbon}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
       `<path d="M256 156 C220 112 168 124 184 156 C200 176 236 168 256 156 Z" fill="${line ? 'none' : ribbon}" stroke="${ribbon}" stroke-width="${line ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
       `<path d="M256 156 C292 112 344 124 328 156 C312 176 276 168 256 156 Z" fill="${line ? 'none' : ribbon}" stroke="${ribbon}" stroke-width="${line ? Math.max(sw, 8) : 0}" stroke-linejoin="round"/>`,
+    ].join('');
+  }
+  if (subject === 'scissors') {
+    return [
+      `<circle cx="150" cy="156" r="54" fill="none" stroke="${paint}" stroke-width="${Math.max(sw, 18)}"/>`,
+      `<circle cx="150" cy="356" r="54" fill="none" stroke="${paint}" stroke-width="${Math.max(sw, 18)}"/>`,
+      p('M150 156 L214 176 L250 236 L430 118 L404 168 L262 252 L196 200 Z'),
+      p('M150 356 L214 336 L250 276 L430 394 L404 344 L262 260 L196 312 Z'),
+      `<circle cx="248" cy="256" r="16" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+    ].join('');
+  }
+  if (subject === 'teapot') {
+    return [
+      p('M148 214 C148 156 364 156 364 214 V300 C364 372 148 372 148 300 Z'),
+      p('M148 236 C78 220 62 292 118 318 L148 292 Z'),
+      strokePath('M364 230 C438 230 438 330 364 330', 16),
+      p('M196 168 H316 V196 H196 Z'),
+      `<circle cx="256" cy="148" r="16" fill="${fill}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+    ].join('');
+  }
+  if (subject === 'shoe') {
+    return [
+      p('M78 292 C78 236 132 214 196 214 H268 C292 168 348 156 392 188 C430 214 444 262 430 300 H96 C78 300 78 292 78 292 Z'),
+      p('M78 300 H444 V348 C444 372 420 384 392 384 H108 C84 384 72 364 78 340 Z'),
+      strokePath('M214 230 H292', 10),
+      strokePath('M206 258 H300', 10),
+    ].join('');
+  }
+  if (subject === 'hat') {
+    return [
+      p('M168 236 C168 132 344 132 344 236 Z'),
+      p('M78 236 H434 C434 276 78 276 78 236 Z'),
+      `<path d="M168 214 H344 V236 H168 Z" fill="${line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill)}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
+    ].join('');
+  }
+  if (subject === 'bell') {
+    return [
+      p('M256 78 C196 78 156 140 156 214 V292 H356 V214 C356 140 316 78 256 78 Z'),
+      p('M132 292 H380 V328 H132 Z'),
+      `<circle cx="256" cy="360" r="22" fill="${fill}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      strokePath('M256 78 V52', 12),
+    ].join('');
+  }
+  if (subject === 'bottle') {
+    return [
+      p('M214 78 H298 V132 H214 Z'),
+      p('M226 132 H286 V188 C340 214 356 268 356 330 C356 400 156 400 156 330 C156 268 172 214 226 188 Z'),
+    ].join('');
+  }
+  if (subject === 'candle') {
+    const flame = line ? paint : '#ef6c00';
+    return [
+      p('M196 188 H316 V400 H196 Z'),
+      strokePath('M256 188 V156', 10),
+      `<path d="M256 156 C236 132 244 96 256 78 C268 96 276 132 256 156 Z" fill="${line ? 'none' : flame}" stroke="${flame}" stroke-width="${line ? Math.max(sw, 8) : 4}" stroke-linejoin="round"/>`,
+    ].join('');
+  }
+  if (subject === 'bag') {
+    return [
+      p('M108 196 H404 V400 H108 Z'),
+      strokePath('M176 196 C176 112 336 112 336 196', 16),
+    ].join('');
+  }
+  if (subject === 'glasses') {
+    return [
+      `<circle cx="168" cy="256" r="72" fill="none" stroke="${paint}" stroke-width="${Math.max(sw, 16)}"/>`,
+      `<circle cx="344" cy="256" r="72" fill="none" stroke="${paint}" stroke-width="${Math.max(sw, 16)}"/>`,
+      strokePath('M240 256 H272', 14),
+      strokePath('M96 240 L64 214', 12),
+      strokePath('M416 240 L448 214', 12),
+    ].join('');
+  }
+  if (subject === 'watch') {
+    return [
+      `<rect x="214" y="56" width="84" height="92" rx="16" fill="${fill}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<rect x="214" y="364" width="84" height="92" rx="16" fill="${fill}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<circle cx="256" cy="256" r="108" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 14)}"/>`,
+      strokePath('M256 256 V196', 12),
+      strokePath('M256 256 H304', 12),
+    ].join('');
+  }
+  if (subject === 'ring') {
+    const stone = line ? 'none' : (ink === '#10243f' ? '#7eb6d9' : fill);
+    return [
+      `<circle cx="256" cy="292" r="108" fill="none" stroke="${paint}" stroke-width="${Math.max(sw, 22)}"/>`,
+      `<path d="M256 92 L304 156 L256 196 L208 156 Z" fill="${stone}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}" stroke-linejoin="round"/>`,
+    ].join('');
+  }
+  if (subject === 'envelope') {
+    return [
+      p('M78 148 H434 V372 H78 Z'),
+      strokePath('M78 148 L256 268 L434 148', 12, line ? paint : '#d7e4f0'),
+    ].join('');
+  }
+  if (subject === 'hammer') {
+    return [
+      p('M118 118 H318 V196 H246 V214 H190 V196 H118 Z'),
+      p('M214 214 H278 V430 H214 Z'),
+    ].join('');
+  }
+  if (subject === 'spoon') {
+    return [
+      `<ellipse cx="256" cy="156" rx="70" ry="88" fill="${fill}" stroke="${paint}" stroke-width="${Math.max(sw, 10)}"/>`,
+      p('M232 236 H280 V430 H232 Z'),
+    ].join('');
+  }
+  if (subject === 'fork') {
+    return [
+      p('M176 78 H206 V196 H176 Z'),
+      p('M226 78 H256 V196 H226 Z'),
+      p('M276 78 H306 V196 H276 Z'),
+      p('M326 78 H356 V196 H326 Z'),
+      p('M176 180 H356 V230 H286 V430 H226 V230 H176 Z'),
+    ].join('');
+  }
+  if (subject === 'flag') {
+    return [
+      strokePath('M132 78 V430', 16),
+      p('M148 92 H400 L352 176 L400 260 H148 Z'),
+    ].join('');
+  }
+  if (subject === 'diamond') {
+    return [
+      p('M256 78 L400 196 L256 434 L112 196 Z'),
+      strokePath('M112 196 H400', 10, line ? paint : '#d7e4f0'),
+      strokePath('M176 196 L256 78 L336 196', 10, line ? paint : '#d7e4f0'),
+    ].join('');
+  }
+  if (subject === 'trophy') {
+    return [
+      p('M156 92 H356 V196 C356 268 304 308 256 308 C208 308 156 268 156 196 Z'),
+      strokePath('M156 128 C96 128 96 214 156 214', 14),
+      strokePath('M356 128 C416 128 416 214 356 214', 14),
+      p('M232 308 H280 V360 H232 Z'),
+      p('M176 360 H336 V400 H176 Z'),
+    ].join('');
+  }
+  if (subject === 'castle') {
+    return [
+      p('M78 214 H132 V168 H168 V214 H214 V150 H250 V214 H298 V168 H334 V214 H434 V400 H78 Z'),
+      `<path d="M214 400 V300 H298 V400 Z" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+    ].join('');
+  }
+  if (subject === 'bridge') {
+    return [
+      p('M48 300 H464 V348 H48 Z'),
+      strokePath('M78 300 C78 168 434 168 434 300', 16),
+      strokePath('M148 300 V236', 12),
+      strokePath('M256 300 V196', 12),
+      strokePath('M364 300 V236', 12),
+    ].join('');
+  }
+  if (subject === 'train') {
+    return [
+      p('M78 168 H300 V332 H78 Z'),
+      p('M300 214 H434 V332 H300 Z'),
+      `<rect x="108" y="196" width="64" height="52" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<rect x="196" y="196" width="64" height="52" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<circle cx="148" cy="360" r="32" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+      `<circle cx="256" cy="360" r="32" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+      `<circle cx="372" cy="360" r="32" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+    ].join('');
+  }
+  if (subject === 'bus') {
+    return [
+      p('M64 156 H448 V332 H64 Z'),
+      `<rect x="96" y="184" width="72" height="56" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<rect x="188" y="184" width="72" height="56" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<rect x="280" y="184" width="72" height="56" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<circle cx="156" cy="360" r="34" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+      `<circle cx="356" cy="360" r="34" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+    ].join('');
+  }
+  if (subject === 'truck') {
+    return [
+      p('M56 196 H268 V332 H56 Z'),
+      p('M268 236 H360 L434 292 V332 H268 Z'),
+      `<rect x="292" y="252" width="52" height="40" fill="${line ? 'none' : '#d7e4f0'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<circle cx="140" cy="360" r="34" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
+      `<circle cx="360" cy="360" r="34" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 12)}"/>`,
     ].join('');
   }
   if (subject === 'coffee-shop') {

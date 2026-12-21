@@ -44,12 +44,14 @@ describe('describe prompt validation', () => {
     expect(prompt.toLowerCase()).toContain('no text unless the description asks for a letter');
     expect(buildImagePrompt('n inside a circle', 'logo').toLowerCase()).toContain('draw the requested letters clearly');
     expect(prompt.toLowerCase()).toContain('filling most of the square');
-    expect(prompt.toLowerCase()).toContain('landscape or skyline');
-    expect(prompt.toLowerCase()).toContain('one connected shape');
-    expect(prompt.toLowerCase()).toContain('draw only the requested subject');
-    expect(prompt.toLowerCase()).toContain('not a mountain peak');
+    expect(prompt.toLowerCase()).toContain('one connected object');
+    expect(buildImagePrompt('a green valley with a river', 'logo').toLowerCase()).toContain('landscape or skyline');
+    expect(prompt.toLowerCase()).toContain('draw one connected object');
+    expect(buildImagePrompt('a green valley with a river', 'logo').toLowerCase()).toContain('not a mountain peak');
     expect(prompt.toLowerCase()).toContain('do not place the subject inside a circle');
-    expect(buildImagePrompt('a simple cup', 'icon').toLowerCase()).toContain('handle on a cup');
+    expect(buildImagePrompt('a simple cup', 'icon').toLowerCase()).toContain('draw only the parts that belong to this subject');
+    expect(buildImagePrompt('a hat', 'icon').toLowerCase()).not.toContain('bicycle');
+    expect(buildImagePrompt('a hat', 'icon').toLowerCase()).not.toContain('cup');
     expect(prompt.length).toBeLessThan(2048);
 
     const stamp = buildImagePrompt('round company stamp with a star', 'stamp');

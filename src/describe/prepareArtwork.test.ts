@@ -483,6 +483,19 @@ describe('describe artwork prep', () => {
     expect([...kept.raster.data.slice(sun, sun + 3)]).toEqual([230, 140, 30]);
   });
 
+  it('drops a small detached bar under a lone object', () => {
+    const source = raster(100, 100, (x, y) => {
+      if (x >= 30 && x <= 70 && y >= 28 && y <= 62) return [30, 70, 140];
+      if (x >= 40 && x <= 60 && y >= 78 && y <= 82) return [30, 70, 140];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(source, 'icon', 'a pair of scissors');
+    const body = (44 * 100 + 50) * 4;
+    const bar = (80 * 100 + 50) * 4;
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([30, 70, 140]);
+    expect([...cleaned.raster.data.slice(bar, bar + 3)]).toEqual([255, 255, 255]);
+  });
+
   it('keeps a bottle cap that sits on the bottle and a stamp ring', () => {
     const bottle = raster(80, 80, (x, y) => {
       if (x >= 30 && x <= 50 && y >= 28 && y <= 64) return [20, 80, 140];

@@ -3,7 +3,7 @@ import { isDescribeStyle, type DescribeStyle } from './styles';
 
 const STYLE_DIRECTION: Record<DescribeStyle, string> = {
   logo: 'Draw one simple flat graphic of exactly this subject. Bold geometric shapes, solid color fills, crisp edges. Do not place the subject inside a circle, badge, seal, or emblem unless the description asks for one.',
-  icon: 'Draw one simple flat icon of exactly this subject. A few solid shapes, crisp edges. Include the parts that make the subject recognizable, such as a handle on a cup or spokes on a bicycle. No decorative circles, suns, mountains, or side ornaments.',
+  icon: 'Draw one simple flat icon of exactly this subject. A few solid shapes, crisp edges. Draw only the parts that belong to this subject. No decorative circles, suns, mountains, or side ornaments.',
   stamp: 'Draw one round rubber stamp of exactly this subject. A clean solid circular border and one simple symbol in the center. Solid ink, no distressed texture, no gray wash, no broken ring.',
   'line-art': 'Draw one simple line drawing of exactly this subject. Bold even black strokes on white, closed outlines, no hatching, no shading, no tiny texture.',
 };
@@ -87,8 +87,14 @@ export function asksForSetting(description: string): boolean {
   return SETTING_WORDS.test(description);
 }
 
+const LONE_VECTOR =
+  'Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. The subject is centered and large, filling most of the square with only a small margin. If the subject itself is white or pale, give it a clear dark outline so it stays visible. Draw one connected object with every part attached. Do not add scenery, mountains, a sun, a circle, a badge, a frame, ground, or a second object.';
+
 export function buildImagePrompt(description: string, style: DescribeStyle): string {
   const lettering = asksForLettering(description) ? DRAW_LETTERING : NO_TEXT;
-  const isolated = asksForSetting(description) ? '' : style === 'stamp' ? STAMP_ISOLATED : ISOLATED_SUBJECT;
-  return [description, STYLE_DIRECTION[style], isolated, VECTOR_DIRECTION, lettering].filter(Boolean).join('\n');
+  if (!asksForSetting(description)) {
+    const isolated = style === 'stamp' ? STAMP_ISOLATED : ISOLATED_SUBJECT;
+    return [description, STYLE_DIRECTION[style], LONE_VECTOR, isolated, lettering].filter(Boolean).join('\n');
+  }
+  return [description, STYLE_DIRECTION[style], VECTOR_DIRECTION, lettering].filter(Boolean).join('\n');
 }

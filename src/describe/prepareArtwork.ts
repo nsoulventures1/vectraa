@@ -642,6 +642,16 @@ export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, pro
     });
   }
 
+  // A short leftover bar or speck beside a lone object is not part of the drawing.
+  components.forEach((component, index) => {
+    if (subject.has(index) || rings.has(index) || scenery.has(index)) return;
+    const separated = component.maxX < seedBox.minX - gap
+      || component.minX > seedBox.maxX + gap
+      || component.maxY < seedBox.minY - gap
+      || component.minY > seedBox.maxY + gap;
+    if (separated && component.pixels.length < seedArea * 0.12) scenery.add(index);
+  });
+
   if (scenery.size === 0) return { raster, scenery: false };
 
   const data = new Uint8ClampedArray(raster.data);
