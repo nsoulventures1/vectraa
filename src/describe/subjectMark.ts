@@ -136,11 +136,12 @@ const SUBJECTS: Record<string, string> = {
 export function composeDescribedSubject(prompt: string, style: DescribeStyle): DescribedMark | null {
   const parsed = parseSubjectPrompt(prompt);
   if (!parsed) return null;
-  const ink = parsed.colour ?? (style === 'line-art' ? '#111111' : '#10243f');
+  const wood = parsed.wooden && !parsed.colour ? '#6d4c41' : null;
+  const ink = parsed.colour ?? wood ?? (style === 'line-art' ? '#111111' : '#10243f');
   const outline = parsed.colour === '#f4f7fb' ? '#10243f' : ink;
   const colourful = parsed.colourful && !parsed.colour;
   return {
-    label: parsed.colourName ? `${parsed.colourName} ${parsed.subject}` : parsed.subject,
+    label: parsed.colourName ? `${parsed.colourName} ${parsed.subject}` : parsed.wooden ? `wooden ${parsed.subject}` : parsed.subject,
     svg: subjectSvg(parsed.subject, ink, outline, style, colourful),
   };
 }
@@ -156,9 +157,10 @@ function stripRequestWording(text: string): string {
   return text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol|design)$/g, '').trim();
 }
 
-function parseSubjectPrompt(prompt: string): { subject: string; colour: string | null; colourName: string | null; colourful: boolean } | null {
+function parseSubjectPrompt(prompt: string): { subject: string; colour: string | null; colourName: string | null; colourful: boolean; wooden: boolean } | null {
   let text = stripRequestWording(prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim());
   const colourful = /\b(?:colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/.test(text);
+  const wooden = /\bwooden\b/.test(text);
   text = text.replace(/\b(?:simple|plain|minimal|small|basic|colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/g, ' ').replace(/\s+/g, ' ').trim();
   text = text.replace(/\b(?:pairs?\s+of|wooden|ceramic|metal|metallic|glass|leather|plastic|paper|stone|rubber|cotton|clay|porcelain|steel|iron|copper|brass)\b/g, ' ').replace(/\s+/g, ' ').trim();
   text = stripRequestWording(text);
@@ -173,7 +175,7 @@ function parseSubjectPrompt(prompt: string): { subject: string; colour: string |
   }
   const subject = SUBJECTS[text];
   if (!subject) return null;
-  return { subject, colour, colourName, colourful };
+  return { subject, colour, colourName, colourful, wooden };
 }
 
 function subjectSvg(subject: string, ink: string, outline: string, style: DescribeStyle, colourful = false): string {
@@ -202,7 +204,17 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     return `${p('M128 176 H332 V300 C332 360 286 404 214 404 C150 404 128 360 128 300 Z')}${strokePath('M332 214 H386 C424 214 424 292 386 292 H332', 16)}${strokePath('M176 148 C184 112 206 112 214 148', 12)}${strokePath('M236 140 C244 100 268 100 276 140', 12)}`;
   }
   if (subject === 'chair') {
-    return `${p('M168 78 H344 V236 H168 Z')}${p('M132 236 H380 V292 H132 Z')}${strokePath('M168 292 V430', 20)}${strokePath('M344 292 V430', 20)}`;
+    const rail = line ? paint : (ink === '#10243f' ? '#2f5278' : fill);
+    return [
+      p('M132 64 H168 V268 H132 Z'),
+      p('M300 64 H336 V268 H300 Z'),
+      `<path d="M168 92 H300 V124 H168 Z" fill="${rail}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
+      `<path d="M168 156 H300 V188 H168 Z" fill="${rail}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
+      p('M108 268 H372 V312 H108 Z'),
+      p('M132 312 H168 V444 H132 Z'),
+      p('M300 312 H336 V444 H300 Z'),
+      strokePath('M168 372 H300', 12),
+    ].join('');
   }
   if (subject === 'lamp') {
     return `${p('M176 78 H336 L372 210 H140 Z')}${strokePath('M256 210 V360', 18)}${p('M176 360 H336 V396 H176 Z')}`;
@@ -751,11 +763,16 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     ].join('');
   }
   if (subject === 'shoe') {
+    const sole = line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill);
+    const opening = line ? 'none' : '#f4f7fb';
+    const lace = line ? paint : '#f4f7fb';
     return [
-      p('M78 292 C78 236 132 214 196 214 H268 C292 168 348 156 392 188 C430 214 444 262 430 300 H96 C78 300 78 292 78 292 Z'),
-      p('M78 300 H444 V348 C444 372 420 384 392 384 H108 C84 384 72 364 78 340 Z'),
-      strokePath('M214 230 H292', 10),
-      strokePath('M206 258 H300', 10),
+      `<path d="M86 332 V236 C86 196 118 176 156 188 L176 132 C196 96 250 100 262 140 L274 196 C340 188 412 220 456 274 C478 300 470 332 436 332 Z" fill="${fill}" stroke="${paint}" stroke-width="${line || ink === '#f4f7fb' ? Math.max(sw, 10) : 0}" stroke-linejoin="round"/>`,
+      `<path d="M168 140 C196 118 236 122 250 148 C230 176 186 174 168 140 Z" fill="${opening}" stroke="${paint}" stroke-width="${line ? Math.max(sw, 8) : 0}"/>`,
+      `<path d="M70 328 H478 V358 C478 382 456 394 424 394 H98 C74 394 62 378 70 354 Z" fill="${sole}" stroke="${paint}" stroke-width="${line || ink === '#f4f7fb' ? Math.max(sw, 10) : 0}" stroke-linejoin="round"/>`,
+      strokePath('M250 196 L318 214', 8, lace),
+      strokePath('M246 222 L326 240', 8, lace),
+      strokePath('M244 248 L332 266', 8, lace),
     ].join('');
   }
   if (subject === 'hat') {
@@ -826,8 +843,8 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
   }
   if (subject === 'hammer') {
     return [
-      p('M118 118 H318 V196 H246 V214 H190 V196 H118 Z'),
-      p('M214 214 H278 V430 H214 Z'),
+      p('M78 150 L118 118 H300 V150 L332 150 V214 H300 V246 H214 L168 214 H118 L78 246 L108 196 L78 150 Z'),
+      p('M214 246 H278 L268 430 H224 Z'),
     ].join('');
   }
   if (subject === 'spoon') {
@@ -868,9 +885,15 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     ].join('');
   }
   if (subject === 'castle') {
+    const stone = line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill);
     return [
-      p('M78 214 H132 V168 H168 V214 H214 V150 H250 V214 H298 V168 H334 V214 H434 V400 H78 Z'),
-      `<path d="M214 400 V300 H298 V400 Z" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      p('M64 196 H92 V156 H120 V196 H148 V156 H176 V400 H64 Z'),
+      p('M336 196 H364 V156 H392 V196 H420 V156 H448 V400 H336 Z'),
+      `<path d="M176 248 H336 V400 H176 Z" fill="${stone}" stroke="${paint}" stroke-width="${line || ink === '#f4f7fb' ? Math.max(sw, 8) : 0}"/>`,
+      p('M196 248 V196 H224 V156 H252 V196 H280 V156 H308 V248 Z'),
+      `<path d="M214 400 V318 C214 286 298 286 298 318 V400 Z" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 8)}"/>`,
+      `<rect x="96" y="248" width="28" height="36" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 6)}"/>`,
+      `<rect x="388" y="248" width="28" height="36" fill="${line ? 'none' : '#f4f7fb'}" stroke="${paint}" stroke-width="${Math.max(sw, 6)}"/>`,
     ].join('');
   }
   if (subject === 'bridge') {
