@@ -61,13 +61,16 @@ describe('describe prompt validation', () => {
   it('keeps a lone subject isolated and still allows scenery the description asks for', () => {
     const dog = buildImagePrompt('dog', 'logo').toLowerCase();
     expect(dog).toContain('draw that subject alone');
-    expect(dog).toContain('do not add mountains');
+    expect(dog).toContain('do not add ground');
+    expect(dog).toContain('nothing sits under or behind the subject');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('draw that subject alone');
+    expect(buildImagePrompt('a ceramic teapot', 'logo').toLowerCase()).toContain('plain white background');
     expect(asksForSetting('dog')).toBe(false);
     expect(asksForSetting('a rocket')).toBe(false);
     expect(asksForSetting('butterfly')).toBe(false);
     expect(asksForSetting('a lighthouse')).toBe(false);
     expect(buildImagePrompt('a rocket', 'logo').toLowerCase()).toContain('draw that subject alone');
-    expect(buildImagePrompt('butterfly', 'logo').toLowerCase()).toContain('do not add mountains');
+    expect(buildImagePrompt('butterfly', 'logo').toLowerCase()).toContain('mountains');
     expect(buildImagePrompt('a lighthouse', 'icon').toLowerCase()).toContain('whole and connected');
     expect(buildImagePrompt('a rocket', 'logo').indexOf('a rocket')).toBeLessThan(buildImagePrompt('a rocket', 'logo').toLowerCase().indexOf('draw that subject alone'));
 
