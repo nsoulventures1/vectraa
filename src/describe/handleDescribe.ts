@@ -57,42 +57,89 @@ export async function handleDescribe(request: Request, deps: DescribeDeps): Prom
   }
 
   const imagePrompt = buildImagePrompt(parsed.prompt, parsed.style);
+  const first = await drawDescribedImage(deps, day.token, parsed.prompt, imagePrompt);
+  if (first.ok) return imageResponse(first.image);
+  if (first.quota || !first.retry) return first.response;
+
+  // One automatic retry stays inside this request, so the minute limit is not
+  // charged again. The failed attempt was refunded before the second reservation.
+  const retryDay = await deps.quota.reserveDay(clientKey);
+  if (!retryDay.ok) {
+    const now = deps.now?.() ?? Date.now();
+    return describeError(429, 'day', DESCRIBE_MESSAGES.day, secondsUntilUtcMidnight(now));
+  }
+  const second = await drawDescribedImage(deps, retryDay.token, parsed.prompt, imagePrompt);
+  if (second.ok) return imageResponse(second.image);
+  return second.response;
+}
+
+type DrawResult =
+  | { ok: true; image: { bytes: Uint8Array; mime: SupportedRasterMime } }
+  | { ok: false; quota: boolean; retry: boolean; response: Response };
+
+async function drawDescribedImage(
+  deps: DescribeDeps,
+  dayToken: string,
+  prompt: string,
+  imagePrompt: string,
+): Promise<DrawResult> {
   try {
-    const result = await deps.ai.run(DESCRIBE_MODEL, {
+    const result = await deps.ai!.run(DESCRIBE_MODEL, {
       prompt: imagePrompt,
       steps: DESCRIBE_STEPS,
     });
     const image = decodeGeneratedImage(imagePayload(result));
     if (!image) {
-      await deps.quota.refundDay(day.token);
+      await deps.quota.refundDay(dayToken);
       console.warn(JSON.stringify({ event: 'describe_failed', reason: 'image_unreadable', shape: imageShape(result) }));
-      return describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'image_unreadable');
+      return {
+        ok: false,
+        quota: false,
+        retry: true,
+        response: describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'image_unreadable'),
+      };
     }
-    const body = new ArrayBuffer(image.bytes.byteLength);
-    new Uint8Array(body).set(image.bytes);
-    return new Response(body, {
-      status: 200,
-      headers: {
-        'content-type': MIME_HEADER[image.mime],
-        'cache-control': 'no-store',
-        'x-content-type-options': 'nosniff',
-        'cross-origin-resource-policy': 'same-origin',
-        'referrer-policy': 'no-referrer',
-      },
-    });
+    return { ok: true, image };
   } catch (err) {
-    await deps.quota.refundDay(day.token);
+    await deps.quota.refundDay(dayToken);
     const quota = classifyAiFailure(err) === 'quota';
     // The model error can echo the description. Keep the name and a stripped message only.
     console.warn(JSON.stringify({
       event: 'describe_failed',
       reason: quota ? 'quota' : 'model_rejected',
       name: err instanceof Error ? err.name : 'Error',
-      message: sanitizeAiMessage(err, [parsed.prompt, imagePrompt]),
+      message: sanitizeAiMessage(err, [prompt, imagePrompt]),
     }));
-    if (quota) return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
-    return describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'model_rejected');
+    if (quota) {
+      return {
+        ok: false,
+        quota: true,
+        retry: false,
+        response: describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable),
+      };
+    }
+    return {
+      ok: false,
+      quota: false,
+      retry: true,
+      response: describeError(502, 'failed', DESCRIBE_MESSAGES.failed, undefined, 'model_rejected'),
+    };
   }
+}
+
+function imageResponse(image: { bytes: Uint8Array; mime: SupportedRasterMime }): Response {
+  const body = new ArrayBuffer(image.bytes.byteLength);
+  new Uint8Array(body).set(image.bytes);
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': MIME_HEADER[image.mime],
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'cross-origin-resource-policy': 'same-origin',
+      'referrer-policy': 'no-referrer',
+    },
+  });
 }
 
 function imagePayload(result: unknown): unknown {

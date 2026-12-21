@@ -246,6 +246,35 @@ test('a simple cup is drawn on the device with a handle and steam', async ({ pag
   expect(svg).not.toMatch(/<image\b/i);
 });
 
+test('dog, horse, and bird are drawn on the device without scenery', async ({ page }) => {
+  let apiCalls = 0;
+  await page.route('**/api/describe', async (route) => {
+    apiCalls += 1;
+    await route.fulfill({ status: 500, body: 'common animals should not call the image model' });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Describe what you want' }).click();
+
+  for (const prompt of ['dog', 'horse', 'bird']) {
+    await page.getByLabel('Describe what you want').fill(prompt);
+    await page.getByRole('button', { name: 'Generate', exact: true }).click();
+    await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator('.result .score')).toHaveText('Vector match 100/100');
+  }
+  expect(apiCalls).toBe(0);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: /^Download SVG$/ }).click();
+  const file = await downloadPromise;
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const svg = Buffer.concat(chunks).toString('utf8');
+  expect(svg).toContain('M258 176 L338 168 L262 206 Z');
+  expect(svg).not.toMatch(/<image\b/i);
+});
+
 test('a minimal owl logo is drawn on the device with both ears intact', async ({ page }) => {
   let apiCalls = 0;
   await page.route('**/api/describe', async (route) => {

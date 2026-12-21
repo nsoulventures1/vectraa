@@ -2,14 +2,19 @@ import { DESCRIBE_LIMITS, DESCRIBE_MESSAGES } from './messages';
 import { isDescribeStyle, type DescribeStyle } from './styles';
 
 const STYLE_DIRECTION: Record<DescribeStyle, string> = {
-  logo: 'Draw one simple flat logo of exactly this subject. Bold geometric shapes, solid color fills, crisp edges.',
+  logo: 'Draw one simple flat graphic of exactly this subject. Bold geometric shapes, solid color fills, crisp edges. Do not place the subject inside a circle, badge, seal, or emblem unless the description asks for one.',
   icon: 'Draw one simple flat icon of exactly this subject. A few solid shapes, crisp edges. Include the parts that make the subject recognizable, such as a handle on a cup or spokes on a bicycle.',
   stamp: 'Draw one round rubber stamp of exactly this subject. A clean solid circular border and one simple symbol in the center. Solid ink, no distressed texture, no gray wash, no broken ring.',
   'line-art': 'Draw one simple line drawing of exactly this subject. Bold even black strokes on white, closed outlines, no hatching, no shading, no tiny texture.',
 };
 
 const VECTOR_DIRECTION =
-  'Draw only the requested subject. Do not add scenery, mountains, landscapes, badges, frames, extra objects, or a second subject unless the description asks for them. A valley is a low valley between hills, not a mountain peak. A cup is a drinking cup with a handle, not a paper takeaway cup unless the description asks for one. The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. If the subject itself is white or pale, give it a clear dark outline so it stays visible. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture.';
+  'Draw only the requested subject. Do not add scenery, mountains, hills, landscapes, badges, frames, circles, suns, extra objects, or a second subject unless the description asks for them. A valley is a low valley between hills, not a mountain peak. A cup is a drinking cup with a handle, not a paper takeaway cup unless the description asks for one. The subject is centered and large, filling most of the square with only a small margin. Flat vector style, high contrast, solid color fills. Plain white background. No gradients, no shading, no highlights, no gray wash, no texture, no photorealism, no mockup, no shadow. If the subject itself is white or pale, give it a clear dark outline so it stays visible. If the subject is a landscape, skyline, or vehicle, keep it simple: a few large solid shapes, no tiny trees, rocks, windows, or texture.';
+
+const ISOLATED_SUBJECT =
+  'The description names only the subject. Draw that subject alone on a plain white background. Do not add mountains, hills, a sun, scenery, a circle, a badge, a frame, a second object, or any other background.';
+
+const SETTING_WORDS = /\b(?:mountains?|hills?|valley|beach|sunset|skyline|landscape|scenery|forest|woods|river|ocean|sea|lake|field|meadow|cliff|horizon|badge|circle|frame|border|background|sun|moon|clouds?|trees?)\b/i;
 
 const NO_TEXT = 'No text unless the description asks for a letter, initials, a monogram, or other lettering.';
 const DRAW_LETTERING = 'Draw the requested letters clearly, large, and correctly spelled. The letters are the subject.';
@@ -75,7 +80,12 @@ export function asksForLettering(description: string): boolean {
     || /\b[a-z]\s+inside\b/i.test(description);
 }
 
+export function asksForSetting(description: string): boolean {
+  return SETTING_WORDS.test(description);
+}
+
 export function buildImagePrompt(description: string, style: DescribeStyle): string {
   const lettering = asksForLettering(description) ? DRAW_LETTERING : NO_TEXT;
-  return [description, STYLE_DIRECTION[style], VECTOR_DIRECTION, lettering].join('\n');
+  const isolated = style !== 'stamp' && !asksForSetting(description) ? ISOLATED_SUBJECT : '';
+  return [description, STYLE_DIRECTION[style], VECTOR_DIRECTION, isolated, lettering].filter(Boolean).join('\n');
 }

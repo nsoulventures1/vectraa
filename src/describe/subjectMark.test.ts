@@ -31,12 +31,28 @@ describe('described simple subjects', () => {
     expect(composeDescribedSubject('colourful geometric fox logo', 'logo')?.label).toBe('fox');
     expect(composeDescribedSubject('compass', 'logo')?.svg).toContain('#c62828');
     expect(composeDescribedSubject('pencil', 'logo')?.svg).toContain('#e0b15a');
+    expect(composeDescribedSubject('dog', 'icon')?.label).toBe('dog');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('M250 146 C286 158 292 206 262 236 C214 206 214 132 250 146 Z');
+    expect(composeDescribedSubject('a horse', 'logo')?.label).toBe('horse');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M314 92 C272 108 256 162 280 216');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('H294 V376 H272');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M108 186 C58 188 36 228 48 274');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'line-art')?.svg ?? '')).toContain('fill="#111111"');
+    expect(composeDescribedSubject('white horse', 'logo')?.svg).toContain('#c5d4e2');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('bird', 'logo')?.svg ?? '')).toContain('M258 176 L338 168 L262 206 Z');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('duck', 'logo')?.svg ?? '')).toContain('M350 146 L416 142 L420 160 L352 172 Z');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('rabbit', 'line-art')?.svg ?? '')).toContain('fill="#111111"');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('H238 V336 H212');
+    expect(composeDescribedSubject('horse', 'logo')?.svg).toContain('#2f5278');
+    expect(composeDescribedSubject('white horse', 'logo')?.svg).toContain('fill="#10243f"/>');
+    expect(composeDescribedSubject('bird', 'logo')?.svg).toContain('#e0b15a');
+    expect(composeDescribedSubject('rabbit', 'icon')?.label).toBe('rabbit');
+    expect(composeDescribedSubject('duck', 'logo')?.label).toBe('duck');
   });
 
   it('leaves unmatched animals and letter marks for the image model or letter drawer', () => {
-    expect(composeDescribedSubject('dog', 'icon')).toBeNull();
-    expect(composeDescribedSubject('horse', 'icon')).toBeNull();
-    expect(composeDescribedSubject('bird', 'icon')).toBeNull();
+    expect(composeDescribedSubject('butterfly', 'icon')).toBeNull();
+    expect(composeDescribedSubject('a rocket', 'logo')).toBeNull();
     expect(composeDescribedSubject('n inside a circle', 'logo')).toBeNull();
   });
 });

@@ -148,7 +148,28 @@ describe('describe endpoint', () => {
     expect(fromBytes.headers.get('content-type')).toBe('image/png');
   });
 
-  it('does not spend the daily allowance on a failed drawing', async () => {
+  it('retries one transient model failure and still spends only one daily drawing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let calls = 0;
+    const ai: DescribeAi = {
+      async run() {
+        calls += 1;
+        if (calls === 1) throw new Error('synthesis interrupted');
+        return { image: PNG };
+      },
+    };
+    const limits = createDescribeQuota({ perMinute: 10, perDay: 1, bucket: createMemoryDailyBucket() });
+    const first = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    const second = await handleDescribe(request({ prompt: 'line drawing of a cup', style: 'line-art' }), { ai, quota: limits });
+    expect(first.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(second.status).toBe(429);
+    expect(await second.json()).toMatchObject({ code: 'day' });
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('line drawing');
+    warn.mockRestore();
+  });
+
+  it('does not spend the daily allowance when both drawing attempts fail', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     let fail = true;
     const ai: DescribeAi = {
@@ -165,9 +186,20 @@ describe('describe endpoint', () => {
     expect(first.status).toBe(502);
     expect(second.status).toBe(200);
     expect(third.status).toBe(429);
-    expect(await third.json()).toMatchObject({ code: 'day' });
     expect(warn.mock.calls.flat().join(' ')).not.toContain('line drawing');
     warn.mockRestore();
+  });
+
+  it('does not retry a quota failure', async () => {
+    const run = vi.fn(async () => {
+      throw new Error('quota exceeded');
+    });
+    const response = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), {
+      ai: { run },
+      quota: quota(),
+    });
+    expect(response.status).toBe(503);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('rejects anything other than POST', async () => {

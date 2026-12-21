@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESCRIBE_MESSAGES } from './messages';
-import { buildImagePrompt, isObviouslyAbusive, parseDescribeBody, validateDescribeFields } from './prompt';
+import { asksForSetting, buildImagePrompt, isObviouslyAbusive, parseDescribeBody, validateDescribeFields } from './prompt';
 
 describe('describe prompt validation', () => {
   it('accepts a short description and a known style', () => {
@@ -47,11 +47,30 @@ describe('describe prompt validation', () => {
     expect(prompt.toLowerCase()).toContain('landscape, skyline, or vehicle');
     expect(prompt.toLowerCase()).toContain('draw only the requested subject');
     expect(prompt.toLowerCase()).toContain('not a mountain peak');
+    expect(prompt.toLowerCase()).toContain('do not place the subject inside a circle');
     expect(buildImagePrompt('a simple cup', 'icon').toLowerCase()).toContain('handle on a cup');
     expect(prompt.length).toBeLessThan(2048);
 
     const stamp = buildImagePrompt('round company stamp with a star', 'stamp');
     expect(stamp.toLowerCase()).toContain('round');
     expect(stamp.toLowerCase()).toContain('circular border');
+    expect(stamp.toLowerCase()).not.toContain('the description names only the subject');
+  });
+
+  it('keeps a lone subject isolated and still allows scenery the description asks for', () => {
+    const dog = buildImagePrompt('dog', 'logo').toLowerCase();
+    expect(dog).toContain('draw that subject alone');
+    expect(dog).toContain('do not add mountains');
+    expect(asksForSetting('dog')).toBe(false);
+    expect(asksForSetting('a rocket')).toBe(false);
+
+    const valley = buildImagePrompt('a green valley with a river', 'logo').toLowerCase();
+    expect(asksForSetting('a green valley with a river')).toBe(true);
+    expect(valley).not.toContain('draw that subject alone');
+    expect(valley).toContain('a green valley with a river');
+    expect(buildImagePrompt('a lighthouse on a cliff', 'icon').toLowerCase()).not.toContain('draw that subject alone');
+    expect(buildImagePrompt('bird', 'stamp').toLowerCase()).toContain('circular border');
+    expect(buildImagePrompt('bird', 'stamp').length).toBeLessThan(2048);
+    expect(dog.length).toBeLessThan(2048);
   });
 });
