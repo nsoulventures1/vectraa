@@ -34,12 +34,13 @@ describe('described simple subjects', () => {
     expect(composeDescribedSubject('dog', 'icon')?.label).toBe('dog');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('M250 146 C286 158 292 206 262 236 C214 206 214 132 250 146 Z');
     expect(composeDescribedSubject('a horse', 'logo')?.label).toBe('horse');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M274 46 C222 66 200 120 220 178');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M228 214 H256 L260 348 H268 V364 H220');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M56 206 C16 188 4 230 34 266');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M248 184 V348');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('white horse', 'logo')?.svg ?? '')).toContain('M248 184 V348');
-    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('L404 56 C440 66 462 88 452 112');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M288 28 C236 46 210 100 228 158');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M232 222 H262 L266 340 H278 V358 H222');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('M108 196 C70 200 48 230 24 250');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M66 188 C24 168 8 210 34 246');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'line-art')?.svg ?? '')).toContain('M246 214 V340');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('white horse', 'logo')?.svg ?? '')).toContain('M246 214 V340');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('horse', 'logo')?.svg ?? '')).toContain('L400 54 C430 64 442 86 428 104');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('rabbit', 'line-art')?.svg ?? '')).toContain('M168 346 V372 H198');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'logo')?.svg ?? '')).toContain('M282 336 H316 V346');
     expect(sanitizeGeneratedSvg(composeDescribedSubject('dog', 'line-art')?.svg ?? '')).toContain('fill="#111111"');
@@ -66,5 +67,24 @@ describe('described simple subjects', () => {
     expect(composeDescribedSubject('a lighthouse on a cliff', 'logo')).toBeNull();
     expect(composeDescribedSubject('a green valley with a river', 'logo')).toBeNull();
     expect(composeDescribedSubject('n inside a circle', 'logo')).toBeNull();
+  });
+
+  it('draws natural phrasings on the device and makes a colourful butterfly multicolour', () => {
+    expect(composeDescribedSubject('i want a logo of colourful minimal butterfly', 'logo')?.label).toBe('butterfly');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('i want a logo of colourful minimal butterfly', 'logo')?.svg ?? '')).toContain('#f08a24');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('i want a logo of colourful minimal butterfly', 'logo')?.svg ?? '')).toContain('#f2c14e');
+    expect(composeDescribedSubject('logo of butterfly', 'logo')?.label).toBe('butterfly');
+    expect(composeDescribedSubject('picture of a rocket', 'logo')?.label).toBe('rocket');
+    expect(composeDescribedSubject('image of a lighthouse', 'icon')?.label).toBe('lighthouse');
+    expect(composeDescribedSubject('drawing of a horse', 'logo')?.label).toBe('horse');
+    expect(composeDescribedSubject('rocket design', 'logo')?.label).toBe('rocket');
+    expect(composeDescribedSubject('a logo of a dog', 'logo')?.label).toBe('dog');
+    expect(composeDescribedSubject('colorful logo of a rocket', 'logo')?.label).toBe('rocket');
+    expect(composeDescribedSubject('colourful picture of a horse', 'logo')?.label).toBe('horse');
+    expect(composeDescribedSubject('color butterfly', 'logo')?.label).toBe('butterfly');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('color butterfly', 'logo')?.svg ?? '')).toContain('#f08a24');
+    expect(sanitizeGeneratedSvg(composeDescribedSubject('butterfly', 'logo')?.svg ?? '')).toContain('#0f766e');
+    expect(composeDescribedSubject('minimal coffee cup logo', 'logo')?.label).toBe('cup');
+    expect(composeDescribedSubject('coffee shop logo with a cup', 'logo')?.label).toBe('coffee-shop');
   });
 });

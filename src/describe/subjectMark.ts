@@ -90,20 +90,29 @@ export function composeDescribedSubject(prompt: string, style: DescribeStyle): D
   if (!parsed) return null;
   const ink = parsed.colour ?? (style === 'line-art' ? '#111111' : '#10243f');
   const outline = parsed.colour === '#f4f7fb' ? '#10243f' : ink;
+  const colourful = parsed.colourful && !parsed.colour;
   return {
     label: parsed.colourName ? `${parsed.colourName} ${parsed.subject}` : parsed.subject,
-    svg: subjectSvg(parsed.subject, ink, outline, style),
+    svg: subjectSvg(parsed.subject, ink, outline, style, colourful),
   };
 }
 
-function parseSubjectPrompt(prompt: string): { subject: string; colour: string | null; colourName: string | null } | null {
-  let text = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  text = text.replace(/^(?:please\s+)?(?:draw|make|create|generate)\s+(?:me\s+)?/, '');
-  text = text.replace(/^(?:i\s+want|i\s+need)\s+(?:a\s+|an\s+)?/, '');
-  text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
-  text = text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol)$/g, '');
-  text = text.replace(/\b(?:simple|plain|minimal|small|basic|colourful|colorful)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+function stripRequestWording(text: string): string {
+  for (let pass = 0; pass < 4; pass += 1) {
+    text = text.replace(/^(?:please\s+)?(?:draw|make|create|generate)\s+(?:me\s+)?/, '');
+    text = text.replace(/^(?:i\s+want|i\s+need|i\s+would\s+like)\s+(?:a\s+|an\s+)?/, '');
+    text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+    text = text.replace(/^(?:logo|icon|stamp|mark|badge|symbol|picture|image|drawing|illustration|photo|sketch)\s+of\s+/, '');
+    text = text.replace(/^(?:a\s+|an\s+|the\s+)/, '');
+  }
+  return text.replace(/\s+(?:logo|icon|stamp|mark|badge|symbol|design)$/g, '').trim();
+}
+
+function parseSubjectPrompt(prompt: string): { subject: string; colour: string | null; colourName: string | null; colourful: boolean } | null {
+  let text = stripRequestWording(prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim());
+  const colourful = /\b(?:colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/.test(text);
+  text = text.replace(/\b(?:simple|plain|minimal|small|basic|colourful|colorful|multi\s*colou?r(?:ed)?|in\s+colou?r|full\s+colou?r|colou?r)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  text = stripRequestWording(text);
 
   let colour: string | null = null;
   let colourName: string | null = null;
@@ -115,15 +124,15 @@ function parseSubjectPrompt(prompt: string): { subject: string; colour: string |
   }
   const subject = SUBJECTS[text];
   if (!subject) return null;
-  return { subject, colour, colourName };
+  return { subject, colour, colourName, colourful };
 }
 
-function subjectSvg(subject: string, ink: string, outline: string, style: DescribeStyle): string {
+function subjectSvg(subject: string, ink: string, outline: string, style: DescribeStyle, colourful = false): string {
   const line = style === 'line-art';
   const fill = line ? 'none' : ink;
   const stroke = line || ink === '#f4f7fb' ? outline : 'none';
   const sw = line ? 16 : ink === '#f4f7fb' ? 10 : 0;
-  const body = shapeMarkup(subject, fill, stroke, sw, ink, line);
+  const body = shapeMarkup(subject, fill, stroke, sw, ink, line, colourful);
   const frame = style === 'stamp'
     ? `<circle cx="256" cy="256" r="214" fill="none" stroke="${outline}" stroke-width="18"/>`
     : '';
@@ -131,7 +140,7 @@ function subjectSvg(subject: string, ink: string, outline: string, style: Descri
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${frame}${scaled}</svg>`;
 }
 
-function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, ink: string, line: boolean): string {
+function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, ink: string, line: boolean, colourful = false): string {
   const paint = stroke === 'none' ? fill : stroke;
   const p = (d: string, extra = '') => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
   const strokePath = (d: string, width = 18, colour = paint) => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${Math.max(sw, width)}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -328,40 +337,40 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
   if (subject === 'horse') {
     const mane = ink === '#10243f' ? '#2f5278' : ink === '#f4f7fb' ? '#c5d4e2' : ink;
     const outlined = line || ink === '#f4f7fb';
-    const body = 'M52 214 C46 164 96 138 154 148 L206 160 C214 112 236 72 276 50 L282 34 L286 12 L304 32 L318 8 L334 34 L350 42 L404 56 C440 66 462 88 452 112 L428 128 C406 142 382 134 370 116 L352 130 C322 154 292 156 274 136 L258 198 C234 250 176 270 118 256 H74 C54 252 44 236 52 214 Z';
-    const manePath = 'M274 46 C222 66 200 120 220 178 C200 170 194 194 214 206 C200 222 214 248 242 240 C228 208 238 154 268 112 C282 92 290 70 298 54 C288 46 280 42 274 46 Z';
-    const tailFill = 'M64 196 C16 170 -2 222 26 276 C44 246 50 214 68 202 Z';
-    const tailStroke = 'M56 206 C16 188 4 230 34 266';
+    const body = 'M62 196 C54 140 112 116 170 128 L214 140 C220 92 248 52 292 34 L296 16 L308 30 L322 14 L332 32 L350 38 L400 54 C430 64 442 86 428 104 L408 114 C392 122 376 114 368 100 L352 112 C328 138 298 144 276 124 L256 176 C230 236 166 258 108 244 H70 C50 240 42 220 62 196 Z';
+    const manePath = 'M288 28 C236 46 210 100 228 158 C210 150 204 176 224 188 C208 206 226 232 254 220 C238 188 248 132 280 86 C294 64 304 44 312 30 C302 22 294 22 288 28 Z';
+    const tailFill = 'M108 196 C70 200 48 230 24 250 C8 190 60 150 100 188 Z';
+    const tailStroke = 'M66 188 C24 168 8 210 34 246';
     const face = [
-      line ? '<circle cx="412" cy="72" r="6" fill="#111111"/>' : eye(412, 72, 7),
-      line ? '' : `<ellipse cx="440" cy="104" rx="6" ry="4" fill="${ink === '#10243f' ? '#2f5278' : stroke === 'none' ? '#10243f' : stroke}"/>`,
+      line ? '<circle cx="392" cy="64" r="6" fill="#111111"/>' : eye(392, 64, 7),
+      line ? '' : `<ellipse cx="422" cy="96" rx="6" ry="4" fill="${ink === '#10243f' ? '#2f5278' : stroke === 'none' ? '#10243f' : stroke}"/>`,
     ];
     if (outlined) {
       return [
         p(body),
         line
-          ? strokePath('M262 62 C228 88 214 136 230 184', 10)
+          ? strokePath('M280 46 C236 78 220 128 236 176', 10)
           : `<path d="${manePath}" fill="${mane}" stroke="${stroke}" stroke-width="6" stroke-linejoin="round"/>`,
         strokePath(tailStroke, 16),
-        strokePath('M248 184 V348', 16),
-        strokePath('M190 272 V348', 16),
-        strokePath('M124 272 V348', 16),
-        strokePath('M74 266 V348', 16),
-        strokePath('M236 356 H266', 12),
-        strokePath('M176 356 H206', 12),
-        strokePath('M110 356 H140', 12),
-        strokePath('M60 356 H90', 12),
+        strokePath('M246 214 V340', 16),
+        strokePath('M192 236 V340', 16),
+        strokePath('M126 250 V340', 16),
+        strokePath('M78 246 V340', 16),
+        strokePath('M232 348 H262', 12),
+        strokePath('M178 348 H208', 12),
+        strokePath('M112 348 H142', 12),
+        strokePath('M64 348 H94', 12),
         ...face,
       ].join('');
     }
     return [
       p(body),
-      `<path d="${manePath}" fill="${mane}" stroke="none" stroke-width="0" stroke-linejoin="round"/>`,
       p(tailFill),
-      p('M228 214 H256 L260 348 H268 V364 H220 V348 H228 Z'),
-      p('M176 236 H204 L206 348 H214 V364 H168 V348 H176 Z'),
-      p('M108 236 H136 L134 348 H142 V364 H96 V348 H104 Z'),
-      p('M58 226 H86 L82 348 H90 V364 H44 V348 H52 Z'),
+      `<path d="${manePath}" fill="${mane}" stroke="none" stroke-width="0" stroke-linejoin="round"/>`,
+      p('M232 222 H262 L266 340 H278 V358 H222 V340 H232 Z'),
+      p('M178 230 H206 L208 340 H220 V358 H168 V340 H178 Z'),
+      p('M112 230 H140 L138 340 H150 V358 H102 V340 H112 Z'),
+      p('M64 214 H92 L88 340 H100 V358 H54 V340 H64 Z'),
       ...face,
     ].join('');
   }
@@ -429,10 +438,12 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     ].join('');
   }
   if (subject === 'butterfly') {
-    const wing = line ? 'none' : (ink === '#10243f' ? '#0f766e' : fill);
-    const wingStroke = line ? paint : (ink === '#10243f' ? '#0f766e' : fill);
-    const upper = line ? 'none' : (ink === '#10243f' ? '#5ee0c8' : '#d7e4f0');
-    const lower = line ? 'none' : (ink === '#10243f' ? '#7ddec8' : '#e7eef5');
+    const monarch = colourful && !line && ink === '#10243f';
+    const wing = line ? 'none' : monarch ? '#1a1a1a' : (ink === '#10243f' ? '#0f766e' : fill);
+    const wingStroke = line ? paint : monarch ? '#1a1a1a' : (ink === '#10243f' ? '#0f766e' : fill);
+    const upper = line ? 'none' : monarch ? '#f08a24' : (ink === '#10243f' ? '#5ee0c8' : '#d7e4f0');
+    const lower = line ? 'none' : monarch ? '#f2c14e' : (ink === '#10243f' ? '#7ddec8' : '#e7eef5');
+    const bodyInk = monarch ? '#1a1a1a' : ink;
     return [
       `<path d="M248 168 C180 70 70 92 78 176 C84 236 150 250 214 230 C170 270 150 340 196 372 C236 400 256 340 256 292 Z" fill="${wing}" stroke="${wingStroke}" stroke-width="${line ? sw : 0}" stroke-linejoin="round"/>`,
       `<path d="M264 168 C332 70 442 92 434 176 C428 236 362 250 298 230 C342 270 362 340 316 372 C276 400 256 340 256 292 Z" fill="${wing}" stroke="${wingStroke}" stroke-width="${line ? sw : 0}" stroke-linejoin="round"/>`,
@@ -440,8 +451,9 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
       line ? '' : `<path d="M264 176 C316 108 400 122 394 176 C388 214 336 222 292 206 Z" fill="${upper}"/>`,
       line ? '' : `<path d="M236 214 C210 250 206 318 236 348 C250 328 252 270 248 230 Z" fill="${lower}"/>`,
       line ? '' : `<path d="M276 214 C302 250 306 318 276 348 C262 328 260 270 264 230 Z" fill="${lower}"/>`,
-      `<ellipse cx="256" cy="250" rx="16" ry="78" fill="${line ? 'none' : ink}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
-      `<circle cx="256" cy="168" r="16" fill="${line ? 'none' : ink}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
+      monarch ? '<circle cx="128" cy="150" r="7" fill="#f7f4ee"/><circle cx="384" cy="150" r="7" fill="#f7f4ee"/><circle cx="150" cy="196" r="6" fill="#f7f4ee"/><circle cx="362" cy="196" r="6" fill="#f7f4ee"/><circle cx="196" cy="330" r="6" fill="#f7f4ee"/><circle cx="316" cy="330" r="6" fill="#f7f4ee"/>' : '',
+      `<ellipse cx="256" cy="250" rx="16" ry="78" fill="${line ? 'none' : bodyInk}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
+      `<circle cx="256" cy="168" r="16" fill="${line ? 'none' : bodyInk}" stroke="${paint}" stroke-width="${line ? sw : 0}"/>`,
       strokePath('M248 156 C230 120 206 108 188 118', 8),
       strokePath('M264 156 C282 120 306 108 324 118', 8),
       `<circle cx="188" cy="118" r="7" fill="${paint}"/>`,
