@@ -204,14 +204,7 @@ function shapeMarkup(subject: string, fill: string, stroke: string, sw: number, 
     return `${p('M128 176 H332 V300 C332 360 286 404 214 404 C150 404 128 360 128 300 Z')}${strokePath('M332 214 H386 C424 214 424 292 386 292 H332', 16)}${strokePath('M176 148 C184 112 206 112 214 148', 12)}${strokePath('M236 140 C244 100 268 100 276 140', 12)}`;
   }
   if (subject === 'chair') {
-    const slatFill = line ? 'none' : (ink === '#10243f' ? '#2f5278' : fill);
-    const slatStroke = line ? paint : 'none';
-    const slatWidth = line ? Math.max(sw, 8) : 0;
-    return [
-      p('M132 56 H176 V248 H392 V430 H352 V292 H176 V430 H132 Z'),
-      `<path d="M176 88 H300 V124 H176 Z" fill="${slatFill}" stroke="${slatStroke}" stroke-width="${slatWidth}"/>`,
-      `<path d="M176 156 H300 V192 H176 Z" fill="${slatFill}" stroke="${slatStroke}" stroke-width="${slatWidth}"/>`,
-    ].join('');
+    return p('M108 48 H214 V236 H404 V304 H348 V456 H300 V304 H168 V456 H108 Z');
   }
   if (subject === 'lamp') {
     return `${p('M176 78 H336 L372 210 H140 Z')}${strokePath('M256 210 V360', 18)}${p('M176 360 H336 V396 H176 Z')}`;
