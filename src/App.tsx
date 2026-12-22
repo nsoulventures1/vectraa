@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DescribeComposer } from './describe/DescribeComposer';
-import { requestDescribedImage } from './describe/client';
+import { DescribeLimitError, requestDescribedImage } from './describe/client';
+import { composeDescribeFallback } from './describe/fallbackMark';
 import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from './describe/copy';
 import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
@@ -80,6 +81,7 @@ export default function App() {
   const [history, setHistory] = useState<ConversionHistoryItem[]>(() => readConversionHistory());
   const [studioMode, setStudioMode] = useState<'upload' | 'describe'>('upload');
   const [describeStyle, setDescribeStyle] = useState<DescribeStyle>('logo');
+  const [describeNote, setDescribeNote] = useState<string | null>(null);
   const [describePrompt, setDescribePrompt] = useState('');
   const [describing, setDescribing] = useState(false);
   const [artworkOrigin, setArtworkOrigin] = useState<'upload' | 'describe'>('upload');
@@ -161,18 +163,12 @@ export default function App() {
     describeLock.current = true;
     setDescribing(true);
     setError(null);
+    setDescribeNote(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
       const mark = composeDescribedMark(parsed.prompt, parsed.style) ?? composeDescribedSubject(parsed.prompt, parsed.style);
       if (mark) {
-        const preview = await rasterizeDescribedMark(mark.svg);
-        const settings = traceSettingsForStyle(parsed.style);
-        await choose(preview, settings);
-        const svg = sanitizeGeneratedSvg(mark.svg);
-        const quality = inspectSvg(svg);
-        setArtworkOrigin('describe');
-        setResult({ svg, elapsedMs: 0, quality: { ...quality, score: 100, warnings: ['Drawn as exact vector shapes from the description, without the image model.'] } });
-        setFidelity(null);
+        await showDescribedMark(mark.svg);
         trackGrowthEvent('describe_completed', { style: parsed.style });
         return;
       }
@@ -190,12 +186,35 @@ export default function App() {
       const traced = await vectorize({ file: prepared.file, ...settings });
       trackGrowthEvent(traced ? 'describe_completed' : 'describe_failed', { style: parsed.style });
     } catch (err) {
-      setError(err instanceof Error ? err.message : DESCRIBE_MESSAGES.failed);
-      trackGrowthEvent('describe_failed', { style: parsed.style });
+      if (err instanceof DescribeLimitError) {
+        setError(err.message);
+        trackGrowthEvent('describe_failed', { style: parsed.style });
+        return;
+      }
+      try {
+        const fallback = composeDescribeFallback(parsed.prompt, parsed.style);
+        await showDescribedMark(fallback.svg);
+        setDescribeNote(DESCRIBE_MESSAGES.fallback);
+        trackGrowthEvent('describe_completed', { style: parsed.style });
+      } catch {
+        setError(err instanceof Error ? err.message : DESCRIBE_MESSAGES.failed);
+        trackGrowthEvent('describe_failed', { style: parsed.style });
+      }
     } finally {
       describeLock.current = false;
       setDescribing(false);
     }
+  }
+
+  async function showDescribedMark(markSvg: string) {
+    const preview = await rasterizeDescribedMark(markSvg);
+    const settings = traceSettingsForStyle(describeStyle);
+    await choose(preview, settings);
+    const svg = sanitizeGeneratedSvg(markSvg);
+    const quality = inspectSvg(svg);
+    setArtworkOrigin('describe');
+    setResult({ svg, elapsedMs: 0, quality: { ...quality, score: 100, warnings: ['Drawn as exact vector shapes from the description, without the image model.'] } });
+    setFidelity(null);
   }
 
   function download() {
@@ -235,6 +254,7 @@ export default function App() {
     {recommendation && artworkOrigin !== 'describe' && <section className="analysisBar"><span className="analysisBadge"><b>Smart setup applied:</b> {PRESETS.find((item) => item.id === recommendation.preset)?.label} tracing · {purposeLabel(recommendation.purpose)}{recommendation.logoRescue ? ' · Logo Rescue' : ''}</span>{recommendation.reasons.map((reason) => <span key={reason}>{reason}</span>)}</section>}
     <section className="controls"><div><label>Optimize tracing for {analysis && artworkOrigin !== 'describe' ? '· smart setup applied, adjust anytime' : ''}</label><div className="pills">{PRESETS.map((item) => <button key={item.id} className={preset === item.id && !logoRescue ? 'selected' : ''} onClick={() => { const next = DEFAULT_OPTIONS[item.id]; setPreset(item.id); setLogoRescue(false); setDetail(next.detail); setSmoothing(next.smoothing); setColors(next.colors); }}>{item.label}{analysis?.likelyKind === item.id ? ' · Recommended' : ''}</button>)}{analysis?.likelyKind === 'logo' && artworkOrigin !== 'describe' && <button className={logoRescue ? 'selected' : ''} onClick={() => setLogoRescue((value) => !value)}>Logo Rescue · clean poor JPG</button>}</div><div className="tuning"><label>Colours <b>{colors}</b><input aria-label="Colour count" type="range" min={2} max={32} value={colors} onChange={(event) => setColors(Number(event.target.value))} /></label><div className="swatches" aria-label={result ? 'Colours in this SVG' : 'Detected colours'}>{(result ? svgPalette(result.svg) : (analysis?.palette ?? []).slice(0, colors)).map((swatch) => <i key={swatch} style={{ background: swatch }} title={swatch} />)}</div><label>Detail <b>{detail}</b><input aria-label="Detail" type="range" min={0} max={100} value={detail} onChange={(event) => setDetail(Number(event.target.value))} /></label><label>Smoothing <b>{smoothing}</b><input aria-label="Smoothing" type="range" min={0} max={100} value={smoothing} onChange={(event) => setSmoothing(Number(event.target.value))} /></label></div></div><div className="actions"><button className="primary" disabled={!file || running || analyzing || describing || !capabilities.supported} onClick={() => void vectorize()}>{running ? 'Finding best vector…' : analyzing ? 'Analyzing…' : logoRescue ? 'Rescue & Vectorize' : 'Make Best Vector'}</button><button className="secondary" data-export-gate={artworkOrigin} disabled={!result} onClick={download}>Download SVG</button></div></section>
     {logoRescue && <div className="analysisBar"><span className="analysisBadge"><b>Logo Rescue on</b> · local denoise, contrast cleanup, color simplification and near-white background removal before tracing</span></div>}
+    {describeNote && <p className="describeNote" role="status">{describeNote}</p>}
     {error && <div role="alert" className="error">{error}</div>}
     {result && benchmark && <section className="metrics">{fidelity && <span><b>{fidelity.score}/100</b> visual fidelity</span>}<span><b>{benchmark.overallScore}/100</b> vector health</span>{selectedPass && <span><b>{selectedPass}</b> winning pass · best of {passCount}</span>}<span><b>{result.quality.paths}</b> paths</span><span><b>{result.quality.nodesApprox}</b> approx. nodes</span><span><b>{Math.round(result.quality.bytes / 1024)}</b> KB SVG</span><span><b>{ENGINE_BUILD}</b> engine build</span></section>}
     {result && <section className="purposePanel"><div className="purposeIntro"><span className="sectionKicker">PREPARE FOR USE</span><h2>What will you use this vector for?</h2><p>Vectraa checks the SVG for workflow-specific risks. These presets guide preparation; they do not replace vendor or machine-specific production checks.</p></div><div className="purposeGrid">{PURPOSES.map((item) => <button key={item.id} className={purpose === item.id ? 'purposeCard selected' : 'purposeCard'} onClick={() => setPurpose(item.id)}><strong>{item.label}</strong><span>{item.description}</span></button>)}</div><div className="purposeReport"><div><strong>{purposeProfile.label}</strong><span>{purposeProfile.description}</span></div>{purposeAssessment?.warnings.map((warning) => <p className="purposeWarning" key={warning}>⚠ {warning}</p>)}{purposeAssessment?.notes.map((note) => <p key={note}>✓ {note}</p>)}{purposeProfile.disclaimer && <p className="purposeDisclaimer">{purposeProfile.disclaimer}</p>}<button className="primary" data-export-gate={artworkOrigin} onClick={download}>Download {purposeProfile.label} SVG</button></div></section>}

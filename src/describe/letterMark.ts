@@ -55,6 +55,23 @@ export function composeDescribedMark(prompt: string, style: DescribeStyle): Desc
   return null;
 }
 
+const FALLBACK_SKIP = new Set([
+  'a', 'an', 'the', 'of', 'for', 'to', 'in', 'on', 'with', 'and', 'or',
+  'please', 'draw', 'make', 'create', 'generate', 'me', 'i', 'want', 'need',
+  'logo', 'icon', 'stamp', 'mark', 'badge', 'symbol', 'picture', 'image',
+  'drawing', 'illustration', 'photo', 'sketch', 'design', 'simple', 'plain',
+  'minimal', 'small', 'basic', 'letter', 'letters',
+]);
+
+/** A tidy letter mark for a prompt the image service could not draw. */
+export function composeFallbackLetterMark(prompt: string, style: DescribeStyle): DescribedMark {
+  const words = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const meaningful = words.find((word) => !FALLBACK_SKIP.has(word) && /[a-z]/.test(word)) ?? words.find((word) => /[a-z]/.test(word)) ?? 'v';
+  const letter = (meaningful.match(/[a-z]/)?.[0] ?? 'v').toUpperCase();
+  const ink = style === 'line-art' ? '#111111' : '#10243f';
+  return { label: letter, svg: markSvg(letter, style === 'stamp' ? 'circle' : null, ink, style) };
+}
+
 function normalizeMarkPrompt(prompt: string): string {
   let text = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   for (let pass = 0; pass < 4; pass += 1) {

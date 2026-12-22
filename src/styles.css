@@ -7,4 +7,5 @@
 .describeRow input::placeholder{color:#8a978e}
 .describeStyles{margin-top:10px;justify-content:center}
 .describePrivacy{margin:12px 0 0;font-size:12px;line-height:1.45;color:#526157;text-align:center}
+.describeNote{max-width:720px;margin:12px auto 0;font-size:13px;line-height:1.45;color:#315b40;text-align:center}
 @media(max-width:760px){.describe{margin-top:18px}.describeRow{flex-direction:column}.describeRow .primary{width:100%}}
