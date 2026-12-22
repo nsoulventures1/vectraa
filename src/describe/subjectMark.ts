@@ -178,6 +178,20 @@ function parseSubjectPrompt(prompt: string): { subject: string; colour: string |
   return { subject, colour, colourName, colourful, wooden };
 }
 
+const SUBJECT_WORDS = Object.keys(SUBJECTS).sort((left, right) => right.length - left.length);
+
+/** When the image service is down, draw a known subject if its word appears anywhere in the prompt. */
+export function composeDescribedSubjectMention(prompt: string, style: DescribeStyle): DescribedMark | null {
+  const direct = composeDescribedSubject(prompt, style);
+  if (direct) return direct;
+  const text = ` ${prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  for (const word of SUBJECT_WORDS) {
+    if (!text.includes(` ${word} `)) continue;
+    return composeDescribedSubject(word, style);
+  }
+  return null;
+}
+
 function subjectSvg(subject: string, ink: string, outline: string, style: DescribeStyle, colourful = false): string {
   const line = style === 'line-art';
   const fill = line ? 'none' : ink;

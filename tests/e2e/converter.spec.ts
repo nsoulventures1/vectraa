@@ -186,6 +186,27 @@ test('describe draws into the workspace, traces on the device, and downloads thr
   expect(svg).not.toMatch(/<image\b/i);
 });
 
+test('describe draws a device fallback when the image service returns 503', async ({ page }) => {
+  await page.route('**/api/describe', async (route) => {
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'unavailable', error: 'Image drawing is unavailable right now. Try again later, or upload an image. Uploaded pictures stay on your device.' }),
+    });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Describe what you want' }).click();
+  await page.getByLabel('Describe what you want').fill('a dragon');
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+
+  await expect(page.getByAltText('Generated artwork')).toBeVisible();
+  await expect(page.getByAltText('Vectorized result')).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole('status')).toHaveText('A simpler version was drawn on this device.');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByText('Image drawing is unavailable')).toHaveCount(0);
+});
+
 test('letter and shape marks are drawn on the device without calling the image model', async ({ page }) => {
   let apiCalls = 0;
   await page.route('**/api/describe', async (route) => {

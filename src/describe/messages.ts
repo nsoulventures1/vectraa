@@ -17,6 +17,7 @@ export const DESCRIBE_MESSAGES = {
   day: 'You have reached today’s free drawing limit for this network. It resets at midnight UTC. You can still upload an image, and that picture stays on your device.',
   unavailable: 'Image drawing is unavailable right now. Try again later, or upload an image. Uploaded pictures stay on your device.',
   failed: 'Vectraa could not draw that image. Try a simpler description, or upload an image instead.',
+  fallback: 'A simpler version was drawn on this device.',
 } as const;
 
 export type DescribeErrorCode = 'invalid' | 'blocked' | 'minute' | 'day' | 'unavailable' | 'failed';
