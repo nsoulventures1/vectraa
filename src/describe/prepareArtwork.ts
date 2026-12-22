@@ -756,7 +756,7 @@ function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryC
   const fill = component.pixels.length / Math.max(1, boxW * boxH);
   const round = aspect >= 0.72 && aspect <= 1.38 && fill >= 0.55;
   const above = component.maxY < subject.minY - gap;
-  const besideInk = besideLocalInk(component, subject, width, gap);
+  const besideInk = besideLocalInk(component, subjectMask, width, height, gap);
   if (round && (above || cx < subject.minX || cx > subject.maxX || besideInk) && boxW >= Math.max(10, width * 0.03)) return true;
 
   const wideBand = boxW >= Math.max(subjectW * 0.45, width * 0.28) && boxH <= Math.max(10, subjectH * 0.18);
@@ -773,15 +773,17 @@ function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryC
 }
 
 /** True when the component sits beside the ink in its own rows, not merely inside the subject box. */
-function besideLocalInk(component: SceneryComponent, subject: SceneryComponent, width: number, gap: number): boolean {
+function besideLocalInk(component: SceneryComponent, subjectMask: Uint8Array, width: number, height: number, gap: number): boolean {
   let localMinX = width;
   let localMaxX = -1;
-  for (const pixel of subject.pixels) {
-    const y = (pixel / width) | 0;
-    if (y < component.minY - gap || y > component.maxY + gap) continue;
-    const x = pixel % width;
-    if (x < localMinX) localMinX = x;
-    if (x > localMaxX) localMaxX = x;
+  const top = Math.max(0, component.minY - gap);
+  const bottom = Math.min(height - 1, component.maxY + gap);
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!subjectMask[y * width + x]) continue;
+      if (x < localMinX) localMinX = x;
+      if (x > localMaxX) localMaxX = x;
+    }
   }
   if (localMaxX < 0) return false;
   return component.maxX < localMinX - gap || component.minX > localMaxX + gap;
@@ -844,9 +846,9 @@ function boundsOfSubject(subject: Set<number>, components: SceneryComponent[]): 
     sumX += component.sumX;
     sumY += component.sumY;
   }
-  const pixels: number[] = [];
-  for (const index of subject) pixels.push(...components[index].pixels);
-  return { pixels, minX, minY, maxX, maxY, sumX, sumY, sat: 0 };
+  // Bounds come from each component box. Copying every pixel with a spread
+  // overflows the call stack once a drawn subject passes about 100,000 pixels.
+  return { pixels: [], minX, minY, maxX, maxY, sumX, sumY, sat: 0 };
 }
 
 /**

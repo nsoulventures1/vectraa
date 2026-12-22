@@ -517,6 +517,26 @@ describe('describe artwork prep', () => {
     expect([...cleaned.raster.data.slice(circle, circle + 3)]).toEqual([255, 255, 255]);
   });
 
+  it('drops scenery beside a subject larger than 150000 pixels without overflowing the stack', () => {
+    const width = 420;
+    const height = 420;
+    const source = raster(width, height, (x, y) => {
+      if (x >= 30 && x <= 419 && y >= 30 && y <= 419) return [40, 70, 120];
+      if (Math.hypot(x - 12, y - 12) <= 8) return [230, 140, 30];
+      return [255, 255, 255];
+    });
+    let subjectPixels = 0;
+    for (let y = 30; y <= 419; y += 1) {
+      for (let x = 30; x <= 419; x += 1) subjectPixels += 1;
+    }
+    expect(subjectPixels).toBeGreaterThan(150000);
+    const cleaned = dropUnrequestedScenery(source, 'logo', 'a violin');
+    const body = (200 * width + 200) * 4;
+    const sun = (12 * width + 12) * 4;
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([40, 70, 120]);
+    expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
+  });
+
   it('keeps a bottle cap that sits on the bottle and a stamp ring', () => {
     const bottle = raster(80, 80, (x, y) => {
       if (x >= 30 && x <= 50 && y >= 28 && y <= 64) return [20, 80, 140];
