@@ -496,6 +496,27 @@ describe('describe artwork prep', () => {
     expect([...cleaned.raster.data.slice(bar, bar + 3)]).toEqual([255, 255, 255]);
   });
 
+  it('drops a detached circle beside a narrow neck even when the body bbox overlaps it', () => {
+    const source = raster(160, 160, (x, y) => {
+      const body = x >= 36 && x <= 118 && y >= 92 && y <= 138;
+      const neck = x >= 100 && x <= 112 && y >= 28 && y <= 92;
+      const peg = x >= 114 && x <= 122 && y >= 32 && y <= 40;
+      const circle = Math.hypot(x - 58, y - 52) <= 11;
+      if (body || neck || peg) return [92, 48, 28];
+      if (circle) return [230, 120, 36];
+      return [255, 255, 255];
+    });
+    const cleaned = dropUnrequestedScenery(source, 'logo', 'a violin');
+    const body = (110 * 160 + 70) * 4;
+    const neck = (50 * 160 + 106) * 4;
+    const peg = (36 * 160 + 118) * 4;
+    const circle = (52 * 160 + 58) * 4;
+    expect([...cleaned.raster.data.slice(body, body + 3)]).toEqual([92, 48, 28]);
+    expect([...cleaned.raster.data.slice(neck, neck + 3)]).toEqual([92, 48, 28]);
+    expect([...cleaned.raster.data.slice(peg, peg + 3)]).toEqual([92, 48, 28]);
+    expect([...cleaned.raster.data.slice(circle, circle + 3)]).toEqual([255, 255, 255]);
+  });
+
   it('keeps a bottle cap that sits on the bottle and a stamp ring', () => {
     const bottle = raster(80, 80, (x, y) => {
       if (x >= 30 && x <= 50 && y >= 28 && y <= 64) return [20, 80, 140];
