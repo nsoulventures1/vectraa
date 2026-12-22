@@ -173,23 +173,88 @@ function parseSubjectPrompt(prompt: string): { subject: string; colour: string |
     colour = COLOURS[colourName];
     text = colourMatch[2].replace(/^(?:a\s+|an\s+|the\s+)/, '');
   }
-  const subject = SUBJECTS[text];
+  const subject = canonicalSubject(text);
   if (!subject) return null;
   return { subject, colour, colourName, colourful, wooden };
 }
 
-const SUBJECT_WORDS = Object.keys(SUBJECTS).sort((left, right) => right.length - left.length);
+const SUBJECT_ALIASES: Record<string, string> = {
+  kitten: 'cat',
+  kittens: 'cat',
+  automobile: 'car',
+  automobiles: 'car',
+  ship: 'boat',
+  ships: 'boat',
+  sunrise: 'sunset',
+  forest: 'tree',
+  forests: 'tree',
+};
 
-/** When the image service is down, draw a known subject if its word appears anywhere in the prompt. */
+const RELATION_WORDS = new Set([
+  'with', 'wearing', 'holding', 'on', 'in', 'under', 'near', 'beside', 'behind',
+  'above', 'over', 'by', 'around', 'against', 'inside', 'outside', 'beneath',
+  'below', 'atop', 'next',
+]);
+
+function singularize(phrase: string): string {
+  const parts = phrase.split(' ');
+  const last = parts[parts.length - 1] ?? '';
+  let stem = last;
+  if (last.endsWith('ies') && last.length > 4) stem = `${last.slice(0, -3)}y`;
+  else if (/(?:ses|xes|zes|ches|shes)$/.test(last)) stem = last.slice(0, -2);
+  else if (last.endsWith('s') && !last.endsWith('ss') && last.length > 3) stem = last.slice(0, -1);
+  parts[parts.length - 1] = stem;
+  return parts.join(' ');
+}
+
+function canonicalSubject(phrase: string): string | null {
+  if (SUBJECTS[phrase]) return SUBJECTS[phrase];
+  if (SUBJECT_ALIASES[phrase]) return SUBJECT_ALIASES[phrase];
+  const singular = singularize(phrase);
+  if (singular === phrase) return null;
+  return SUBJECTS[singular] ?? SUBJECT_ALIASES[singular] ?? null;
+}
+
+const SUBJECT_PHRASE_WORDS = Math.max(
+  ...Object.keys(SUBJECTS).map((key) => key.split(' ').length),
+  ...Object.keys(SUBJECT_ALIASES).map((key) => key.split(' ').length),
+);
+
+/**
+ * When the image service is down, draw the main known subject in the prompt.
+ * The earliest subject wins. A later subject after with, wearing, holding, on,
+ * in, under, near, or a similar relation is ignored when an earlier subject exists.
+ */
 export function composeDescribedSubjectMention(prompt: string, style: DescribeStyle): DescribedMark | null {
   const direct = composeDescribedSubject(prompt, style);
   if (direct) return direct;
-  const text = ` ${prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
-  for (const word of SUBJECT_WORDS) {
-    if (!text.includes(` ${word} `)) continue;
-    return composeDescribedSubject(word, style);
+  const words = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  let chosen: string | null = null;
+  let afterRelation = false;
+  for (let index = 0; index < words.length; index += 1) {
+    if (RELATION_WORDS.has(words[index])) {
+      afterRelation = true;
+      continue;
+    }
+    let matched: string | null = null;
+    let matchedLength = 0;
+    const limit = Math.min(SUBJECT_PHRASE_WORDS, words.length - index);
+    for (let length = limit; length >= 1; length -= 1) {
+      const subject = canonicalSubject(words.slice(index, index + length).join(' '));
+      if (!subject) continue;
+      matched = subject;
+      matchedLength = length;
+      break;
+    }
+    if (!matched) continue;
+    if (!chosen) chosen = matched;
+    else if (afterRelation) {
+      index += matchedLength - 1;
+      continue;
+    }
+    index += matchedLength - 1;
   }
-  return null;
+  return chosen ? composeDescribedSubject(chosen, style) : null;
 }
 
 function subjectSvg(subject: string, ink: string, outline: string, style: DescribeStyle, colourful = false): string {

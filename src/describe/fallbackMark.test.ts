@@ -9,6 +9,25 @@ describe('describe fallback marks', () => {
     expect(mark.svg).toContain('M214 168 H298 L286 392 H226 Z');
   });
 
+  it('picks the earliest subject and ignores a later subject after with', () => {
+    expect(composeDescribeFallback('a cute cat with a hat', 'icon').label).toBe('cat');
+    expect(composeDescribeFallback('a dog wearing a hat', 'logo').label).toBe('dog');
+    expect(composeDescribeFallback('a bird holding a flower', 'logo').label).toBe('bird');
+    expect(composeDescribeFallback('a lighthouse on a cliff', 'logo').label).toBe('lighthouse');
+  });
+
+  it('maps near-synonyms and plurals onto an existing device subject', () => {
+    expect(composeDescribeFallback('a sunrise', 'logo').label).toBe('sunset');
+    expect(composeDescribeFallback('a kitten', 'logo').label).toBe('cat');
+    expect(composeDescribeFallback('a puppy', 'logo').label).toBe('dog');
+    expect(composeDescribeFallback('an automobile', 'logo').label).toBe('car');
+    expect(composeDescribeFallback('a ship', 'logo').label).toBe('boat');
+    expect(composeDescribeFallback('flowers', 'logo').label).toBe('flower');
+    expect(composeDescribeFallback('trees', 'logo').label).toBe('tree');
+    expect(composeDescribeFallback('a forest', 'logo').label).toBe('tree');
+    expect(composeDescribeFallback('two cats', 'logo').label).toBe('cat');
+  });
+
   it('draws a letter mark from the first meaningful word when no subject matches', () => {
     const mark = composeDescribeFallback('a dragon breathing fire', 'logo');
     expect(mark.label).toBe('D');
