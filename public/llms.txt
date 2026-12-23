@@ -36,6 +36,12 @@
 - [JPG to PDF](https://vectraa.com/jpg-to-pdf): Convert JPG photos to one PDF.
 - [PNG to PDF](https://vectraa.com/png-to-pdf): Convert PNG images to one PDF.
 
+## Passport photo
+
+- [Passport photo maker](https://vectraa.com/passport-photo-maker): Crop a portrait to a passport photo size and print a 4×6 sheet.
+- [India passport photo](https://vectraa.com/india-passport-photo): Crop to 35×45 mm.
+- [US passport photo](https://vectraa.com/us-passport-photo): Crop to 2×2 inches.
+
 ## KB resizer
 
 - [Resize image in KB](https://vectraa.com/image-resizer-kb): Resize a photo or signature to a KB target in the browser.

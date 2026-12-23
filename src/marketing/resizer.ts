@@ -28,6 +28,7 @@ const sharedRelated = [
   { path: '/resize-signature-20kb', label: 'Signature 10KB to 20KB' },
   { path: '/signature-to-svg', label: 'Signature to SVG' },
   { path: '/jpg-to-svg', label: 'JPG to SVG' },
+  { path: '/passport-photo-maker', label: 'Passport photo maker' },
 ];
 
 export const RESIZER_PAGES: ResizerPage[] = [

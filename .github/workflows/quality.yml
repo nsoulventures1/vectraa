@@ -144,6 +144,16 @@ jobs:
           grep -q 'https://vectraa.com/image-to-pdf' dist/sitemap.xml
           grep -q 'https://vectraa.com/jpg-to-pdf' dist/sitemap.xml
           grep -q 'https://vectraa.com/png-to-pdf' dist/sitemap.xml
+          test -f dist/passport-photo-maker/index.html
+          test -f dist/india-passport-photo/index.html
+          test -f dist/us-passport-photo/index.html
+          grep -q '<h1>Passport photo maker.</h1>' dist/passport-photo-maker/index.html
+          grep -q '<h1>India passport photo, 35 × 45 mm.</h1>' dist/india-passport-photo/index.html
+          grep -q '<h1>US passport photo, 2 × 2 inches.</h1>' dist/us-passport-photo/index.html
+          grep -q 'canonical" href="https://vectraa.com/passport-photo-maker"' dist/passport-photo-maker/index.html
+          grep -q 'https://vectraa.com/passport-photo-maker' dist/sitemap.xml
+          grep -q 'https://vectraa.com/india-passport-photo' dist/sitemap.xml
+          grep -q 'https://vectraa.com/us-passport-photo' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml
