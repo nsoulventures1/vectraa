@@ -1,6 +1,7 @@
 import type { Faq } from './faq';
 import { GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
+import { SVG_TOOL_PAGES } from './tools';
 
 export type PageLink = { path: string; label: string };
 
@@ -50,6 +51,7 @@ function knownContentPaths(): Set<string> {
     ...LANDING_PAGES.map((page) => page.path),
     ...GUIDE_PAGES.map((page) => page.path),
     ...INFO_PAGES.map((page) => page.path),
+    ...SVG_TOOL_PAGES.map((page) => page.path),
   ]);
 }
 
@@ -712,7 +714,7 @@ export const LANDING_PAGES: LandingPage[] = [
     faqs: [
       { question: 'Is Vectraa free?', answer: 'Yes. You can trace and download the SVG with no account and no watermark. The conversion runs in your browser.' },
       { question: 'Does Vectraa have an API?', answer: 'No. There is no conversion API. Vectorizer.AI’s developer pages describe a REST API, with plans listed separately from the web app.' },
-      { question: 'Which formats can I download?', answer: 'Vectraa downloads SVG. Vectorizer.AI’s homepage lists SVG, EPS, DXF and PDF, plus a cleaned-up PNG.' },
+      { question: 'Which formats can I download?', answer: 'The image converter downloads SVG. After that, Vectraa can also paint a PNG or a one-page PDF from the SVG in your browser. Vectorizer.AI’s homepage lists SVG, EPS, DXF and PDF, plus a cleaned-up PNG.' },
       { question: 'Does my image get uploaded?', answer: 'On Vectraa, no. Your image is never uploaded. Vectorizer.AI’s FAQ says they retain uploaded images and results for 24 hours, and that the policy can change.' },
       { question: 'Does Vectraa claim a better trace than Vectorizer.AI?', answer: 'No. This page does not rank quality. Use the vector health score on your own file.' },
     ],

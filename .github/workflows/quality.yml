@@ -90,6 +90,19 @@ jobs:
           grep -q 'https://vectraa.com/vs/vectorizer-ai-alternative' dist/sitemap.xml
           grep -q '<lastmod>2026-12-13</lastmod>' dist/sitemap.xml
           grep -q 'https://vectraa.com/privacy' dist/sitemap.xml
+          test -f dist/svg-to-png/index.html
+          test -f dist/svg-to-pdf/index.html
+          test -f dist/svg-editor/index.html
+          test -f dist/svg-compressor/index.html
+          grep -q '<h1>SVG to PNG converter.</h1>' dist/svg-to-png/index.html
+          grep -q '<h1>SVG to PDF converter.</h1>' dist/svg-to-pdf/index.html
+          grep -q '<h1>SVG viewer and editor.</h1>' dist/svg-editor/index.html
+          grep -q '<h1>SVG compressor and optimizer.</h1>' dist/svg-compressor/index.html
+          grep -q 'canonical" href="https://vectraa.com/svg-to-png"' dist/svg-to-png/index.html
+          grep -q 'https://vectraa.com/svg-to-png' dist/sitemap.xml
+          grep -q 'https://vectraa.com/svg-to-pdf' dist/sitemap.xml
+          grep -q 'https://vectraa.com/svg-editor' dist/sitemap.xml
+          grep -q 'https://vectraa.com/svg-compressor' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml

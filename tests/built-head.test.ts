@@ -36,6 +36,7 @@ describe('built HTML head', () => {
     expect(pages.some((page) => page.endsWith('/dist/index.html'))).toBe(true);
     expect(pages.some((page) => page.endsWith('/404.html'))).toBe(true);
     expect(pages.some((page) => page.includes('/png-to-svg/'))).toBe(true);
+    expect(pages.some((page) => page.includes('/svg-to-png/'))).toBe(true);
   });
 
   it('parses homepage JSON-LD as the Vectraa brand', () => {
