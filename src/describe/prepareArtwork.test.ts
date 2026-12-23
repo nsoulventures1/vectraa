@@ -561,6 +561,21 @@ describe('describe artwork prep', () => {
     expect([...cleaned.raster.data.slice(sun, sun + 3)]).toEqual([255, 255, 255]);
   });
 
+  it('drops a mountains-and-sun badge above a turtle', () => {
+    const turtle = raster(120, 140, (x, y) => {
+      const shell = Math.hypot((x - 60) / 34, (y - 88) / 22) <= 1;
+      const badge = (y >= 16 && y <= 42 && x >= 28 && x <= 92) || Math.hypot(x - 60, y - 28) <= 12;
+      if (shell) return [36, 140, 132];
+      if (badge) return [40, 110, 170];
+      return [255, 255, 255];
+    });
+    const cleanedTurtle = dropUnrequestedScenery(turtle, 'logo', 'a turtle');
+    const shell = (88 * 120 + 60) * 4;
+    const badge = (28 * 120 + 60) * 4;
+    expect([...cleanedTurtle.raster.data.slice(shell, shell + 3)]).toEqual([36, 140, 132]);
+    expect([...cleanedTurtle.raster.data.slice(badge, badge + 3)]).toEqual([255, 255, 255]);
+  });
+
   it('still floods JPEG paper noise that has no outline', () => {
     const source = raster(36, 36, (x, y) => (x > 14 && x < 22 && y > 14 && y < 22 ? [20, 70, 140] : [252, 253, 251]));
     const isolated = isolateDescribedBackground(source);
