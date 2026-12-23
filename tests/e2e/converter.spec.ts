@@ -608,3 +608,60 @@ test('image to PDF combines a JPG and a PNG and the related pages load', async (
   await page.goto('/png-to-pdf');
   await expect(page.getByRole('heading', { level: 1, name: 'PNG to PDF converter.' })).toBeVisible();
 });
+
+test('passport photo maker crops to India and US sizes and links the KB resizer', async ({ page }) => {
+  await page.goto('/passport-photo-maker');
+  await expect(page.getByRole('heading', { level: 1, name: 'Passport photo maker.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/passport-photo-maker');
+  await expect(page.getByRole('link', { name: 'resize the photo to a KB limit' })).toHaveAttribute('href', '/image-resizer-kb');
+  await page.locator('input[type="file"]').setInputFiles('public/examples/jpg-logo.jpg');
+  await expect(page.getByLabel('Passport crop preview')).toBeVisible();
+  const indiaPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  const india = await indiaPromise;
+  expect(india.suggestedFilename()).toBe('india-passport-photo.jpg');
+  const indiaBytes = await readDownload(india);
+  expect(jpegSize(indiaBytes)).toEqual({ width: 413, height: 531 });
+
+  await page.getByLabel('Photo size').selectOption('us');
+  const usPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  const us = await usPromise;
+  expect(jpegSize(await readDownload(us))).toEqual({ width: 600, height: 600 });
+
+  const sheetPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download 4×6 sheet' }).click();
+  const sheet = await sheetPromise;
+  expect(jpegSize(await readDownload(sheet))).toEqual({ width: 1800, height: 1200 });
+
+  await page.goto('/india-passport-photo');
+  await expect(page.getByRole('heading', { level: 1, name: 'India passport photo, 35 × 45 mm.' })).toBeVisible();
+  await page.goto('/us-passport-photo');
+  await expect(page.getByRole('heading', { level: 1, name: 'US passport photo, 2 × 2 inches.' })).toBeVisible();
+  await expect(page.getByLabel('Photo size')).toHaveValue('us');
+});
+
+async function readDownload(download: { createReadStream: () => Promise<NodeJS.ReadableStream | null> }): Promise<Buffer> {
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  if (!stream) return Buffer.alloc(0);
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
+
+function jpegSize(bytes: Buffer): { width: number; height: number } {
+  let offset = 2;
+  while (offset + 8 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = bytes[offset + 1];
+    const length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+    if (marker >= 0xc0 && marker <= 0xc3) {
+      return { height: (bytes[offset + 5] << 8) | bytes[offset + 6], width: (bytes[offset + 7] << 8) | bytes[offset + 8] };
+    }
+    offset += 2 + length;
+  }
+  throw new Error('JPEG size not found');
+}

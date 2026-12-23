@@ -42,6 +42,9 @@ describe('SEO landing pages', () => {
       '/image-to-pdf',
       '/jpg-to-pdf',
       '/png-to-pdf',
+      '/passport-photo-maker',
+      '/india-passport-photo',
+      '/us-passport-photo',
     ]);
     const expected = [
       {
