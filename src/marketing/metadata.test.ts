@@ -37,6 +37,8 @@ describe('SEO landing pages', () => {
       '/resize-signature-20kb',
       '/svg-to-dxf',
       '/png-to-dxf',
+      '/heic-to-jpg',
+      '/heic-to-png',
     ]);
     const expected = [
       {

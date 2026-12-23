@@ -26,6 +26,7 @@ export const INFO_PAGES: InfoPage[] = [
           'SVG to PNG, SVG to PDF, the SVG viewer and editor, and the SVG compressor also run in your browser. An SVG you open for those tools is not uploaded.',
           'The photo and signature KB resizer also runs in your browser. A photo you open there is not uploaded.',
           'SVG to DXF and PNG to DXF also run in your browser. An SVG or image you open for those tools is not uploaded.',
+          'HEIC to JPG and HEIC to PNG also run in your browser. A photo you open there is not uploaded. The HEIC decoder is served from Vectraa as a separate LGPL-3.0 file.',
           'Conversion does not require an account, and the downloaded SVG has no watermark.',
         ],
       },
