@@ -22,6 +22,8 @@
 - [SVG to PDF](https://vectraa.com/svg-to-pdf): Convert SVG to a one-page PDF on the device.
 - [SVG viewer and editor](https://vectraa.com/svg-editor): View, paste and edit SVG markup with a live preview.
 - [SVG compressor](https://vectraa.com/svg-compressor): Optimize SVG markup and compare before and after size.
+- [SVG to DXF](https://vectraa.com/svg-to-dxf): Convert SVG paths to R12 DXF for laser, CNC and cutting machines.
+- [PNG to DXF](https://vectraa.com/png-to-dxf): Trace a PNG, JPG or WebP, then download DXF.
 
 ## KB resizer
 

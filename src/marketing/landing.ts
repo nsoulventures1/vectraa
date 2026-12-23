@@ -1,6 +1,7 @@
 import type { Faq } from './faq';
 import { GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
+import { DXF_PAGES } from './dxf';
 import { RESIZER_PAGES } from './resizer';
 import { SVG_TOOL_PAGES } from './tools';
 
@@ -54,6 +55,7 @@ function knownContentPaths(): Set<string> {
     ...INFO_PAGES.map((page) => page.path),
     ...SVG_TOOL_PAGES.map((page) => page.path),
     ...RESIZER_PAGES.map((page) => page.path),
+    ...DXF_PAGES.map((page) => page.path),
   ]);
 }
 

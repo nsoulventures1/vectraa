@@ -117,6 +117,14 @@ jobs:
           grep -q 'https://vectraa.com/resize-image-to-50kb' dist/sitemap.xml
           grep -q 'https://vectraa.com/resize-image-to-100kb' dist/sitemap.xml
           grep -q 'https://vectraa.com/resize-signature-20kb' dist/sitemap.xml
+          test -f dist/svg-to-dxf/index.html
+          test -f dist/png-to-dxf/index.html
+          grep -q '<h1>SVG to DXF converter.</h1>' dist/svg-to-dxf/index.html
+          grep -q '<h1>PNG to DXF converter.</h1>' dist/png-to-dxf/index.html
+          grep -q 'canonical" href="https://vectraa.com/svg-to-dxf"' dist/svg-to-dxf/index.html
+          grep -q 'canonical" href="https://vectraa.com/png-to-dxf"' dist/png-to-dxf/index.html
+          grep -q 'https://vectraa.com/svg-to-dxf' dist/sitemap.xml
+          grep -q 'https://vectraa.com/png-to-dxf' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml

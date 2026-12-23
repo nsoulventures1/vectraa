@@ -1,9 +1,10 @@
 import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from '../describe/copy';
 import { HOME_FAQS } from './faq';
-import { AFFILIATE_DISCLOSURE, GUIDE_PAGES, type GuidePage } from './guides';
+import { AFFILIATE_DISCLOSURE, CREATIVE_FABRICA_URL, GUIDE_PAGES, type GuidePage } from './guides';
 import { INFO_PAGES, type InfoPage } from './info';
 import { inlineLinkSegments, LANDING_PAGES, type LandingPage } from './landing';
 import { HOME_DESCRIPTION } from './metadata';
+import { DXF_PAGES, type DxfPage } from './dxf';
 import { RESIZER_PAGES, type ResizerPage } from './resizer';
 import { SVG_TOOL_PAGES, type SvgToolPage } from './tools';
 
@@ -23,7 +24,7 @@ function header(links: Array<{ href: string; label: string }>): string {
 }
 
 function footer(): string {
-  return `<footer class="footer"><div><a class="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization and SVG tools. No account and no watermark.</p></div><nav><a href="/image-resizer-kb">Resize in KB</a><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a></nav></footer>`;
+  return `<footer class="footer"><div><a class="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization and SVG tools. No account and no watermark.</p></div><nav><a href="/svg-to-dxf">SVG to DXF</a><a href="/image-resizer-kb">Resize in KB</a><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a></nav></footer>`;
 }
 
 function resizerDirectory(): string {
@@ -32,7 +33,7 @@ function resizerDirectory(): string {
 }
 
 function toolkitDirectory(): string {
-  const links = SVG_TOOL_PAGES.map((page) => `<a href="${escapeHtml(page.path)}">${escapeHtml(page.heading)}</a>`).join('');
+  const links = [...SVG_TOOL_PAGES, ...DXF_PAGES].map((page) => `<a href="${escapeHtml(page.path)}">${escapeHtml(page.heading)}</a>`).join('');
   return `<section class="contentSection converterDirectory"><span class="sectionKicker">SVG TOOLKIT</span><h2>Convert, view and compress SVG files in the browser.</h2><nav>${links}</nav></section>`;
 }
 
@@ -84,12 +85,12 @@ function homeSections(page: LandingPage | null): string {
 }
 
 export function renderHomeBody(): string {
-  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.</p></section>${studio()}${homeSections(null)}${toolkitDirectory()}${resizerDirectory()}${footer()}</main>`;
+  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.</p></section>${studio()}${homeSections(null)}${toolkitDirectory()}${resizerDirectory()}${footer()}</main>`;
 }
 
 export function renderLandingBody(page: LandingPage): string {
   const links = page.links ? `<p class="heroLinks">${inlineLinksHtml(page.links)}</p>` : '';
-  return `${header([{ href: '/', label: 'Converter' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p>${links}</section>${studio()}${homeSections(page)}${toolkitDirectory()}${resizerDirectory()}${footer()}</main>`;
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p>${links}</section>${studio()}${homeSections(page)}${toolkitDirectory()}${resizerDirectory()}${footer()}</main>`;
 }
 
 function guideTools(page: GuidePage): string {
@@ -111,6 +112,13 @@ export function renderToolBody(page: SvgToolPage): string {
   const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
   const related = page.related.map((link) => `<a href="${escapeHtml(link.path)}">${escapeHtml(link.label)}</a>`).join('');
   return `${header([{ href: '/', label: 'Converter' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '/svg-to-pdf', label: 'SVG to PDF' }, { href: '/svg-editor', label: 'SVG editor' }, { href: '/svg-compressor', label: 'Compressor' }])}<main><section class="hero toolHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p></section>${toolStudio(page)}<section class="contentSection landingContent"><span class="sectionKicker">HOW THIS TOOL WORKS</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div><div class="guideBody landingArticle">${sections}</div></section>${faqBlock(page.faqs)}<section class="contentSection converterDirectory"><span class="sectionKicker">SVG TOOLKIT</span><h2>Other free SVG tools</h2><nav>${related}</nav></section>${resizerDirectory()}${footer()}</main>`;
+}
+
+export function renderDxfBody(page: DxfPage): string {
+  const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
+  const related = page.related.map((link) => `<a href="${escapeHtml(link.path)}">${escapeHtml(link.label)}</a>`).join('');
+  const drop = page.kind === 'svg' ? 'Drop an SVG here' : 'Drop a PNG, JPG or WebP';
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/png-to-dxf', label: 'PNG to DXF' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '/privacy', label: 'Privacy' }])}<main><section class="hero toolHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p></section><section class="toolStudio" aria-label="${escapeHtml(page.heading)}"><div class="toolCard"><div class="cardHead"><span>${page.kind === 'svg' ? 'SVG SOURCE' : 'IMAGE SOURCE'}</span></div><div class="drop"><span class="uploadIcon">↑</span><strong>${drop}</strong><small>Processing stays in your browser. There is no upload and no daily cap.</small></div></div><div class="toolCard"><div class="cardHead"><span>PREVIEW</span></div><div class="empty"><span>◇</span><strong>The preview will appear here</strong><small>The DXF is written from these paths.</small></div></div></section><section class="contentSection landingContent"><span class="sectionKicker">HOW THIS TOOL WORKS</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div><div class="guideBody landingArticle">${sections}</div></section><section class="guideTools"><h2>Tools I use</h2><p class="affiliateDisclosure">${escapeHtml(AFFILIATE_DISCLOSURE)}</p><ul><li><a href="${CREATIVE_FABRICA_URL}" rel="sponsored nofollow noopener" target="_blank">Cut-file SVG bundle</a> Start from a simple cut file when a photo is too detailed for the machine.</li></ul></section>${faqBlock(page.faqs)}<section class="contentSection converterDirectory"><span class="sectionKicker">DXF TOOLS</span><h2>Related converters</h2><nav>${related}</nav></section>${toolkitDirectory()}${footer()}</main>`;
 }
 
 export function renderResizerBody(page: ResizerPage): string {
@@ -182,6 +190,18 @@ export function renderedDocuments(): RenderedDocument[] {
       description: page.description,
       heading: page.heading,
       body: renderToolBody(page),
+      kind: 'tool' as const,
+      faqs: page.faqs,
+      lastmod: page.lastmod,
+      robots: 'index,follow,max-image-preview:large',
+      ogType: 'website' as const,
+    })),
+    ...DXF_PAGES.map((page) => ({
+      path: page.path,
+      title: page.title,
+      description: page.description,
+      heading: page.heading,
+      body: renderDxfBody(page),
       kind: 'tool' as const,
       faqs: page.faqs,
       lastmod: page.lastmod,

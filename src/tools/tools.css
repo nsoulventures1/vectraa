@@ -23,7 +23,7 @@
 .presetRow { border-top: 0; padding: 0; width: 100%; }
 .checkLabel { flex-direction: row !important; align-items: center; gap: 8px !important; min-height: 40px; }
 .resizeControls .actions { display: flex; gap: 8px; }
-.resizeControls .actions button { white-space: nowrap; }
+.resizeControls .actions button, .toolControls .actions button { white-space: nowrap; }
 @media (max-width: 760px) {
   .toolStudio { grid-template-columns: 1fr; padding: 0 14px; }
   .toolCard { min-height: 320px; }
