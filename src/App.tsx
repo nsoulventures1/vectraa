@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { DescribeComposer } from './describe/DescribeComposer';
 import { DescribeLimitError, requestDescribedImage } from './describe/client';
 import { composeDescribeFallback } from './describe/fallbackMark';
@@ -37,7 +37,12 @@ import { InfoPageView, NotFoundPage } from './marketing/InfoPages';
 import { currentInfoPage } from './marketing/info';
 import { currentLandingPage, inlineLinkSegments, LANDING_PAGES } from './marketing/landing';
 import { applyPageMetadata } from './marketing/metadata';
-import { FaqList, GuideCtas, LandingStory, RelatedConverters, SiteFooter } from './marketing/SiteChrome';
+import { FaqList, GuideCtas, LandingStory, RelatedConverters, SiteFooter, ToolkitDirectory } from './marketing/SiteChrome';
+import { currentSvgToolPage } from './marketing/tools';
+import { downloadName } from './svg/parseSvg';
+import { downloadBlob, svgToPdfBlob, svgToPngBlob } from './svg/raster';
+
+const SvgToolPage = lazy(() => import('./tools/SvgToolPage').then((module) => ({ default: module.SvgToolPage })));
 
 const engine = new JsVectorEngine();
 const ENGINE_BUILD = '2026.11.22.1-shapes';
@@ -58,7 +63,8 @@ export default function App() {
   const landingPage = useMemo(() => currentLandingPage(pathname), [pathname]);
   const guidePage = useMemo(() => currentGuidePage(pathname), [pathname]);
   const infoPage = useMemo(() => currentInfoPage(pathname), [pathname]);
-  const notFound = pathname !== '/' && !landingPage && !guidePage && !infoPage;
+  const toolPage = useMemo(() => currentSvgToolPage(pathname), [pathname]);
+  const notFound = pathname !== '/' && !landingPage && !guidePage && !infoPage && !toolPage;
   const supportError = browserSupportMessage(capabilities);
   const [file, setFile] = useState<File | null>(null);
   const [preset, setPreset] = useState<VectorPreset>('logo');
@@ -92,7 +98,7 @@ export default function App() {
   const purposeProfile = PURPOSES.find((item) => item.id === purpose) ?? PURPOSES[0];
   const purposeAssessment = useMemo(() => result ? assessPurpose(result.svg, purpose) : null, [result, purpose]);
 
-  useEffect(() => applyPageMetadata({ guide: guidePage, landing: landingPage, info: infoPage, notFound }), [guidePage, landingPage, infoPage, notFound]);
+  useEffect(() => applyPageMetadata({ guide: guidePage, landing: landingPage, info: infoPage, tool: toolPage, notFound }), [guidePage, landingPage, infoPage, toolPage, notFound]);
 
   useEffect(() => {
     if (!capabilities.supported) return;
@@ -226,6 +232,26 @@ export default function App() {
     downloadSvg(result.svg, svgFilename(file?.name, `${logoRescue ? '-rescued' : ''}${purposeProfile.suffix}`));
     trackGrowthEvent('svg_downloaded', { preset, purpose, quality: result.quality.score, origin: artworkOrigin });
   }
+  async function downloadRaster(kind: 'png' | 'pdf') {
+    if (!result) return;
+    const decision = decideExport({ origin: artworkOrigin, freeGenerations: readDescribeGenerations() });
+    if (!decision.proceed) { setError(decision.message); return; }
+    try {
+      const size = { width: 1024, height: 1024 };
+      const view = result.svg.match(/viewBox="([^"]+)"/)?.[1]?.trim().split(/[\s,]+/).map(Number);
+      if (view && view.length === 4 && view[2] > 0 && view[3] > 0) {
+        const scale = 1024 / Math.max(view[2], view[3]);
+        size.width = Math.max(1, Math.round(view[2] * scale));
+        size.height = Math.max(1, Math.round(view[3] * scale));
+      }
+      const blob = kind === 'png'
+        ? await svgToPngBlob(result.svg, { ...size, background: null })
+        : await svgToPdfBlob(result.svg, { ...size, background: '#ffffff' });
+      downloadBlob(blob, downloadName(file?.name, kind));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `Could not export a ${kind.toUpperCase()} from this SVG.`);
+    }
+  }
   function clearHistory() { clearConversionHistory(); setHistory([]); }
   async function shareSite() {
     const shareData = { title: 'Vectraa — Free private image to SVG converter', text: 'Convert JPG, PNG and WebP images into real SVG paths in your browser.', url: window.location.href };
@@ -242,9 +268,10 @@ export default function App() {
   if (notFound) return <NotFoundPage />;
   if (infoPage) return <InfoPageView page={infoPage} />;
   if (guidePage) return <GuideView page={guidePage} />;
+  if (toolPage) return <Suspense fallback={<main><p className="lead">Loading the SVG tool…</p></main>}><SvgToolPage page={toolPage} /></Suspense>;
 
   return <main>
-    <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="#workspace">Workspace</a><a href="#how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="#faq">FAQ</a></nav><div className="privacy">Private by design · processed on your device</div></header>
+    <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="#workspace">Workspace</a><a href="/svg-to-png">SVG to PNG</a><a href="#how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="#faq">FAQ</a></nav><div className="privacy">Private by design · processed on your device</div></header>
     <section className="hero"><p className="eyebrow">{landingPage?.eyebrow ?? 'FREE PRIVATE VECTOR STUDIO'}</p><h1>{landingPage ? landingPage.heading : <>Anything <span>→</span> Vector.</>}</h1><p className="lead">{landingPage?.lead ?? 'Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.'}</p>{landingPage?.links && <HeroLinks source={landingPage.links} />}<div className="modeRow"><button type="button" className={studioMode === 'upload' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'upload'} onClick={() => { setStudioMode('upload'); inputRef.current?.click(); }}>Upload an image</button><button type="button" className={studioMode === 'describe' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'describe'} onClick={() => setStudioMode('describe')}>Describe what you want</button></div>{studioMode === 'describe' && <DescribeComposer prompt={describePrompt} style={describeStyle} busy={describing} disabled={!capabilities.supported} onPrompt={setDescribePrompt} onStyle={setDescribeStyle} onGenerate={() => void describeImage()} />}</section>
     {supportError && <div role="alert" className="error">{supportError}</div>}
     <section className="studio"><input ref={inputRef} hidden disabled={!capabilities.supported} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { void choose(e.target.files?.[0]); e.currentTarget.value = ''; }} /><div className="source card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (capabilities.supported && !describeLock.current) void choose(e.dataTransfer.files[0]); }}><div className="cardHead"><span>ORIGINAL</span>{file && <button onClick={() => inputRef.current?.click()}>Replace</button>}</div>{sourceUrl ? <div className="canvas checker"><img style={{ transform: `scale(${zoom})` }} src={sourceUrl} alt={artworkOrigin === 'describe' ? 'Generated artwork' : 'Uploaded original'} /></div> : <button className="drop" disabled={!capabilities.supported || describing} onClick={() => inputRef.current?.click()}><span className="uploadIcon">{studioMode === 'describe' ? '◇' : '↑'}</span><strong>{!capabilities.supported ? 'Browser upgrade required' : studioMode === 'describe' ? (describing ? 'Drawing your image…' : 'Your generated image will appear here') : 'Drop your image here'}</strong><small>{!capabilities.supported ? 'Use a current Chrome, Edge, Firefox or Safari browser to run local conversion.' : studioMode === 'describe' ? (describing ? 'Vectraa is drawing from your description. Tracing then happens on this device.' : 'Or drop an image here. Uploads never leave this device.') : 'click to browse or paste from clipboard · JPG, PNG, WebP · up to 20 MB'}</small></button>}</div><div className="result card"><div className="cardHead"><span>VECTOR</span>{result && <span className="score">{artworkOrigin === 'describe' ? `Vector match ${result.quality.score}/100` : `Quality ${result.quality.score}/100`}</span>}</div>{svgUrl ? <div className="canvas checker"><img style={{ transform: `scale(${zoom})` }} src={svgUrl} alt="Vectorized result" /></div> : <div className="empty"><span>◇</span><strong>Your vector will appear here</strong><small>Real SVG paths — not a raster image wrapped in an SVG file.</small></div>}</div></section>
@@ -253,6 +280,7 @@ export default function App() {
     {file && <section className="analysisBar" aria-live="polite" data-analysis={analysis ? JSON.stringify(analysis.signals) : undefined}>{analyzing ? <span className="analysisLoading">Inspecting artwork locally…</span> : analysis && <><span className="analysisBadge">{artworkOrigin === 'describe' ? <><b>{DESCRIBE_STYLE_LABEL[describeStyle]}</b> · traced on this device</> : <>Recommended: <b>{PRESETS.find((item) => item.id === analysis.likelyKind)?.label}</b> · {analysis.confidence}% confidence</>}</span><span>{analysis.width}×{analysis.height} · {analysis.megapixels.toFixed(1)} MP{analysis.hasAlpha ? ' · transparency detected' : ''}</span>{analysis.warnings[0] && <span className="analysisWarning">{analysis.warnings[0]}</span>}</>}</section>}
     {recommendation && artworkOrigin !== 'describe' && <section className="analysisBar"><span className="analysisBadge"><b>Smart setup applied:</b> {PRESETS.find((item) => item.id === recommendation.preset)?.label} tracing · {purposeLabel(recommendation.purpose)}{recommendation.logoRescue ? ' · Logo Rescue' : ''}</span>{recommendation.reasons.map((reason) => <span key={reason}>{reason}</span>)}</section>}
     <section className="controls"><div><label>Optimize tracing for {analysis && artworkOrigin !== 'describe' ? '· smart setup applied, adjust anytime' : ''}</label><div className="pills">{PRESETS.map((item) => <button key={item.id} className={preset === item.id && !logoRescue ? 'selected' : ''} onClick={() => { const next = DEFAULT_OPTIONS[item.id]; setPreset(item.id); setLogoRescue(false); setDetail(next.detail); setSmoothing(next.smoothing); setColors(next.colors); }}>{item.label}{analysis?.likelyKind === item.id ? ' · Recommended' : ''}</button>)}{analysis?.likelyKind === 'logo' && artworkOrigin !== 'describe' && <button className={logoRescue ? 'selected' : ''} onClick={() => setLogoRescue((value) => !value)}>Logo Rescue · clean poor JPG</button>}</div><div className="tuning"><label>Colours <b>{colors}</b><input aria-label="Colour count" type="range" min={2} max={32} value={colors} onChange={(event) => setColors(Number(event.target.value))} /></label><div className="swatches" aria-label={result ? 'Colours in this SVG' : 'Detected colours'}>{(result ? svgPalette(result.svg) : (analysis?.palette ?? []).slice(0, colors)).map((swatch) => <i key={swatch} style={{ background: swatch }} title={swatch} />)}</div><label>Detail <b>{detail}</b><input aria-label="Detail" type="range" min={0} max={100} value={detail} onChange={(event) => setDetail(Number(event.target.value))} /></label><label>Smoothing <b>{smoothing}</b><input aria-label="Smoothing" type="range" min={0} max={100} value={smoothing} onChange={(event) => setSmoothing(Number(event.target.value))} /></label></div></div><div className="actions"><button className="primary" disabled={!file || running || analyzing || describing || !capabilities.supported} onClick={() => void vectorize()}>{running ? 'Finding best vector…' : analyzing ? 'Analyzing…' : logoRescue ? 'Rescue & Vectorize' : 'Make Best Vector'}</button><button className="secondary" data-export-gate={artworkOrigin} disabled={!result} onClick={download}>Download SVG</button></div></section>
+    {result && <section className="toolNext exportExtras"><span className="sectionKicker">AFTER YOU VECTORIZE</span><nav><button className="secondary" type="button" onClick={() => void downloadRaster('png')}>Download as PNG</button><button className="secondary" type="button" onClick={() => void downloadRaster('pdf')}>Download as PDF</button><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a></nav></section>}
     {logoRescue && <div className="analysisBar"><span className="analysisBadge"><b>Logo Rescue on</b> · local denoise, contrast cleanup, color simplification and near-white background removal before tracing</span></div>}
     {describeNote && <p className="describeNote" role="status">{describeNote}</p>}
     {error && <div role="alert" className="error">{error}</div>}
@@ -266,6 +294,7 @@ export default function App() {
     {landingPage && <section className="contentSection landingContent"><span className="sectionKicker">BUILT FOR THIS WORKFLOW</span><h2>{landingPage.heading}</h2><p className="sectionLead">{landingPage.intro}</p><div className="contentGrid">{landingPage.benefits.map((benefit, index) => <article key={benefit.title}><b>0{index + 1}</b><h3>{benefit.title}</h3><p>{benefit.body}</p></article>)}</div><LandingStory page={landingPage} /></section>}
     {landingPage && <RelatedConverters page={landingPage} />}
     <GuideDirectory />
+    <ToolkitDirectory />
     <section className="contentSection converterDirectory"><span className="sectionKicker">EXPLORE CONVERTERS</span><h2>Start with the workflow that matches your artwork.</h2><nav>{LANDING_PAGES.map((page) => <a key={page.path} href={page.path}>{page.heading}</a>)}</nav></section>
     <SiteFooter extra={<button className="shareButton" onClick={() => void shareSite()}>Share Vectraa</button>} />
   </main>;
@@ -299,7 +328,7 @@ function GuideDirectory() {
 
 function GuideView({ page }: { page: GuidePage }) {
   return <main>
-    <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="/">Converter</a><a href="#guide">Guide</a><a href="/about">About</a><a href="/privacy">Privacy</a></nav><div className="privacy">Free vector tools · private by design</div></header>
+    <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="/">Converter</a><a href="/svg-to-png">SVG to PNG</a><a href="#guide">Guide</a><a href="/about">About</a><a href="/privacy">Privacy</a></nav><div className="privacy">Free vector tools · private by design</div></header>
     <article id="guide" className="guidePage">
       <header className="guideHero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.heading}</h1><p className="lead">{page.lead}</p><div className="guideMeta"><span>Updated {page.updated}</span><span>{page.readingTime}</span></div><GuideCtas links={page.relatedConverters} /></header>
       <div className="guideBody">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}<GuideTools tools={page.tools} /></div>
@@ -307,6 +336,7 @@ function GuideView({ page }: { page: GuidePage }) {
       <aside className="guideConversion"><span className="sectionKicker">TRY IT ON YOUR ARTWORK</span><h2>Turn the advice into a cleaner vector.</h2><p>Vectraa analyzes the source, compares trace candidates and lets you inspect the SVG before downloading.</p><GuideCtas links={page.relatedConverters} /></aside>
     </article>
     <div id="related-guides"><GuideDirectory /></div>
+    <ToolkitDirectory />
     <section className="contentSection converterDirectory"><span className="sectionKicker">EXPLORE CONVERTERS</span><h2>Choose a converter for your source artwork.</h2><nav>{LANDING_PAGES.map((converter) => <a key={converter.path} href={converter.path}>{converter.heading}</a>)}</nav></section>
     <SiteFooter />
   </main>;

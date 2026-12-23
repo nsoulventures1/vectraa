@@ -404,3 +404,38 @@ test('dark flat-colour emblems use the clean logo tracer without band seams or p
   const fills = new Set([...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).join(',')));
   expect(fills.size, `Flat emblem exceeded its bounded specialist palette: ${JSON.stringify([...fills])}`).toBeLessThanOrEqual(6);
 });
+
+test('SVG toolkit pages convert, edit and compress sample artwork', async ({ page }) => {
+  await page.goto('/svg-to-png');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to PNG converter.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sample mark' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  const pngDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PNG' }).click();
+  const png = await pngDownload;
+  expect(png.suggestedFilename()).toMatch(/\.png$/);
+
+  await page.goto('/svg-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to PDF converter.' })).toBeVisible();
+  await page.getByRole('button', { name: 'SVG with text' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  const pdfDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const pdf = await pdfDownload;
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+
+  await page.goto('/svg-editor');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG viewer and editor.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Complex stamp' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  await page.getByLabel('SVG width').fill('320');
+  await page.getByLabel('SVG height').fill('320');
+  await page.getByRole('button', { name: 'Apply size' }).click();
+  await expect(page.locator('.svgCode')).toHaveValue(/width="320"/);
+
+  await page.goto('/svg-compressor');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG compressor and optimizer.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Complex stamp' }).click();
+  await expect(page.locator('.compressStats')).toContainText('before');
+  await expect(page.getByRole('button', { name: 'Download optimized SVG' })).toBeVisible();
+});

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Faq } from './faq';
 import type { LandingPage } from './landing';
+import { SVG_TOOL_PAGES } from './tools';
 
 export function FaqList({ items }: { items: Faq[] }) {
   return <div className="faqList">{items.map((item) => <details key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div>;
@@ -28,6 +29,10 @@ export function GuideCtas({ links }: { links: Array<{ path: string; label: strin
   return <div className="guideCtas">{links.map((link, index) => <a key={link.path} className={index === 0 ? 'guideCta' : 'guideCta guideCtaSecondary'} href={link.path}>{link.label} <span aria-hidden="true">→</span></a>)}</div>;
 }
 
+export function ToolkitDirectory() {
+  return <section className="contentSection converterDirectory"><span className="sectionKicker">SVG TOOLKIT</span><h2>Convert, view and compress SVG files in the browser.</h2><nav>{SVG_TOOL_PAGES.map((page) => <a key={page.path} href={page.path}>{page.heading}</a>)}</nav></section>;
+}
+
 export function SiteFooter({ extra }: { extra?: ReactNode }) {
-  return <footer className="footer"><div><a className="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization. No account and no watermark.</p></div><nav><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a>{extra}</nav></footer>;
+  return <footer className="footer"><div><a className="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization and SVG tools. No account and no watermark.</p></div><nav><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a>{extra}</nav></footer>;
 }
