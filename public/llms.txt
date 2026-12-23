@@ -23,6 +23,14 @@
 - [SVG viewer and editor](https://vectraa.com/svg-editor): View, paste and edit SVG markup with a live preview.
 - [SVG compressor](https://vectraa.com/svg-compressor): Optimize SVG markup and compare before and after size.
 
+## KB resizer
+
+- [Resize image in KB](https://vectraa.com/image-resizer-kb): Resize a photo or signature to a KB target in the browser.
+- [Resize image to 20KB](https://vectraa.com/resize-image-to-20kb): Land a photo at or under 20KB.
+- [Resize image to 50KB](https://vectraa.com/resize-image-to-50kb): Land a photo in a 20–50KB form range.
+- [Resize image to 100KB](https://vectraa.com/resize-image-to-100kb): Land a photo or signature at or under 100KB.
+- [Resize signature to 20KB](https://vectraa.com/resize-signature-20kb): Prepare a 10–20KB signature JPEG.
+
 ## Guides
 
 - [Convert a logo to SVG](https://vectraa.com/guides/convert-logo-to-svg)
@@ -42,6 +50,7 @@
 - Includes adaptive best-of-three tracing, Logo Rescue, before/after comparison, vector health checks, and purpose-aware export guidance.
 - Core conversion is processed locally in the browser. The image is not uploaded.
 - SVG toolkit pages also run locally. SVG files are not uploaded, and those tools have no daily cap.
+- The KB photo and signature resizer also runs locally. Photos are not uploaded, and there is no daily cap.
 - No account and no watermark are required for conversion or the SVG tools.
 
 ## Canonical site

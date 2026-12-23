@@ -103,6 +103,20 @@ jobs:
           grep -q 'https://vectraa.com/svg-to-pdf' dist/sitemap.xml
           grep -q 'https://vectraa.com/svg-editor' dist/sitemap.xml
           grep -q 'https://vectraa.com/svg-compressor' dist/sitemap.xml
+          test -f dist/image-resizer-kb/index.html
+          test -f dist/resize-image-to-20kb/index.html
+          test -f dist/resize-image-to-50kb/index.html
+          test -f dist/resize-image-to-100kb/index.html
+          test -f dist/resize-signature-20kb/index.html
+          grep -q '<h1>Resize a photo or signature to a KB size.</h1>' dist/image-resizer-kb/index.html
+          grep -q '<h1>Resize an image to 20KB.</h1>' dist/resize-image-to-20kb/index.html
+          grep -q '<h1>Resize a signature to 10–20KB.</h1>' dist/resize-signature-20kb/index.html
+          grep -q 'canonical" href="https://vectraa.com/image-resizer-kb"' dist/image-resizer-kb/index.html
+          grep -q 'https://vectraa.com/image-resizer-kb' dist/sitemap.xml
+          grep -q 'https://vectraa.com/resize-image-to-20kb' dist/sitemap.xml
+          grep -q 'https://vectraa.com/resize-image-to-50kb' dist/sitemap.xml
+          grep -q 'https://vectraa.com/resize-image-to-100kb' dist/sitemap.xml
+          grep -q 'https://vectraa.com/resize-signature-20kb' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml

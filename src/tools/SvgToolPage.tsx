@@ -190,6 +190,7 @@ export function SvgToolPage({ page }: { page: ToolPage }) {
       <a className="brand" href="/">Vectraa<span>.</span></a>
       <nav className="navLinks">
         <a href="/">Converter</a>
+        <a href="/image-resizer-kb">Resize in KB</a>
         <a href="/svg-to-png">SVG to PNG</a>
         <a href="/svg-to-pdf">SVG to PDF</a>
         <a href="/svg-editor">SVG editor</a>

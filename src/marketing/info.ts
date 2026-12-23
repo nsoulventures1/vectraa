@@ -24,6 +24,7 @@ export const INFO_PAGES: InfoPage[] = [
         paragraphs: [
           'The JPG, PNG or WebP you open is decoded and traced in your browser. Vectraa does not receive that image, and it does not receive the SVG. Closing the tab discards the picture from the converter.',
           'SVG to PNG, SVG to PDF, the SVG viewer and editor, and the SVG compressor also run in your browser. An SVG you open for those tools is not uploaded.',
+          'The photo and signature KB resizer also runs in your browser. A photo you open there is not uploaded.',
           'Conversion does not require an account, and the downloaded SVG has no watermark.',
         ],
       },
