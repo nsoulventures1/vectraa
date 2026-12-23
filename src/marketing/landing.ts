@@ -1,6 +1,7 @@
 import type { Faq } from './faq';
 import { GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
+import { RESIZER_PAGES } from './resizer';
 import { SVG_TOOL_PAGES } from './tools';
 
 export type PageLink = { path: string; label: string };
@@ -52,6 +53,7 @@ function knownContentPaths(): Set<string> {
     ...GUIDE_PAGES.map((page) => page.path),
     ...INFO_PAGES.map((page) => page.path),
     ...SVG_TOOL_PAGES.map((page) => page.path),
+    ...RESIZER_PAGES.map((page) => page.path),
   ]);
 }
 

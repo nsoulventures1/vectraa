@@ -30,6 +30,11 @@ describe('SEO landing pages', () => {
       ...GUIDE_PAGES.map((page) => page.path),
       ...INFO_PAGES.map((page) => page.path),
       ...SVG_TOOL_PAGES.map((page) => page.path),
+      '/image-resizer-kb',
+      '/resize-image-to-20kb',
+      '/resize-image-to-50kb',
+      '/resize-image-to-100kb',
+      '/resize-signature-20kb',
     ]);
     const expected = [
       {

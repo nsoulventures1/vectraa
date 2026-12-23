@@ -439,3 +439,94 @@ test('SVG toolkit pages convert, edit and compress sample artwork', async ({ pag
   await expect(page.locator('.compressStats')).toContainText('before');
   await expect(page.getByRole('button', { name: 'Download optimized SVG' })).toBeVisible();
 });
+
+async function photoFixture(page: Page, kind: 'photo' | 'signature'): Promise<Buffer> {
+  const dataUrl = await page.evaluate((fixtureKind) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = fixtureKind === 'signature' ? 900 : 1200;
+    canvas.height = fixtureKind === 'signature' ? 320 : 1500;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not create fixture canvas.');
+    if (fixtureKind === 'signature') {
+      context.fillStyle = '#f4f1ea';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.strokeStyle = '#1a1a1a';
+      context.lineWidth = 8;
+      context.beginPath();
+      context.moveTo(40, 180);
+      context.bezierCurveTo(180, 40, 280, 260, 420, 140);
+      context.bezierCurveTo(540, 40, 680, 240, 860, 120);
+      context.stroke();
+    } else {
+      const pixels = context.createImageData(canvas.width, canvas.height);
+      let seed = 91;
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        seed = (seed * 48271) % 2147483647;
+        const x = (i / 4) % canvas.width;
+        const y = Math.floor(i / 4 / canvas.width);
+        pixels.data[i] = 40 + (x % 180) + (seed % 30);
+        pixels.data[i + 1] = 70 + (y % 140) + (seed % 20);
+        pixels.data[i + 2] = 90 + ((x + y) % 100);
+        pixels.data[i + 3] = 255;
+      }
+      context.putImageData(pixels, 0, 0);
+      context.fillStyle = '#f2c7a5';
+      context.beginPath();
+      context.ellipse(600, 620, 280, 360, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }, kind);
+  return Buffer.from(dataUrl.split(',')[1], 'base64');
+}
+
+async function resizeAndRead(page: Page, path: string, file: Buffer, name: string) {
+  await page.goto(path);
+  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/jpeg', buffer: file });
+  await page.getByRole('button', { name: 'Resize to KB' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Final size');
+  const text = await page.locator('.compressStats').innerText();
+  const kb = Number(text.match(/Final size\s+([\d.]+)\s+KB/)?.[1]);
+  const bytes = Number(text.match(/Bytes\s+(\d+)/)?.[1]);
+  return { kb, bytes, text };
+}
+
+test('KB resizer hits 10, 20, 50 and 100 KB and a 10-20 KB signature', async ({ page }) => {
+  test.setTimeout(120_000);
+  const photo = await photoFixture(page, 'photo');
+  const signature = await photoFixture(page, 'signature');
+
+  await page.goto('/image-resizer-kb');
+  await expect(page.getByRole('heading', { level: 1, name: 'Resize a photo or signature to a KB size.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/image-resizer-kb');
+
+  for (const target of [10, 20, 50, 100]) {
+    await page.goto('/image-resizer-kb');
+    await page.locator('input[type="file"]').setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await page.getByLabel('Minimum KB').fill('');
+    await page.getByLabel('Maximum KB').fill(String(target));
+    await page.getByRole('button', { name: 'Resize to KB' }).click();
+    await expect(page.locator('.compressStats')).toContainText('Final size');
+    const bytes = Number((await page.locator('.compressStats').innerText()).match(/Bytes\s+(\d+)/)?.[1]);
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThanOrEqual(target * 1024);
+    expect(bytes).toBeGreaterThan(target * 1024 * 0.9);
+  }
+
+  const signed = await resizeAndRead(page, '/resize-signature-20kb', signature, 'signature.jpg');
+  expect(signed.bytes).toBeGreaterThanOrEqual(10 * 1024);
+  expect(signed.bytes).toBeLessThanOrEqual(20 * 1024);
+
+  await page.goto('/resize-signature-20kb');
+  await page.locator('input[type="file"]').setInputFiles('tests/fixtures/signature.png');
+  await page.getByRole('button', { name: 'Resize to KB' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Final size');
+  const realSignatureBytes = Number((await page.locator('.compressStats').innerText()).match(/Bytes\s+(\d+)/)?.[1]);
+  expect(realSignatureBytes).toBeGreaterThanOrEqual(10 * 1024);
+  expect(realSignatureBytes).toBeLessThanOrEqual(20 * 1024);
+
+  await page.goto('/resize-image-to-20kb');
+  await expect(page.getByRole('heading', { level: 1, name: 'Resize an image to 20KB.' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Resize to KB' })).toBeVisible();
+});

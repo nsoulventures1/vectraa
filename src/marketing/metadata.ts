@@ -3,6 +3,7 @@ import { HOME_FAQS } from './faq';
 import type { InfoPage } from './info';
 import type { LandingPage } from './landing';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd, type SchemaPage } from './schema';
+import type { ResizerPage } from './resizer';
 import type { SvgToolPage } from './tools';
 
 const DEFAULT_TITLE = 'Vectraa — Free JPG, PNG & WebP to SVG Vector Converter';
@@ -17,6 +18,7 @@ export type MetadataTarget = {
   guide?: GuidePage | null;
   info?: InfoPage | null;
   tool?: SvgToolPage | null;
+  resizer?: ResizerPage | null;
   notFound?: boolean;
 };
 
@@ -71,6 +73,16 @@ export function pageModel(target: MetadataTarget): SchemaPage {
       faqs: target.tool.faqs,
     };
   }
+  if (target.resizer) {
+    return {
+      kind: 'tool',
+      path: target.resizer.path,
+      title: target.resizer.title,
+      description: target.resizer.description,
+      heading: target.resizer.heading,
+      faqs: target.resizer.faqs,
+    };
+  }
   return {
     kind: 'home',
     path: '/',
@@ -120,5 +132,5 @@ export function applyPageMetadata(target: MetadataTarget | LandingPage | GuidePa
 
 function isMetadataTarget(value: MetadataTarget | LandingPage | GuidePage | null): value is MetadataTarget {
   if (!value) return false;
-  return 'landing' in value || 'guide' in value || 'info' in value || 'tool' in value || 'notFound' in value;
+  return 'landing' in value || 'guide' in value || 'info' in value || 'tool' in value || 'resizer' in value || 'notFound' in value;
 }

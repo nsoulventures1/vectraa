@@ -20,9 +20,17 @@
 .exportExtras { display: flex; flex-direction: column; gap: 8px; }
 .exportExtras nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .exportExtras a, .exportExtras button { border: 1px solid #d5dfd6; background: #fff; color: #244c32; border-radius: 999px; min-height: 36px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.presetRow { border-top: 0; padding: 0; width: 100%; }
+.checkLabel { flex-direction: row !important; align-items: center; gap: 8px !important; min-height: 40px; }
+.resizeControls .actions { display: flex; gap: 8px; }
+.resizeControls .actions button { white-space: nowrap; }
 @media (max-width: 760px) {
   .toolStudio { grid-template-columns: 1fr; padding: 0 14px; }
   .toolCard { min-height: 320px; }
+  .resizerPage .toolCard { min-height: 220px; }
+  .resizerPage .hero { padding-bottom: 8px; }
   .toolControls, .toolNext { padding: 0 14px; }
   .svgCode { min-height: 220px; }
+  .resizeControls .actions { width: 100%; }
+  .resizeControls .actions button { flex: 1; min-height: 44px; }
 }
