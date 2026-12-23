@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INFO_PAGES } from './info';
 import { LANDING_PAGES, currentLandingPage, inlineLinkSegments } from './landing';
 import { AFFILIATE_DISCLOSURE, AMAZON_ASSOCIATE_TAG, CREATIVE_FABRICA_URL, GUIDE_PAGES, currentGuidePage } from './guides';
+import { currentSvgToolPage, SVG_TOOL_PAGES } from './tools';
 
 describe('SEO landing pages', () => {
   it('defines unique paths, titles and descriptions', () => {
@@ -28,6 +29,19 @@ describe('SEO landing pages', () => {
       ...LANDING_PAGES.map((page) => page.path),
       ...GUIDE_PAGES.map((page) => page.path),
       ...INFO_PAGES.map((page) => page.path),
+      ...SVG_TOOL_PAGES.map((page) => page.path),
+      '/image-resizer-kb',
+      '/resize-image-to-20kb',
+      '/resize-image-to-50kb',
+      '/resize-image-to-100kb',
+      '/resize-signature-20kb',
+      '/svg-to-dxf',
+      '/png-to-dxf',
+      '/heic-to-jpg',
+      '/heic-to-png',
+      '/image-to-pdf',
+      '/jpg-to-pdf',
+      '/png-to-pdf',
     ]);
     const expected = [
       {
@@ -231,5 +245,21 @@ describe('search-focused guides', () => {
   it('normalizes guide trailing slashes', () => {
     expect(currentGuidePage('/guides/convert-logo-to-svg/')?.path).toBe('/guides/convert-logo-to-svg');
     expect(currentGuidePage('/guides/unknown')).toBeNull();
+  });
+});
+
+describe('SVG toolkit pages', () => {
+  it('gives each tool a unique crawlable page with FAQs', () => {
+    expect(SVG_TOOL_PAGES).toHaveLength(4);
+    expect(new Set(SVG_TOOL_PAGES.map((page) => page.path)).size).toBe(4);
+    expect(new Set(SVG_TOOL_PAGES.map((page) => page.title)).size).toBe(4);
+    for (const page of SVG_TOOL_PAGES) {
+      expect(page.title).toContain('Vectraa');
+      expect(page.description.length).toBeGreaterThan(80);
+      expect(page.faqs.length).toBeGreaterThanOrEqual(4);
+      expect(page.lastmod).toBe('2026-12-23');
+    }
+    expect(currentSvgToolPage('/svg-to-png/')?.path).toBe('/svg-to-png');
+    expect(currentSvgToolPage('/unknown')).toBeNull();
   });
 });

@@ -1,0 +1,40 @@
+.toolHero { margin-bottom: 22px; }
+.toolStudio { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 24px; }
+.toolCard { min-height: 430px; background: #fff; border: 1px solid #dce3dc; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 40px #233a2c0b; display: flex; flex-direction: column; }
+.toolCard .drop, .toolCard .empty, .toolCard .canvas { flex: 1; }
+.svgCode { width: 100%; min-height: 280px; flex: 1; border: 0; resize: vertical; padding: 16px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #1b2820; background: #fbfcfb; }
+.toolSamples { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid #e6eae6; }
+.toolSamples button, .toolNext nav a { border: 1px solid #d5dfd6; background: #fff; color: #244c32; border-radius: 999px; min-height: 36px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.toolControls { max-width: 1180px; margin: 16px auto 0; padding: 0 24px; display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
+.toolControls label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; font-weight: 800; color: #526157; }
+.toolControls input, .toolControls select { min-height: 40px; border: 1px solid #d9e0da; border-radius: 10px; padding: 0 10px; background: #fff; color: #17211b; }
+.toolControls input[type="color"] { padding: 4px; width: 52px; }
+.toolMeta { width: 100%; margin: 0; font-size: 12px; color: #526157; }
+.toolColors { display: flex; gap: 6px; align-items: center; min-height: 40px; }
+.toolColors button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #d3ddd4; cursor: pointer; }
+.toolColors button.selected { outline: 3px solid #a9c9b5; outline-offset: 2px; }
+.compressStats { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; width: 100%; padding: 14px 16px; border: 1px solid #dfe5df; background: #fff; border-radius: 12px; font-size: 13px; color: #526157; }
+.compressStats b { color: #1f5536; }
+.pdfOrder { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.pdfOrder li { display: grid; grid-template-columns: 48px 1fr auto auto; gap: 8px; align-items: center; padding: 8px; border: 1px solid #dfe5df; border-radius: 10px; background: #fff; }
+.pdfOrder img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
+.pdfOrder button { border: 1px solid #d5ddd6; background: #f7f8f5; border-radius: 8px; padding: 6px 8px; }
+.toolNext { max-width: 1132px; margin: 22px auto 0; padding: 0 24px; }
+.toolNext nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.exportExtras { display: flex; flex-direction: column; gap: 8px; }
+.exportExtras nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.exportExtras a, .exportExtras button { border: 1px solid #d5dfd6; background: #fff; color: #244c32; border-radius: 999px; min-height: 36px; padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.presetRow { border-top: 0; padding: 0; width: 100%; }
+.checkLabel { flex-direction: row !important; align-items: center; gap: 8px !important; min-height: 40px; }
+.resizeControls .actions { display: flex; gap: 8px; }
+.resizeControls .actions button, .toolControls .actions button { white-space: nowrap; }
+@media (max-width: 760px) {
+  .toolStudio { grid-template-columns: 1fr; padding: 0 14px; }
+  .toolCard { min-height: 320px; }
+  .resizerPage .toolCard { min-height: 220px; }
+  .resizerPage .hero { padding-bottom: 8px; }
+  .toolControls, .toolNext { padding: 0 14px; }
+  .svgCode { min-height: 220px; }
+  .resizeControls .actions { width: 100%; }
+  .resizeControls .actions button { flex: 1; min-height: 44px; }
+}

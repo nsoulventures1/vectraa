@@ -3,6 +3,11 @@ import { HOME_FAQS } from './faq';
 import type { InfoPage } from './info';
 import type { LandingPage } from './landing';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd, type SchemaPage } from './schema';
+import type { DxfPage } from './dxf';
+import type { HeicPage } from './heic';
+import type { ImagePdfPage } from './imagePdf';
+import type { ResizerPage } from './resizer';
+import type { SvgToolPage } from './tools';
 
 const DEFAULT_TITLE = 'Vectraa — Free JPG, PNG & WebP to SVG Vector Converter';
 export const HOME_DESCRIPTION = 'Free image to SVG converter that runs in your browser. Trace messy photos of logos, stamps and signatures. Your image is never uploaded.';
@@ -15,6 +20,11 @@ export type MetadataTarget = {
   landing?: LandingPage | null;
   guide?: GuidePage | null;
   info?: InfoPage | null;
+  tool?: SvgToolPage | null;
+  resizer?: ResizerPage | null;
+  dxf?: DxfPage | null;
+  heic?: HeicPage | null;
+  imagePdf?: ImagePdfPage | null;
   notFound?: boolean;
 };
 
@@ -57,6 +67,56 @@ export function pageModel(target: MetadataTarget): SchemaPage {
       description: target.landing.description,
       heading: target.landing.heading,
       faqs: target.landing.faqs ?? HOME_FAQS,
+    };
+  }
+  if (target.tool) {
+    return {
+      kind: 'tool',
+      path: target.tool.path,
+      title: target.tool.title,
+      description: target.tool.description,
+      heading: target.tool.heading,
+      faqs: target.tool.faqs,
+    };
+  }
+  if (target.imagePdf) {
+    return {
+      kind: 'tool',
+      path: target.imagePdf.path,
+      title: target.imagePdf.title,
+      description: target.imagePdf.description,
+      heading: target.imagePdf.heading,
+      faqs: target.imagePdf.faqs,
+    };
+  }
+  if (target.heic) {
+    return {
+      kind: 'tool',
+      path: target.heic.path,
+      title: target.heic.title,
+      description: target.heic.description,
+      heading: target.heic.heading,
+      faqs: target.heic.faqs,
+    };
+  }
+  if (target.dxf) {
+    return {
+      kind: 'tool',
+      path: target.dxf.path,
+      title: target.dxf.title,
+      description: target.dxf.description,
+      heading: target.dxf.heading,
+      faqs: target.dxf.faqs,
+    };
+  }
+  if (target.resizer) {
+    return {
+      kind: 'tool',
+      path: target.resizer.path,
+      title: target.resizer.title,
+      description: target.resizer.description,
+      heading: target.resizer.heading,
+      faqs: target.resizer.faqs,
     };
   }
   return {
@@ -108,5 +168,5 @@ export function applyPageMetadata(target: MetadataTarget | LandingPage | GuidePa
 
 function isMetadataTarget(value: MetadataTarget | LandingPage | GuidePage | null): value is MetadataTarget {
   if (!value) return false;
-  return 'landing' in value || 'guide' in value || 'info' in value || 'notFound' in value;
+  return 'landing' in value || 'guide' in value || 'info' in value || 'tool' in value || 'resizer' in value || 'dxf' in value || 'heic' in value || 'imagePdf' in value || 'notFound' in value;
 }

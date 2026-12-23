@@ -16,6 +16,34 @@
 - [Signature to SVG](https://vectraa.com/signature-to-svg): Trace a scanned signature with the signature preset.
 - [Line art vectorizer](https://vectraa.com/line-art-vectorizer): Convert drawings, outlines, and signatures.
 
+## SVG toolkit
+
+- [SVG to PNG](https://vectraa.com/svg-to-png): Convert SVG to PNG in the browser with size and background options.
+- [SVG to PDF](https://vectraa.com/svg-to-pdf): Convert SVG to a one-page PDF on the device.
+- [SVG viewer and editor](https://vectraa.com/svg-editor): View, paste and edit SVG markup with a live preview.
+- [SVG compressor](https://vectraa.com/svg-compressor): Optimize SVG markup and compare before and after size.
+- [SVG to DXF](https://vectraa.com/svg-to-dxf): Convert SVG paths to R12 DXF for laser, CNC and cutting machines.
+- [PNG to DXF](https://vectraa.com/png-to-dxf): Trace a PNG, JPG or WebP, then download DXF.
+
+## HEIC converter
+
+- [HEIC to JPG](https://vectraa.com/heic-to-jpg): Batch convert iPhone HEIC photos to JPG in the browser.
+- [HEIC to PNG](https://vectraa.com/heic-to-png): Batch convert HEIC photos to PNG in the browser.
+
+## Image to PDF
+
+- [Image to PDF](https://vectraa.com/image-to-pdf): Combine JPG and PNG images into one PDF in the browser.
+- [JPG to PDF](https://vectraa.com/jpg-to-pdf): Convert JPG photos to one PDF.
+- [PNG to PDF](https://vectraa.com/png-to-pdf): Convert PNG images to one PDF.
+
+## KB resizer
+
+- [Resize image in KB](https://vectraa.com/image-resizer-kb): Resize a photo or signature to a KB target in the browser.
+- [Resize image to 20KB](https://vectraa.com/resize-image-to-20kb): Land a photo at or under 20KB.
+- [Resize image to 50KB](https://vectraa.com/resize-image-to-50kb): Land a photo in a 20–50KB form range.
+- [Resize image to 100KB](https://vectraa.com/resize-image-to-100kb): Land a photo or signature at or under 100KB.
+- [Resize signature to 20KB](https://vectraa.com/resize-signature-20kb): Prepare a 10–20KB signature JPEG.
+
 ## Guides
 
 - [Convert a logo to SVG](https://vectraa.com/guides/convert-logo-to-svg)
@@ -34,7 +62,9 @@
 - Supports JPG, PNG, and WebP inputs up to 20 MB.
 - Includes adaptive best-of-three tracing, Logo Rescue, before/after comparison, vector health checks, and purpose-aware export guidance.
 - Core conversion is processed locally in the browser. The image is not uploaded.
-- No account and no watermark are required for basic conversion.
+- SVG toolkit pages also run locally. SVG files are not uploaded, and those tools have no daily cap.
+- The KB photo and signature resizer also runs locally. Photos are not uploaded, and there is no daily cap.
+- No account and no watermark are required for conversion or the SVG tools.
 
 ## Canonical site
 

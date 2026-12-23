@@ -5,7 +5,7 @@ export const OG_IMAGE_PATH = '/og-image.png';
 export const OG_IMAGE_URL = `${SITE_ORIGIN}${OG_IMAGE_PATH}`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export type SchemaKind = 'home' | 'landing' | 'guide' | 'info' | 'not-found';
+export type SchemaKind = 'home' | 'landing' | 'tool' | 'guide' | 'info' | 'not-found';
 
 export type SchemaPage = {
   kind: SchemaKind;
@@ -54,7 +54,7 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
     },
   ];
 
-  if (page.kind === 'home' || page.kind === 'landing') {
+  if (page.kind === 'home' || page.kind === 'landing' || page.kind === 'tool') {
     graph.push({
       '@type': ['WebApplication', 'SoftwareApplication'],
       '@id': applicationId,
@@ -78,6 +78,10 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
         'PNG to SVG for Cricut',
         'Vector health score before download',
         'Private conversion with no upload',
+        'SVG to PNG',
+        'SVG to PDF',
+        'SVG viewer and editor',
+        'SVG compressor',
       ],
     });
   }
@@ -91,7 +95,7 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
     isPartOf: { '@id': websiteId },
     primaryImageOfPage: { '@type': 'ImageObject', url: OG_IMAGE_URL, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT },
   };
-  if (page.kind === 'home' || page.kind === 'landing') webPage.about = { '@id': applicationId };
+  if (page.kind === 'home' || page.kind === 'landing' || page.kind === 'tool') webPage.about = { '@id': applicationId };
   graph.push(webPage);
 
   if (page.kind === 'guide') {

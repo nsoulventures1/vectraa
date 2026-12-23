@@ -23,6 +23,11 @@ export const INFO_PAGES: InfoPage[] = [
         heading: 'What stays on your device',
         paragraphs: [
           'The JPG, PNG or WebP you open is decoded and traced in your browser. Vectraa does not receive that image, and it does not receive the SVG. Closing the tab discards the picture from the converter.',
+          'SVG to PNG, SVG to PDF, the SVG viewer and editor, and the SVG compressor also run in your browser. An SVG you open for those tools is not uploaded.',
+          'The photo and signature KB resizer also runs in your browser. A photo you open there is not uploaded.',
+          'SVG to DXF and PNG to DXF also run in your browser. An SVG or image you open for those tools is not uploaded.',
+          'HEIC to JPG and HEIC to PNG also run in your browser. A photo you open there is not uploaded. The HEIC decoder is served from Vectraa as a separate LGPL-3.0 file.',
+          'Image to PDF, JPG to PDF and PNG to PDF also run in your browser. An image you open there is not uploaded.',
           'Conversion does not require an account, and the downloaded SVG has no watermark.',
         ],
       },
@@ -81,7 +86,7 @@ export const INFO_PAGES: InfoPage[] = [
       {
         heading: 'Where to start',
         paragraphs: [
-          'Open the converter and drop in a PNG, JPG or WebP. Guides cover converting a logo, choosing PNG or SVG for print, preparing a file for Cricut or laser cutting, and reducing SVG nodes after a trace.',
+          'Open the converter and drop in a PNG, JPG or WebP. After you have an SVG, you can convert it to PNG or PDF, view and edit the markup, or compress the file. Guides cover converting a logo, choosing PNG or SVG for print, preparing a file for Cricut or laser cutting, and reducing SVG nodes after a trace.',
         ],
       },
     ],

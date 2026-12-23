@@ -27,7 +27,7 @@ describe('indexable routes', () => {
   it('lists privacy, about and the new converters once each', () => {
     const paths = indexableRoutes().map((route) => route.path);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative']) {
+    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative', '/svg-to-png', '/svg-to-pdf', '/svg-editor', '/svg-compressor', '/image-resizer-kb', '/resize-image-to-20kb', '/resize-image-to-50kb', '/resize-image-to-100kb', '/resize-signature-20kb', '/svg-to-dxf', '/png-to-dxf', '/heic-to-jpg', '/heic-to-png', '/image-to-pdf', '/jpg-to-pdf', '/png-to-pdf']) {
       expect(paths).toContain(path);
     }
     expect(paths).not.toContain('/404');
@@ -48,6 +48,19 @@ describe('indexable routes', () => {
     expect(xml).toContain('https://vectraa.com/photo-of-logo-to-svg');
     expect(xml).toContain('https://vectraa.com/privacy');
     expect(xml).toContain('https://vectraa.com/about');
+    expect(xml).toContain('https://vectraa.com/svg-to-png');
+    expect(xml).toContain('https://vectraa.com/svg-to-pdf');
+    expect(xml).toContain('https://vectraa.com/svg-editor');
+    expect(xml).toContain('https://vectraa.com/svg-compressor');
+    expect(xml).toContain('https://vectraa.com/image-resizer-kb');
+    expect(xml).toContain('https://vectraa.com/resize-signature-20kb');
+    expect(xml).toContain('https://vectraa.com/svg-to-dxf');
+    expect(xml).toContain('https://vectraa.com/png-to-dxf');
+    expect(xml).toContain('https://vectraa.com/heic-to-jpg');
+    expect(xml).toContain('https://vectraa.com/heic-to-png');
+    expect(xml).toContain('https://vectraa.com/image-to-pdf');
+    expect(xml).toContain('https://vectraa.com/jpg-to-pdf');
+    expect(xml).toContain('https://vectraa.com/png-to-pdf');
     expect(xml).not.toContain('2026-10-05');
     expect(new Set(routes.map((route) => route.lastmod)).size).toBeGreaterThan(1);
     for (const route of routes) {
@@ -165,8 +178,14 @@ describe('prerendered HTML', () => {
     }
     for (const page of renderedDocuments()) {
       if (page.kind === 'guide') continue;
-      expect(page.body).not.toContain('affiliateDisclosure');
       expect(page.body).not.toContain('amazon.in');
+      if (page.path === '/svg-to-dxf' || page.path === '/png-to-dxf') {
+        expect(page.body).toContain('affiliateDisclosure');
+        expect(page.body).toContain('https://www.creativefabrica.com/ref/30517372/');
+        expect(page.body).toContain('rel="sponsored nofollow noopener"');
+        continue;
+      }
+      expect(page.body).not.toContain('affiliateDisclosure');
       expect(page.body).not.toContain('creativefabrica.com');
     }
     const stamp = renderedDocuments().find((page) => page.path === '/stamp-to-svg');
@@ -220,6 +239,17 @@ describe('prerendered HTML', () => {
     const privacy = renderedDocuments().find((page) => page.path === '/privacy');
     expect(privacy?.body.toLowerCase()).toContain('never leave the browser');
     expect(INFO_PAGES).toHaveLength(2);
+    for (const path of ['/svg-to-png', '/svg-to-pdf', '/svg-editor', '/svg-compressor']) {
+      const tool = renderedDocuments().find((page) => page.path === path);
+      expect(tool?.kind).toBe('tool');
+      expect(tool?.body).toContain('<h1>');
+      expect(tool?.body).toContain('class="faqList"');
+      expect(tool?.body).toContain('href="/svg-to-png"');
+      expect(tool?.body).toContain('Drop an SVG here');
+      expect(tool?.description.length).toBeGreaterThan(80);
+    }
+    expect(home?.body).toContain('href="/svg-to-png"');
+    expect(home?.body).toContain('SVG TOOLKIT');
   });
 
   it('renders a 404 document without treating it as the homepage', () => {

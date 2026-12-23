@@ -404,3 +404,207 @@ test('dark flat-colour emblems use the clean logo tracer without band seams or p
   const fills = new Set([...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).join(',')));
   expect(fills.size, `Flat emblem exceeded its bounded specialist palette: ${JSON.stringify([...fills])}`).toBeLessThanOrEqual(6);
 });
+
+test('SVG toolkit pages convert, edit and compress sample artwork', async ({ page }) => {
+  await page.goto('/svg-to-png');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to PNG converter.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sample mark' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  const pngDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PNG' }).click();
+  const png = await pngDownload;
+  expect(png.suggestedFilename()).toMatch(/\.png$/);
+
+  await page.goto('/svg-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to PDF converter.' })).toBeVisible();
+  await page.getByRole('button', { name: 'SVG with text' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  const pdfDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const pdf = await pdfDownload;
+  expect(pdf.suggestedFilename()).toMatch(/\.pdf$/);
+
+  await page.goto('/svg-editor');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG viewer and editor.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Complex stamp' }).click();
+  await expect(page.getByAltText('SVG preview')).toBeVisible();
+  await page.getByLabel('SVG width').fill('320');
+  await page.getByLabel('SVG height').fill('320');
+  await page.getByRole('button', { name: 'Apply size' }).click();
+  await expect(page.locator('.svgCode')).toHaveValue(/width="320"/);
+
+  await page.goto('/svg-compressor');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG compressor and optimizer.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Complex stamp' }).click();
+  await expect(page.locator('.compressStats')).toContainText('before');
+  await expect(page.getByRole('button', { name: 'Download optimized SVG' })).toBeVisible();
+});
+
+async function photoFixture(page: Page, kind: 'photo' | 'signature'): Promise<Buffer> {
+  const dataUrl = await page.evaluate((fixtureKind) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = fixtureKind === 'signature' ? 900 : 1200;
+    canvas.height = fixtureKind === 'signature' ? 320 : 1500;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not create fixture canvas.');
+    if (fixtureKind === 'signature') {
+      context.fillStyle = '#f4f1ea';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.strokeStyle = '#1a1a1a';
+      context.lineWidth = 8;
+      context.beginPath();
+      context.moveTo(40, 180);
+      context.bezierCurveTo(180, 40, 280, 260, 420, 140);
+      context.bezierCurveTo(540, 40, 680, 240, 860, 120);
+      context.stroke();
+    } else {
+      const pixels = context.createImageData(canvas.width, canvas.height);
+      let seed = 91;
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        seed = (seed * 48271) % 2147483647;
+        const x = (i / 4) % canvas.width;
+        const y = Math.floor(i / 4 / canvas.width);
+        pixels.data[i] = 40 + (x % 180) + (seed % 30);
+        pixels.data[i + 1] = 70 + (y % 140) + (seed % 20);
+        pixels.data[i + 2] = 90 + ((x + y) % 100);
+        pixels.data[i + 3] = 255;
+      }
+      context.putImageData(pixels, 0, 0);
+      context.fillStyle = '#f2c7a5';
+      context.beginPath();
+      context.ellipse(600, 620, 280, 360, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }, kind);
+  return Buffer.from(dataUrl.split(',')[1], 'base64');
+}
+
+async function resizeAndRead(page: Page, path: string, file: Buffer, name: string) {
+  await page.goto(path);
+  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'image/jpeg', buffer: file });
+  await page.getByRole('button', { name: 'Resize to KB' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Final size');
+  const text = await page.locator('.compressStats').innerText();
+  const kb = Number(text.match(/Final size\s+([\d.]+)\s+KB/)?.[1]);
+  const bytes = Number(text.match(/Bytes\s+(\d+)/)?.[1]);
+  return { kb, bytes, text };
+}
+
+test('KB resizer hits 10, 20, 50 and 100 KB and a 10-20 KB signature', async ({ page }) => {
+  test.setTimeout(120_000);
+  const photo = await photoFixture(page, 'photo');
+  const signature = await photoFixture(page, 'signature');
+
+  await page.goto('/image-resizer-kb');
+  await expect(page.getByRole('heading', { level: 1, name: 'Resize a photo or signature to a KB size.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/image-resizer-kb');
+
+  for (const target of [10, 20, 50, 100]) {
+    await page.goto('/image-resizer-kb');
+    await page.locator('input[type="file"]').setInputFiles({ name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await page.getByLabel('Minimum KB').fill('');
+    await page.getByLabel('Maximum KB').fill(String(target));
+    await page.getByRole('button', { name: 'Resize to KB' }).click();
+    await expect(page.locator('.compressStats')).toContainText('Final size');
+    const bytes = Number((await page.locator('.compressStats').innerText()).match(/Bytes\s+(\d+)/)?.[1]);
+    expect(bytes).toBeGreaterThan(0);
+    expect(bytes).toBeLessThanOrEqual(target * 1024);
+    expect(bytes).toBeGreaterThan(target * 1024 * 0.9);
+  }
+
+  const signed = await resizeAndRead(page, '/resize-signature-20kb', signature, 'signature.jpg');
+  expect(signed.bytes).toBeGreaterThanOrEqual(10 * 1024);
+  expect(signed.bytes).toBeLessThanOrEqual(20 * 1024);
+
+  await page.goto('/resize-signature-20kb');
+  await page.locator('input[type="file"]').setInputFiles('tests/fixtures/signature.png');
+  await page.getByRole('button', { name: 'Resize to KB' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Final size');
+  const realSignatureBytes = Number((await page.locator('.compressStats').innerText()).match(/Bytes\s+(\d+)/)?.[1]);
+  expect(realSignatureBytes).toBeGreaterThanOrEqual(10 * 1024);
+  expect(realSignatureBytes).toBeLessThanOrEqual(20 * 1024);
+
+  await page.goto('/resize-image-to-20kb');
+  await expect(page.getByRole('heading', { level: 1, name: 'Resize an image to 20KB.' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Resize to KB' })).toBeVisible();
+});
+
+test('SVG to DXF downloads an R12 file and the converter offers DXF', async ({ page }) => {
+  await page.goto('/svg-to-dxf');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to DXF converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/svg-to-dxf');
+  await page.locator('input[type="file"]').setInputFiles('public/examples/jpg-logo.svg');
+  await expect(page.getByAltText('Artwork preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Convert to DXF' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Entities');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download DXF' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.dxf$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const dxf = Buffer.concat(chunks).toString('utf8');
+  expect(dxf).toContain('AC1009');
+  expect(dxf).toContain('CIRCLE');
+
+  await page.goto('/png-to-dxf');
+  await expect(page.getByRole('heading', { level: 1, name: 'PNG to DXF converter.' })).toBeVisible();
+});
+
+test('HEIC to JPG converts a sample photo and HEIC to PNG page loads', async ({ page }) => {
+  await page.goto('/heic-to-jpg');
+  await expect(page.getByRole('heading', { level: 1, name: 'HEIC to JPG converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/heic-to-jpg');
+  await page.locator('input[type="file"]').setInputFiles('tests/fixtures/sample.heic');
+  await expect(page.getByAltText('Converted photo preview')).toBeVisible({ timeout: 30000 });
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.jpg$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const jpg = Buffer.concat(chunks);
+  expect(jpg[0]).toBe(0xff);
+  expect(jpg[1]).toBe(0xd8);
+
+  await page.goto('/heic-to-png');
+  await expect(page.getByRole('heading', { level: 1, name: 'HEIC to PNG converter.' })).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles(['tests/fixtures/sample.heic', 'tests/fixtures/sample.heic']);
+  await expect(page.locator('.compressStats')).toContainText('Converted');
+  const zipPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download ZIP' }).click();
+  const zip = await zipPromise;
+  expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+});
+
+test('image to PDF combines a JPG and a PNG and the related pages load', async ({ page }) => {
+  await page.goto('/image-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'Image to PDF converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/image-to-pdf');
+  await page.locator('input[type="file"]').setInputFiles(['public/examples/jpg-logo.jpg', 'public/examples/nsoul-stamp.png']);
+  await expect(page.getByText('2 pages')).toBeVisible();
+  await page.getByRole('button', { name: 'Move nsoul-stamp.png up' }).click();
+  await expect(page.locator('.pdfOrder li').first()).toContainText('nsoul-stamp.png');
+  await page.getByLabel('Page size').selectOption('letter');
+  await page.getByLabel('Orientation').selectOption('landscape');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('images.pdf');
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const pdf = Buffer.concat(chunks).toString('latin1');
+  expect(pdf.startsWith('%PDF-1.4')).toBe(true);
+  expect(pdf).toContain('/Count 2');
+  expect(pdf).toContain('/MediaBox [0 0 792 612]');
+
+  await page.goto('/jpg-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'JPG to PDF converter.' })).toBeVisible();
+  await page.goto('/png-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'PNG to PDF converter.' })).toBeVisible();
+});
