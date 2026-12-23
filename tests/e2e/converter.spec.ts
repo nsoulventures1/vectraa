@@ -530,3 +530,26 @@ test('KB resizer hits 10, 20, 50 and 100 KB and a 10-20 KB signature', async ({ 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('button', { name: 'Resize to KB' })).toBeVisible();
 });
+
+test('SVG to DXF downloads an R12 file and the converter offers DXF', async ({ page }) => {
+  await page.goto('/svg-to-dxf');
+  await expect(page.getByRole('heading', { level: 1, name: 'SVG to DXF converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/svg-to-dxf');
+  await page.locator('input[type="file"]').setInputFiles('public/examples/jpg-logo.svg');
+  await expect(page.getByAltText('Artwork preview')).toBeVisible();
+  await page.getByRole('button', { name: 'Convert to DXF' }).click();
+  await expect(page.locator('.compressStats')).toContainText('Entities');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download DXF' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.dxf$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const dxf = Buffer.concat(chunks).toString('utf8');
+  expect(dxf).toContain('AC1009');
+  expect(dxf).toContain('CIRCLE');
+
+  await page.goto('/png-to-dxf');
+  await expect(page.getByRole('heading', { level: 1, name: 'PNG to DXF converter.' })).toBeVisible();
+});

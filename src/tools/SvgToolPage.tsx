@@ -269,6 +269,7 @@ export function SvgToolPage({ page }: { page: ToolPage }) {
         {page.id !== 'pdf' && <a href="/svg-to-pdf">Download as PDF</a>}
         {page.id !== 'editor' && <a href="/svg-editor">Edit this SVG</a>}
         {page.id !== 'compress' && <a href="/svg-compressor">Compress this SVG</a>}
+        <a href="/svg-to-dxf">SVG to DXF</a>
         <a href="/">Trace an image to SVG</a>
       </nav>
     </section>}
