@@ -4,6 +4,7 @@ import { LANDING_PAGES } from './landing';
 import { RESIZER_PAGES } from './resizer';
 import { DXF_PAGES } from './dxf';
 import { HEIC_PAGES } from './heic';
+import { IMAGE_PDF_PAGES } from './imagePdf';
 import { SVG_TOOL_PAGES } from './tools';
 
 /** Homepage copy last changed on this date. Other URLs carry their own lastmod. */
@@ -21,6 +22,7 @@ export function indexableRoutes(): IndexableRoute[] {
     ...SVG_TOOL_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
     ...DXF_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
     ...HEIC_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
+    ...IMAGE_PDF_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
     ...RESIZER_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
     ...GUIDE_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),
     ...INFO_PAGES.map((page) => ({ path: page.path, lastmod: page.lastmod })),

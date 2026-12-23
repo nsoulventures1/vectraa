@@ -30,6 +30,12 @@
 - [HEIC to JPG](https://vectraa.com/heic-to-jpg): Batch convert iPhone HEIC photos to JPG in the browser.
 - [HEIC to PNG](https://vectraa.com/heic-to-png): Batch convert HEIC photos to PNG in the browser.
 
+## Image to PDF
+
+- [Image to PDF](https://vectraa.com/image-to-pdf): Combine JPG and PNG images into one PDF in the browser.
+- [JPG to PDF](https://vectraa.com/jpg-to-pdf): Convert JPG photos to one PDF.
+- [PNG to PDF](https://vectraa.com/png-to-pdf): Convert PNG images to one PDF.
+
 ## KB resizer
 
 - [Resize image in KB](https://vectraa.com/image-resizer-kb): Resize a photo or signature to a KB target in the browser.

@@ -3,6 +3,7 @@ import { GUIDE_PAGES } from './guides';
 import { INFO_PAGES } from './info';
 import { DXF_PAGES } from './dxf';
 import { HEIC_PAGES } from './heic';
+import { IMAGE_PDF_PAGES } from './imagePdf';
 import { RESIZER_PAGES } from './resizer';
 import { SVG_TOOL_PAGES } from './tools';
 
@@ -58,6 +59,7 @@ function knownContentPaths(): Set<string> {
     ...RESIZER_PAGES.map((page) => page.path),
     ...DXF_PAGES.map((page) => page.path),
     ...HEIC_PAGES.map((page) => page.path),
+    ...IMAGE_PDF_PAGES.map((page) => page.path),
   ]);
 }
 

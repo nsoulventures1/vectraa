@@ -6,6 +6,7 @@ import { inlineLinkSegments, LANDING_PAGES, type LandingPage } from './landing';
 import { HOME_DESCRIPTION } from './metadata';
 import { DXF_PAGES, type DxfPage } from './dxf';
 import { HEIC_PAGES, type HeicPage } from './heic';
+import { IMAGE_PDF_PAGES, type ImagePdfPage } from './imagePdf';
 import { RESIZER_PAGES, type ResizerPage } from './resizer';
 import { SVG_TOOL_PAGES, type SvgToolPage } from './tools';
 
@@ -25,12 +26,17 @@ function header(links: Array<{ href: string; label: string }>): string {
 }
 
 function footer(): string {
-  return `<footer class="footer"><div><a class="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization and SVG tools. No account and no watermark.</p></div><nav><a href="/heic-to-jpg">HEIC to JPG</a><a href="/svg-to-dxf">SVG to DXF</a><a href="/image-resizer-kb">Resize in KB</a><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a></nav></footer>`;
+  return `<footer class="footer"><div><a class="brand" href="/">Vectraa<span>.</span></a><p>Private, browser-based image vectorization and SVG tools. No account and no watermark.</p></div><nav><a href="/image-to-pdf">Image to PDF</a><a href="/heic-to-jpg">HEIC to JPG</a><a href="/svg-to-dxf">SVG to DXF</a><a href="/image-resizer-kb">Resize in KB</a><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/#faq">FAQ</a><a href="/sitemap.xml">Sitemap</a></nav></footer>`;
 }
 
 function resizerDirectory(): string {
   const links = RESIZER_PAGES.map((page) => `<a href="${escapeHtml(page.path)}">${escapeHtml(page.heading)}</a>`).join('');
   return `<section class="contentSection converterDirectory"><span class="sectionKicker">KB RESIZER</span><h2>Resize a photo or signature to a form’s KB limit.</h2><nav>${links}</nav></section>`;
+}
+
+function imagePdfDirectory(): string {
+  const links = IMAGE_PDF_PAGES.map((page) => `<a href="${escapeHtml(page.path)}">${escapeHtml(page.heading)}</a>`).join('');
+  return `<section class="contentSection converterDirectory"><span class="sectionKicker">IMAGE TO PDF</span><h2>Combine JPG and PNG images into one PDF.</h2><nav>${links}</nav></section>`;
 }
 
 function heicDirectory(): string {
@@ -91,12 +97,12 @@ function homeSections(page: LandingPage | null): string {
 }
 
 export function renderHomeBody(): string {
-  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.</p></section>${studio()}${homeSections(null)}${toolkitDirectory()}${heicDirectory()}${resizerDirectory()}${footer()}</main>`;
+  return `${header([{ href: '#workspace', label: 'Workspace' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">FREE PRIVATE VECTOR STUDIO</p><h1>Anything <span>→</span> Vector.</h1><p class="lead">Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.</p></section>${studio()}${homeSections(null)}${toolkitDirectory()}${heicDirectory()}${imagePdfDirectory()}${resizerDirectory()}${footer()}</main>`;
 }
 
 export function renderLandingBody(page: LandingPage): string {
   const links = page.links ? `<p class="heroLinks">${inlineLinksHtml(page.links)}</p>` : '';
-  return `${header([{ href: '/', label: 'Converter' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p>${links}</section>${studio()}${homeSections(page)}${toolkitDirectory()}${heicDirectory()}${resizerDirectory()}${footer()}</main>`;
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/svg-to-dxf', label: 'SVG to DXF' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '#how-it-works', label: 'How it works' }, { href: '/about', label: 'About' }, { href: '/privacy', label: 'Privacy' }, { href: '#faq', label: 'FAQ' }])}<main><section class="hero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p>${links}</section>${studio()}${homeSections(page)}${toolkitDirectory()}${heicDirectory()}${imagePdfDirectory()}${resizerDirectory()}${footer()}</main>`;
 }
 
 function guideTools(page: GuidePage): string {
@@ -118,6 +124,12 @@ export function renderToolBody(page: SvgToolPage): string {
   const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}${section.tips ? `<ul>${section.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}</ul>` : ''}</section>`).join('');
   const related = page.related.map((link) => `<a href="${escapeHtml(link.path)}">${escapeHtml(link.label)}</a>`).join('');
   return `${header([{ href: '/', label: 'Converter' }, { href: '/image-resizer-kb', label: 'Resize in KB' }, { href: '/svg-to-png', label: 'SVG to PNG' }, { href: '/svg-to-pdf', label: 'SVG to PDF' }, { href: '/svg-editor', label: 'SVG editor' }, { href: '/svg-compressor', label: 'Compressor' }])}<main><section class="hero toolHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p></section>${toolStudio(page)}<section class="contentSection landingContent"><span class="sectionKicker">HOW THIS TOOL WORKS</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div><div class="guideBody landingArticle">${sections}</div></section>${faqBlock(page.faqs)}<section class="contentSection converterDirectory"><span class="sectionKicker">SVG TOOLKIT</span><h2>Other free SVG tools</h2><nav>${related}</nav></section>${resizerDirectory()}${footer()}</main>`;
+}
+
+export function renderImagePdfBody(page: ImagePdfPage): string {
+  const sections = page.sections.map((section) => `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}</section>`).join('');
+  const related = page.related.map((link) => `<a href="${escapeHtml(link.path)}">${escapeHtml(link.label)}</a>`).join('');
+  return `${header([{ href: '/', label: 'Converter' }, { href: '/image-to-pdf', label: 'Image to PDF' }, { href: '/jpg-to-pdf', label: 'JPG to PDF' }, { href: '/png-to-pdf', label: 'PNG to PDF' }, { href: '/privacy', label: 'Privacy' }])}<main><section class="hero toolHero"><p class="eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.heading)}</h1><p class="lead">${escapeHtml(page.lead)}</p></section><section class="toolStudio" aria-label="${escapeHtml(page.heading)}"><div class="toolCard"><div class="cardHead"><span>IMAGES</span></div><div class="drop"><span class="uploadIcon">↑</span><strong>Drop JPG or PNG images here</strong><small>Add several files. Drag a row to reorder. Processing stays in your browser.</small></div></div><div class="toolCard"><div class="cardHead"><span>PDF</span></div><div class="empty"><span>◇</span><strong>The first page will appear here</strong><small>A4, Letter or fit to the image.</small></div></div></section><section class="contentSection landingContent"><span class="sectionKicker">HOW THIS TOOL WORKS</span><h2>${escapeHtml(page.heading)}</h2><p class="sectionLead">${escapeHtml(page.intro)}</p><div class="contentGrid">${page.benefits.map((benefit, index) => `<article><b>0${index + 1}</b><h3>${escapeHtml(benefit.title)}</h3><p>${escapeHtml(benefit.body)}</p></article>`).join('')}</div><div class="guideBody landingArticle">${sections}</div></section>${faqBlock(page.faqs)}<section class="contentSection converterDirectory"><span class="sectionKicker">PDF TOOLS</span><h2>Related converters</h2><nav>${related}</nav></section>${footer()}</main>`;
 }
 
 export function renderHeicBody(page: HeicPage): string {
@@ -202,6 +214,18 @@ export function renderedDocuments(): RenderedDocument[] {
       description: page.description,
       heading: page.heading,
       body: renderToolBody(page),
+      kind: 'tool' as const,
+      faqs: page.faqs,
+      lastmod: page.lastmod,
+      robots: 'index,follow,max-image-preview:large',
+      ogType: 'website' as const,
+    })),
+    ...IMAGE_PDF_PAGES.map((page) => ({
+      path: page.path,
+      title: page.title,
+      description: page.description,
+      heading: page.heading,
+      body: renderImagePdfBody(page),
       kind: 'tool' as const,
       faqs: page.faqs,
       lastmod: page.lastmod,
