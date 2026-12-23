@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "npm install --no-save --force @neplex/vectorizer-wasm32-wasi@0.1.0",
-    "build": "tsc -b && vite build && vite-node scripts/prerender-landing-pages.ts",
+    "build": "tsc -b && vite build && node scripts/prepare-local-model.mjs && vite-node scripts/prerender-landing-pages.ts",
     "preview": "vite preview",
     "test": "vitest run src",
     "test:watch": "vitest src",
@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "2.111.0",
     "imagetracerjs": "1.2.6",
     "libheif-js": "1.23.7",
+    "onnxruntime-web": "1.22.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

@@ -154,7 +154,7 @@ test('describe draws into the workspace, traces on the device, and downloads thr
   await expect(page.getByRole('button', { name: 'Describe what you want' })).toBeEnabled();
   await expect(page.getByText('Soon')).toHaveCount(0);
   await page.getByRole('button', { name: 'Describe what you want' }).click();
-  await expect(page.getByText('Simple letter marks, symbols, common objects, animals, and simple scenes are drawn on this device. Other descriptions are sent to Vectraa to draw the image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
+  await expect(page.getByText('Simple letter marks, symbols, common objects, animals, and simple scenes are drawn on this device. Other descriptions are drawn on this device when the browser can run the drawing model. Otherwise the description is sent to Vectraa to draw the image. Tracing still happens on this device. Uploaded images are never sent.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Logo' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Stamp' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Line art' })).toBeVisible();

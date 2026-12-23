@@ -10,6 +10,7 @@ export function DescribeComposer({
   onPrompt,
   onStyle,
   onGenerate,
+  progress,
 }: {
   prompt: string;
   style: DescribeStyle;
@@ -18,6 +19,7 @@ export function DescribeComposer({
   onPrompt: (value: string) => void;
   onStyle: (style: DescribeStyle) => void;
   onGenerate: () => void;
+  progress?: string | null;
 }) {
   const ready = prompt.trim().length >= DESCRIBE_LIMITS.minPromptLength;
   return <form className="describe" onSubmit={(event) => { event.preventDefault(); if (!busy && !disabled && ready) onGenerate(); }}>
@@ -46,6 +48,7 @@ export function DescribeComposer({
         onClick={() => onStyle(item)}
       >{DESCRIBE_STYLE_LABEL[item]}</button>)}
     </div>
+    {progress && <p className="describeProgress" role="status">{progress}</p>}
     <p className="describePrivacy">{DESCRIBE_PRIVACY_NOTE}</p>
   </form>;
 }
