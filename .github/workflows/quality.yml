@@ -134,6 +134,16 @@ jobs:
           grep -q 'canonical" href="https://vectraa.com/heic-to-jpg"' dist/heic-to-jpg/index.html
           grep -q 'https://vectraa.com/heic-to-jpg' dist/sitemap.xml
           grep -q 'https://vectraa.com/heic-to-png' dist/sitemap.xml
+          test -f dist/image-to-pdf/index.html
+          test -f dist/jpg-to-pdf/index.html
+          test -f dist/png-to-pdf/index.html
+          grep -q '<h1>Image to PDF converter.</h1>' dist/image-to-pdf/index.html
+          grep -q '<h1>JPG to PDF converter.</h1>' dist/jpg-to-pdf/index.html
+          grep -q '<h1>PNG to PDF converter.</h1>' dist/png-to-pdf/index.html
+          grep -q 'canonical" href="https://vectraa.com/image-to-pdf"' dist/image-to-pdf/index.html
+          grep -q 'https://vectraa.com/image-to-pdf' dist/sitemap.xml
+          grep -q 'https://vectraa.com/jpg-to-pdf' dist/sitemap.xml
+          grep -q 'https://vectraa.com/png-to-pdf' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml

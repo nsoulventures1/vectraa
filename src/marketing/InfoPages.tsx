@@ -1,7 +1,7 @@
 import { GUIDE_PAGES } from './guides';
 import type { InfoPage } from './info';
 import { LANDING_PAGES } from './landing';
-import { HeicDirectory, ResizerDirectory, SiteFooter, ToolkitDirectory } from './SiteChrome';
+import { HeicDirectory, ImagePdfDirectory, ResizerDirectory, SiteFooter, ToolkitDirectory } from './SiteChrome';
 
 function Header() {
   return <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="/">Converter</a><a href="/svg-to-png">SVG to PNG</a><a href="/about">About</a><a href="/privacy">Privacy</a></nav><div className="privacy">Private by design · processed on your device</div></header>;
@@ -12,6 +12,7 @@ function Directories() {
     <section className="contentSection guideDirectory"><span className="sectionKicker">VECTOR LEARNING CENTER</span><h2>Get a better result before you export.</h2><div className="guideCards">{GUIDE_PAGES.map((guide) => <a key={guide.path} href={guide.path}><span>{guide.eyebrow}</span><strong>{guide.heading}</strong><small>{guide.readingTime}</small></a>)}</div></section>
     <ToolkitDirectory />
     <HeicDirectory />
+    <ImagePdfDirectory />
     <ResizerDirectory />
     <section className="contentSection converterDirectory"><span className="sectionKicker">EXPLORE CONVERTERS</span><h2>Start with the workflow that matches your artwork.</h2><nav>{LANDING_PAGES.map((page) => <a key={page.path} href={page.path}>{page.heading}</a>)}</nav></section>
   </>;

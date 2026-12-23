@@ -39,6 +39,9 @@ describe('SEO landing pages', () => {
       '/png-to-dxf',
       '/heic-to-jpg',
       '/heic-to-png',
+      '/image-to-pdf',
+      '/jpg-to-pdf',
+      '/png-to-pdf',
     ]);
     const expected = [
       {

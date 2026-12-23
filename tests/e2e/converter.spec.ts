@@ -580,3 +580,31 @@ test('HEIC to JPG converts a sample photo and HEIC to PNG page loads', async ({ 
   const zip = await zipPromise;
   expect(zip.suggestedFilename()).toMatch(/\.zip$/);
 });
+
+test('image to PDF combines a JPG and a PNG and the related pages load', async ({ page }) => {
+  await page.goto('/image-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'Image to PDF converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/image-to-pdf');
+  await page.locator('input[type="file"]').setInputFiles(['public/examples/jpg-logo.jpg', 'public/examples/nsoul-stamp.png']);
+  await expect(page.getByText('2 pages')).toBeVisible();
+  await page.getByRole('button', { name: 'Move nsoul-stamp.png up' }).click();
+  await expect(page.locator('.pdfOrder li').first()).toContainText('nsoul-stamp.png');
+  await page.getByLabel('Page size').selectOption('letter');
+  await page.getByLabel('Orientation').selectOption('landscape');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('images.pdf');
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const pdf = Buffer.concat(chunks).toString('latin1');
+  expect(pdf.startsWith('%PDF-1.4')).toBe(true);
+  expect(pdf).toContain('/Count 2');
+  expect(pdf).toContain('/MediaBox [0 0 792 612]');
+
+  await page.goto('/jpg-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'JPG to PDF converter.' })).toBeVisible();
+  await page.goto('/png-to-pdf');
+  await expect(page.getByRole('heading', { level: 1, name: 'PNG to PDF converter.' })).toBeVisible();
+});
