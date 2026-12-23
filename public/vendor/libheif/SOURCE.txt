@@ -1,0 +1,27 @@
+Vectraa HEIC decoder files
+
+These files are the unmodified libheif-js 1.23.7 browser build.
+libheif-js packages libheif and the libde265 HEVC decoder.
+License: GNU Lesser General Public License v3.0. See LICENSE in this folder.
+
+Commercial use is allowed by the LGPL. The LGPL does not allow hiding this
+library or preventing someone from replacing it. Vectraa loads
+libheif-bundle.mjs as its own file, separate from the application bundle.
+The two-file build, libheif.js and libheif.wasm, is published beside it.
+
+To replace the decoder, put a compatible libheif-js 1.23.7 build at
+/vendor/libheif/libheif-bundle.mjs. The page imports that path only when a
+HEIC or HEIF file is converted.
+
+Source:
+- https://github.com/catdad-experiments/libheif-js
+- https://github.com/strukturag/libheif
+- https://github.com/strukturag/libde265
+
+The LGPL is a copyright license. It does not grant rights under HEVC patents.
+That question is separate from the copyright license of these files.
+
+SHA-256 of the files copied from libheif-js 1.23.7:
+14edb3c35672a4d535e53ec0335863d83f206fe7ed32ce10fdd73c397ab5fec0  libheif-bundle.mjs
+ec22b8b60ac056c354d476168e5e27e8f7db92250a0b6f607a96e52ff11db926  libheif.js
+9bf5bc3831018db9c8a44772afe4bdd4580d958564284178de141985606e3ede  libheif.wasm

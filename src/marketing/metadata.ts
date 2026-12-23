@@ -4,6 +4,7 @@ import type { InfoPage } from './info';
 import type { LandingPage } from './landing';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd, type SchemaPage } from './schema';
 import type { DxfPage } from './dxf';
+import type { HeicPage } from './heic';
 import type { ResizerPage } from './resizer';
 import type { SvgToolPage } from './tools';
 
@@ -21,6 +22,7 @@ export type MetadataTarget = {
   tool?: SvgToolPage | null;
   resizer?: ResizerPage | null;
   dxf?: DxfPage | null;
+  heic?: HeicPage | null;
   notFound?: boolean;
 };
 
@@ -73,6 +75,16 @@ export function pageModel(target: MetadataTarget): SchemaPage {
       description: target.tool.description,
       heading: target.tool.heading,
       faqs: target.tool.faqs,
+    };
+  }
+  if (target.heic) {
+    return {
+      kind: 'tool',
+      path: target.heic.path,
+      title: target.heic.title,
+      description: target.heic.description,
+      heading: target.heic.heading,
+      faqs: target.heic.faqs,
     };
   }
   if (target.dxf) {
@@ -144,5 +156,5 @@ export function applyPageMetadata(target: MetadataTarget | LandingPage | GuidePa
 
 function isMetadataTarget(value: MetadataTarget | LandingPage | GuidePage | null): value is MetadataTarget {
   if (!value) return false;
-  return 'landing' in value || 'guide' in value || 'info' in value || 'tool' in value || 'resizer' in value || 'dxf' in value || 'notFound' in value;
+  return 'landing' in value || 'guide' in value || 'info' in value || 'tool' in value || 'resizer' in value || 'dxf' in value || 'heic' in value || 'notFound' in value;
 }

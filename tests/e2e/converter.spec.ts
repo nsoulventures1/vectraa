@@ -553,3 +553,30 @@ test('SVG to DXF downloads an R12 file and the converter offers DXF', async ({ p
   await page.goto('/png-to-dxf');
   await expect(page.getByRole('heading', { level: 1, name: 'PNG to DXF converter.' })).toBeVisible();
 });
+
+test('HEIC to JPG converts a sample photo and HEIC to PNG page loads', async ({ page }) => {
+  await page.goto('/heic-to-jpg');
+  await expect(page.getByRole('heading', { level: 1, name: 'HEIC to JPG converter.' })).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://vectraa.com/heic-to-jpg');
+  await page.locator('input[type="file"]').setInputFiles('tests/fixtures/sample.heic');
+  await expect(page.getByAltText('Converted photo preview')).toBeVisible({ timeout: 30000 });
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.jpg$/);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const jpg = Buffer.concat(chunks);
+  expect(jpg[0]).toBe(0xff);
+  expect(jpg[1]).toBe(0xd8);
+
+  await page.goto('/heic-to-png');
+  await expect(page.getByRole('heading', { level: 1, name: 'HEIC to PNG converter.' })).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles(['tests/fixtures/sample.heic', 'tests/fixtures/sample.heic']);
+  await expect(page.locator('.compressStats')).toContainText('Converted');
+  const zipPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download ZIP' }).click();
+  const zip = await zipPromise;
+  expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+});

@@ -125,6 +125,15 @@ jobs:
           grep -q 'canonical" href="https://vectraa.com/png-to-dxf"' dist/png-to-dxf/index.html
           grep -q 'https://vectraa.com/svg-to-dxf' dist/sitemap.xml
           grep -q 'https://vectraa.com/png-to-dxf' dist/sitemap.xml
+          test -f dist/heic-to-jpg/index.html
+          test -f dist/heic-to-png/index.html
+          test -f dist/vendor/libheif/libheif-bundle.mjs
+          test -f dist/vendor/libheif/LICENSE
+          grep -q '<h1>HEIC to JPG converter.</h1>' dist/heic-to-jpg/index.html
+          grep -q '<h1>HEIC to PNG converter.</h1>' dist/heic-to-png/index.html
+          grep -q 'canonical" href="https://vectraa.com/heic-to-jpg"' dist/heic-to-jpg/index.html
+          grep -q 'https://vectraa.com/heic-to-jpg' dist/sitemap.xml
+          grep -q 'https://vectraa.com/heic-to-png' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
           grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml
