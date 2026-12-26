@@ -77,6 +77,21 @@ export function parseDescribeBody(raw: string): DescribePromptResult {
   return validateDescribeFields(record.prompt, record.style);
 }
 
+/** Modal rejects prompts longer than this. The visitor limit is 200, so the wrapper stays under it. */
+export const MODAL_PROMPT_LIMIT = 500;
+
+/**
+ * Wrap the visitor's subject for the self-hosted FLUX.1-schnell server.
+ * The subject text is kept intact. Style wording asks for one isolated drawing.
+ */
+export function buildModalImagePrompt(description: string, style: DescribeStyle): string {
+  const subject = normalizeDescribePrompt(description);
+  if (style === 'line-art') {
+    return `${subject}, black outlines on white background, clean line art, nothing else`;
+  }
+  return `a single ${subject}, centered, flat vector, simple shapes, plain white background, no shadow, nothing else`;
+}
+
 /** Wrap the visitor's words so the drawing is flat enough for the on-device tracer. */
 export function asksForLettering(description: string): boolean {
   return /\b(letter|letters|lettering|monogram|initials|text|word|typography)\b/i.test(description)

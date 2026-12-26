@@ -2,7 +2,8 @@ import { detectRasterMime } from '../vector/fileSignature';
 import { DESCRIBE_MESSAGES } from './messages';
 import type { DescribeStyle } from './styles';
 
-const DESCRIBE_TIMEOUT_MS = 60_000;
+// Modal may use most of a 60 s attempt before Workers AI draws the fallback.
+const DESCRIBE_TIMEOUT_MS = 120_000;
 
 export class DescribeLimitError extends Error {
   constructor(message: string) {

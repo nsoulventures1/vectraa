@@ -1,6 +1,7 @@
 import { detectRasterMime, type SupportedRasterMime } from '../vector/fileSignature';
 import { DESCRIBE_MESSAGES, type DescribeErrorCode } from './messages';
-import { buildImagePrompt, parseDescribeBody } from './prompt';
+import { requestModalImage, type ModalDescribeConfig } from './modalClient';
+import { buildImagePrompt, buildModalImagePrompt, parseDescribeBody } from './prompt';
 import { secondsUntilUtcMidnight, type DescribeQuota } from './quota';
 
 export const DESCRIBE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
@@ -20,6 +21,7 @@ export type DescribeAi = {
 export type DescribeDeps = {
   ai: DescribeAi | undefined;
   quota: DescribeQuota;
+  modal?: ModalDescribeConfig;
   now?: () => number;
   clientKey?: string;
 };
@@ -48,12 +50,21 @@ export async function handleDescribe(request: Request, deps: DescribeDeps): Prom
     return describeError(429, 'minute', DESCRIBE_MESSAGES.minute, 60);
   }
 
-  if (!deps.ai) return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
+  if (!deps.modal && !deps.ai) return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
 
   const day = await deps.quota.reserveDay(clientKey);
   if (!day.ok) {
     const now = deps.now?.() ?? Date.now();
     return describeError(429, 'day', DESCRIBE_MESSAGES.day, secondsUntilUtcMidnight(now));
+  }
+
+  if (deps.modal) {
+    const modalImage = await requestModalImage(deps.modal, buildModalImagePrompt(parsed.prompt, parsed.style));
+    if (modalImage) return imageResponse(modalImage);
+    if (!deps.ai) {
+      await deps.quota.refundDay(day.token);
+      return describeError(503, 'unavailable', DESCRIBE_MESSAGES.unavailable);
+    }
   }
 
   const imagePrompt = buildImagePrompt(parsed.prompt, parsed.style);

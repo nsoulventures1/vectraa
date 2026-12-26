@@ -6,6 +6,9 @@
   "ai": {
     "binding": "AI"
   },
+  "vars": {
+    "MODAL_DESCRIBE_URL": "https://nsoulventures1--vectraa-describe-describe-web.us-east.modal.run"
+  },
   "ratelimits": [
     {
       "name": "DESCRIBE_MINUTE",

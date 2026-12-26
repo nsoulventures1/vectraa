@@ -34,6 +34,8 @@ describe('describe privacy copy', () => {
     expect(config).toContain('"limit": 3');
     expect(config).toContain('"period": 60');
     expect(DESCRIBE_LIMITS.perMinute).toBe(3);
-    expect(DESCRIBE_LIMITS.perDay).toBe(8);
+    expect(DESCRIBE_LIMITS.perDay).toBe(15);
+    expect(config).toContain('MODAL_DESCRIBE_URL');
+    expect(config).not.toContain('MODAL_DESCRIBE_TOKEN');
   });
 });
