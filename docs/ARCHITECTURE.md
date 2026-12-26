@@ -29,7 +29,7 @@ Generated SVG is treated as untrusted markup until inspected. The application mu
 
 ## Describe → Vector
 
-Describe what you want sends only the typed description to the Worker. The Worker calls Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`) and returns a raster image. The browser traces that image with the same on-device pipeline as an upload, so the SVG is real paths.
+Describe what you want sends only the typed description to the Worker. The Worker first calls the self-hosted FLUX.1-schnell server when `MODAL_DESCRIBE_TOKEN` is set. If that server is missing, errors, times out, or returns 429, the Worker falls back to Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`) and returns a raster image. The browser traces that image with the same on-device pipeline as an upload, so the SVG is real paths.
 
 Uploaded images still never leave the device. The description is not logged or stored.
 
@@ -37,4 +37,4 @@ The preview and the download are separate. `decideExport` in `src/describe/downl
 
 ## Hosting
 
-The site is static assets plus a Worker. Tracing still runs on the visitor's device. Drawing uses the Workers AI binding and is meant to stay inside the free daily neuron allocation, with per-address limits in front of the model.
+The site is static assets plus a Worker. Tracing still runs on the visitor's device. Drawing prefers the Modal FLUX.1-schnell endpoint, then the Workers AI binding, with per-address limits in front of the model.

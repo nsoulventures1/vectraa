@@ -2,7 +2,7 @@
 
 export const DESCRIBE_LIMITS = {
   perMinute: 3,
-  perDay: 8,
+  perDay: 15,
   minPromptLength: 3,
   maxPromptLength: 200,
 } as const;

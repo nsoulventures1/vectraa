@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { detectRasterMime } from '../vector/fileSignature';
 import { DESCRIBE_MODEL, DESCRIBE_STEPS, handleDescribe, type DescribeAi } from './handleDescribe';
 import { DESCRIBE_MESSAGES } from './messages';
-import { buildImagePrompt } from './prompt';
+import { buildImagePrompt, buildModalImagePrompt } from './prompt';
 import { createDescribeQuota, createMemoryDailyBucket } from './quota';
 
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -222,6 +222,45 @@ describe('describe endpoint', () => {
     });
     expect(response.status).toBe(503);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the Modal image when the self-hosted server succeeds', async () => {
+    const run = vi.fn(async () => ({ image: PNG }));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(JSON.parse(String(init?.body)).prompt).toBe(buildModalImagePrompt('minimal coffee cup logo', 'logo'));
+      const bytes = Uint8Array.from(atob(PNG), (char) => char.charCodeAt(0));
+      return new Response(bytes, { status: 200, headers: { 'content-type': 'image/png' } });
+    });
+    const response = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), {
+      ai: { run },
+      quota: quota(),
+      modal: { url: 'https://example.modal.run', token: 'test-token', fetch: fetchMock as typeof fetch },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('falls back to Workers AI when Modal is limited, failing, or unset', async () => {
+    const run = vi.fn(async (_model: string, input: { prompt: string }) => {
+      expect(input.prompt).toBe(buildImagePrompt('minimal coffee cup logo', 'logo'));
+      return { image: PNG };
+    });
+    const limited = vi.fn(async () => new Response(JSON.stringify({ detail: 'limit' }), { status: 429 }));
+    const failed = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }), {
+      ai: { run },
+      quota: quota(),
+      modal: { url: 'https://example.modal.run', token: 'test-token', fetch: limited as typeof fetch },
+    });
+    expect(failed.status).toBe(200);
+    expect(run).toHaveBeenCalledTimes(1);
+
+    const unset = await handleDescribe(request({ prompt: 'minimal coffee cup logo', style: 'logo' }, '203.0.113.44'), {
+      ai: { run },
+      quota: quota(),
+    });
+    expect(unset.status).toBe(200);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it('rejects anything other than POST', async () => {

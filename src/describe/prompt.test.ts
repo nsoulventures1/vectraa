@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESCRIBE_MESSAGES } from './messages';
-import { asksForSetting, buildImagePrompt, isObviouslyAbusive, parseDescribeBody, validateDescribeFields } from './prompt';
+import { asksForSetting, buildImagePrompt, buildModalImagePrompt, isObviouslyAbusive, MODAL_PROMPT_LIMIT, parseDescribeBody, validateDescribeFields } from './prompt';
 
 describe('describe prompt validation', () => {
   it('accepts a short description and a known style', () => {
@@ -94,5 +94,24 @@ describe('describe prompt validation', () => {
     expect(buildImagePrompt('bird', 'stamp').length).toBeLessThan(2048);
     expect(buildImagePrompt('a pair of scissors', 'icon').length).toBeLessThan(2048);
     expect(dog.length).toBeLessThan(2048);
+  });
+
+  it('wraps a Modal prompt by style and keeps the subject intact', () => {
+    const logo = buildModalImagePrompt('one red car, side view', 'logo');
+    expect(logo).toContain('one red car, side view');
+    expect(logo).toBe('a single one red car, side view, centered, flat vector, simple shapes, plain white background, no shadow, nothing else');
+    expect(buildModalImagePrompt('round star mark', 'icon')).toContain('round star mark');
+    expect(buildModalImagePrompt('round star mark', 'icon')).toContain('flat vector');
+    expect(buildModalImagePrompt('company mark', 'stamp')).toContain('company mark');
+    expect(buildModalImagePrompt('company mark', 'stamp')).toContain('nothing else');
+
+    const line = buildModalImagePrompt('a ceramic teapot', 'line-art');
+    expect(line).toContain('a ceramic teapot');
+    expect(line).toBe('a ceramic teapot, black outlines on white background, clean line art, nothing else');
+
+    const letter = buildModalImagePrompt('a single bold lowercase letter "n" centered inside a thin circle outline', 'logo');
+    expect(letter).toContain('a single bold lowercase letter "n" centered inside a thin circle outline');
+    expect(letter.length).toBeLessThanOrEqual(MODAL_PROMPT_LIMIT);
+    expect(buildModalImagePrompt('a'.repeat(200), 'logo').length).toBeLessThanOrEqual(MODAL_PROMPT_LIMIT);
   });
 });

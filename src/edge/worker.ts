@@ -1,4 +1,5 @@
 import { handleDescribe, type DescribeAi } from '../describe/handleDescribe';
+import { modalDescribeReady, type ModalDescribeConfig } from '../describe/modalClient';
 import { bindingMinuteLimiter, createCacheDailyBucket, createDescribeQuota, createTieredDailyBucket, type DescribeQuota, type RateLimitBinding } from '../describe/quota';
 
 const WWW_HOST = 'www.vectraa.com';
@@ -10,9 +11,16 @@ export interface AssetsEnv {
   };
   AI?: DescribeAi;
   DESCRIBE_MINUTE?: RateLimitBinding;
+  MODAL_DESCRIBE_URL?: string;
+  MODAL_DESCRIBE_TOKEN?: string;
 }
 
 let productionQuota: DescribeQuota | undefined;
+
+function modalFromEnv(env: AssetsEnv): ModalDescribeConfig | undefined {
+  if (!modalDescribeReady(env.MODAL_DESCRIBE_URL, env.MODAL_DESCRIBE_TOKEN)) return undefined;
+  return { url: env.MODAL_DESCRIBE_URL!.trim(), token: env.MODAL_DESCRIBE_TOKEN!.trim() };
+}
 
 function describeQuota(env: AssetsEnv): DescribeQuota {
   if (!productionQuota) {
@@ -40,7 +48,9 @@ export default {
     const redirect = wwwRedirect(request);
     if (redirect) return redirect;
     const url = new URL(request.url);
-    if (url.pathname === DESCRIBE_PATH) return handleDescribe(request, { ai: env.AI, quota: describeQuota(env) });
+    if (url.pathname === DESCRIBE_PATH) {
+      return handleDescribe(request, { ai: env.AI, quota: describeQuota(env), modal: modalFromEnv(env) });
+    }
     return env.ASSETS.fetch(request);
   },
 };
