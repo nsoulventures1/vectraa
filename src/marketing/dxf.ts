@@ -16,7 +16,7 @@ export type DxfPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const DXF_LASTMOD = '2026-12-23';
+export const DXF_LASTMOD = '2026-12-29';
 
 export const DXF_PAGES: DxfPage[] = [
   {

@@ -15,7 +15,7 @@ export type ImagePdfPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const IMAGE_PDF_LASTMOD = '2026-12-23';
+export const IMAGE_PDF_LASTMOD = '2026-12-29';
 
 const sharedFaqs: Faq[] = [
   { question: 'Can I put several images in one PDF?', answer: 'Yes. Add JPG or PNG files, drag them into order, and download one PDF.' },

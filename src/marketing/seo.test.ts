@@ -144,7 +144,7 @@ describe('prerendered HTML', () => {
     expect(png?.body).toContain('href="/png-to-svg-for-cricut"');
     expect(png?.body).toContain('Transparent artwork');
     const jpg = renderedDocuments().find((page) => page.path === '/jpg-to-svg');
-    expect(jpg?.title).toBe('JPG to Vector Converter — Free JPG to SVG Online | Vectraa');
+    expect(jpg?.title).toBe('JPG to SVG Converter — Free JPG to Vector Online | Vectraa');
     expect(jpg?.body).toContain('<h1>JPG to vector converter.</h1>');
     expect(jpg?.body).toContain('href="/image-to-svg"');
     const webp = renderedDocuments().find((page) => page.path === '/webp-to-svg');

@@ -18,7 +18,7 @@ export type SvgToolPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const SVG_TOOL_LASTMOD = '2026-12-23';
+export const SVG_TOOL_LASTMOD = '2026-12-29';
 
 export const SVG_TOOL_PAGES: SvgToolPage[] = [
   {

@@ -2,6 +2,7 @@ import type { GuidePage } from './guides';
 import { HOME_FAQS } from './faq';
 import type { InfoPage } from './info';
 import type { LandingPage } from './landing';
+import { howToForPath } from './howTo';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd, type SchemaPage } from './schema';
 import type { DxfPage } from './dxf';
 import type { HeicPage } from './heic';
@@ -10,7 +11,7 @@ import type { PassportPage } from './passport';
 import type { ResizerPage } from './resizer';
 import type { SvgToolPage } from './tools';
 
-const DEFAULT_TITLE = 'Vectraa — Free JPG, PNG & WebP to SVG Vector Converter';
+const DEFAULT_TITLE = 'Vectraa — Free Image to SVG & Vector Converter, No Upload';
 export const HOME_DESCRIPTION = 'Free image to SVG converter that runs in your browser. Trace messy photos of logos, stamps and signatures. Your image is never uploaded.';
 
 function setMeta(selector: string, attribute: string, value: string) {
@@ -167,7 +168,7 @@ export function applyPageMetadata(target: MetadataTarget | LandingPage | GuidePa
     if (canonical) canonical.href = canonicalUrl;
   }
 
-  const schema = buildPageSchema(model);
+  const schema = buildPageSchema({ ...model, steps: howToForPath(model.path)?.steps });
   let script = document.querySelector<HTMLScriptElement>('#vectraa-page-schema');
   if (!script) {
     script = document.createElement('script');

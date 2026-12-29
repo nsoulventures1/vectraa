@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FaqList, SiteFooter } from '../marketing/SiteChrome';
+import { FaqList, SiteFooter , AllToolsDirectory, HowToBlock } from '../marketing/SiteChrome';
 import { SVG_TOOL_PAGES, type SvgToolPage as ToolPage } from '../marketing/tools';
 import { extractSvgColors, replaceSvgColor } from '../svg/colors';
 import { optimizeSvg } from '../svg/optimizeSvg';
@@ -280,8 +280,9 @@ export function SvgToolPage({ page }: { page: ToolPage }) {
       <div className="contentGrid">{page.benefits.map((benefit, index) => <article key={benefit.title}><b>0{index + 1}</b><h3>{benefit.title}</h3><p>{benefit.body}</p></article>)}</div>
       <div className="guideBody landingArticle">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}</div>
     </section>
-    <section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you export.</h2><FaqList items={page.faqs} /></section>
+    <HowToBlock path={page.path} /><section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you export.</h2><FaqList items={page.faqs} /></section>
     <section className="contentSection converterDirectory"><span className="sectionKicker">SVG TOOLKIT</span><h2>Other free SVG tools</h2><nav>{SVG_TOOL_PAGES.filter((item) => item.path !== page.path).map((item) => <a key={item.path} href={item.path}>{item.heading}</a>)}<a href="/">Image to SVG converter</a></nav></section>
+    <AllToolsDirectory currentPath={page.path} />
     <SiteFooter />
   </main>;
 }

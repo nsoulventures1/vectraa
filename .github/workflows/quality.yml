@@ -58,7 +58,7 @@ jobs:
           grep -q 'Content-Security-Policy' dist/_headers
           grep -q 'User-agent:' dist/robots.txt
           grep -q '"name": "Vectraa' dist/site.webmanifest
-          grep -q '<title>JPG to Vector Converter — Free JPG to SVG Online | Vectraa' dist/jpg-to-svg/index.html
+          grep -q '<title>JPG to SVG Converter — Free JPG to Vector Online | Vectraa' dist/jpg-to-svg/index.html
           grep -q '<h1>Company stamp and seal to SVG.</h1>' dist/stamp-to-svg/index.html
           grep -q '<h1>Convert a photo or WhatsApp image of a logo to SVG.</h1>' dist/photo-of-logo-to-svg/index.html
           test -f dist/jpg-to-vector/index.html

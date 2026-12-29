@@ -9,7 +9,7 @@ import { PASSPORT_PAGES } from './passport';
 import { SVG_TOOL_PAGES } from './tools';
 
 /** Homepage copy last changed on this date. Other URLs carry their own lastmod. */
-export const HOME_LASTMOD = '2026-12-14';
+export const HOME_LASTMOD = '2026-12-29';
 
 export type IndexableRoute = {
   path: string;

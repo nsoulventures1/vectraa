@@ -18,7 +18,7 @@ export type ResizerPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const RESIZER_LASTMOD = '2026-12-23';
+export const RESIZER_LASTMOD = '2026-12-29';
 
 const sharedRelated = [
   { path: '/image-resizer-kb', label: 'Resize image in KB' },

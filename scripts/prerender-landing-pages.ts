@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { howToForPath } from '../src/marketing/howTo.ts';
 import { buildPageSchema, ogImageAlt, OG_IMAGE_URL, serializeJsonLd } from '../src/marketing/schema.ts';
 import { sitemapXml } from '../src/marketing/routes.ts';
 import { NOT_FOUND_DOCUMENT, renderedDocuments, type RenderedDocument } from '../src/marketing/staticDocument.ts';
@@ -45,6 +46,7 @@ function applyDocument(document: RenderedDocument, options: { notFound?: boolean
     faqs: document.faqs,
     datePublished: document.kind === 'guide' ? '2026-10-05' : undefined,
     dateModified: document.kind === 'guide' ? document.lastmod : undefined,
+    steps: howToForPath(document.path)?.steps,
   });
   const json = schema ? serializeJsonLd(schema) : '';
   html = html.replace(/<script id="vectraa-page-schema" type="application\/ld\+json">[\s\S]*?<\/script>/, `<script id="vectraa-page-schema" type="application/ld+json">${json}</script>`);

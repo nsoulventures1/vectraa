@@ -16,6 +16,7 @@ export type SchemaPage = {
   faqs?: Faq[];
   datePublished?: string;
   dateModified?: string;
+  steps?: Array<{ name: string; text: string }>;
 };
 
 export function absoluteUrl(path: string): string {
@@ -110,6 +111,21 @@ export function buildPageSchema(page: SchemaPage): { '@context': string; '@graph
       author: { '@id': organizationId },
       publisher: { '@id': organizationId },
       image: OG_IMAGE_URL,
+    });
+  }
+
+  if (page.steps && page.steps.length >= 2) {
+    graph.push({
+      '@type': 'HowTo',
+      '@id': `${url}#howto`,
+      name: page.heading ?? page.title,
+      description: page.description,
+      step: page.steps.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.name,
+        text: step.text,
+      })),
     });
   }
 

@@ -16,7 +16,7 @@ export type HeicPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const HEIC_LASTMOD = '2026-12-23';
+export const HEIC_LASTMOD = '2026-12-29';
 
 export const HEIC_PAGES: HeicPage[] = [
   {
