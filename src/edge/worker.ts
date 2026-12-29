@@ -3,6 +3,7 @@ import { modalDescribeReady, type ModalDescribeConfig } from '../describe/modalC
 import { bindingMinuteLimiter, createCacheDailyBucket, createDescribeQuota, createTieredDailyBucket, type DescribeQuota, type RateLimitBinding } from '../describe/quota';
 
 const WWW_HOST = 'www.vectraa.com';
+const APEX_HOST = 'vectraa.com';
 const DESCRIBE_PATH = '/api/describe';
 
 export interface AssetsEnv {
@@ -43,14 +44,35 @@ export function wwwRedirect(request: Request): Response | null {
   return Response.redirect(url.toString(), 301);
 }
 
+/** 301 http://vectraa.com to https://vectraa.com, preserving path and query. Other requests return null. */
+export function httpsRedirect(request: Request): Response | null {
+  const url = new URL(request.url);
+  if (url.hostname !== APEX_HOST || url.protocol !== 'http:') return null;
+
+  url.protocol = 'https:';
+  url.port = '';
+  // A manual Location header keeps https; Response.redirect can be rewritten to the request scheme in local dev.
+  return new Response(null, { status: 301, headers: { Location: url.toString() } });
+}
+
+/** Preview and workers.dev copies of the site must not compete with vectraa.com in search. */
+export function isPreviewHost(request: Request): boolean {
+  const host = new URL(request.url).hostname;
+  return host !== APEX_HOST && host !== WWW_HOST && host !== 'localhost' && host !== '127.0.0.1';
+}
+
 export default {
-  fetch(request: Request, env: AssetsEnv): Response | Promise<Response> {
-    const redirect = wwwRedirect(request);
+  async fetch(request: Request, env: AssetsEnv): Promise<Response> {
+    const redirect = wwwRedirect(request) ?? httpsRedirect(request);
     if (redirect) return redirect;
     const url = new URL(request.url);
     if (url.pathname === DESCRIBE_PATH) {
       return handleDescribe(request, { ai: env.AI, quota: describeQuota(env), modal: modalFromEnv(env) });
     }
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    if (!isPreviewHost(request)) return response;
+    const preview = new Response(response.body, response);
+    preview.headers.set('X-Robots-Tag', 'noindex');
+    return preview;
   },
 };

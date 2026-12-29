@@ -16,7 +16,7 @@ export type PassportPage = {
   related: Array<{ path: string; label: string }>;
 };
 
-export const PASSPORT_LASTMOD = '2026-12-23';
+export const PASSPORT_LASTMOD = '2026-12-29';
 
 export const PASSPORT_PAGES: PassportPage[] = [
   {

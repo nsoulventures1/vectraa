@@ -65,4 +65,20 @@ describe('www to apex redirect', () => {
     expect(response.headers.get('location')).toBe('https://vectraa.com/api/describe');
     expect(fetchAsset).not.toHaveBeenCalled();
   });
+
+  it('redirects http apex requests to https with the same path and query', async () => {
+    const fetchAsset = vi.fn();
+    const response = await worker.fetch(new Request('http://vectraa.com/jpg-to-vector?x=1'), { ASSETS: { fetch: fetchAsset } });
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('https://vectraa.com/jpg-to-vector?x=1');
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  it('marks workers.dev preview responses noindex and leaves vectraa.com indexable', async () => {
+    const fetchAsset = vi.fn(async () => new Response('page', { status: 200 }));
+    const preview = await worker.fetch(new Request('https://vectraa.04201012bd.workers.dev/'), { ASSETS: { fetch: fetchAsset } });
+    expect(preview.headers.get('x-robots-tag')).toBe('noindex');
+    const live = await worker.fetch(new Request('https://vectraa.com/'), { ASSETS: { fetch: fetchAsset } });
+    expect(live.headers.get('x-robots-tag')).toBeNull();
+  });
 });

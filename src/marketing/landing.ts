@@ -95,7 +95,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Inspect before download', body: 'Compare the PNG and SVG side by side and zoom in to review edge quality.' },
       { title: 'Private by design', body: 'Core conversion runs locally in your browser without requiring an account.' },
     ],
-    lastmod: '2026-11-29',
+    lastmod: '2026-12-29',
     related: [
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
       { path: '/png-to-svg-no-upload', label: 'PNG to SVG, no upload' },
@@ -106,8 +106,8 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/jpg-to-svg',
-    title: 'JPG to Vector Converter — Free JPG to SVG Online | Vectraa',
-    description: 'Free JPG to vector converter. Vectraa traces JPEG images, including phone photos, into editable SVG paths with no upload, no account and no watermark.',
+    title: 'JPG to SVG Converter — Free JPG to Vector Online | Vectraa',
+    description: 'Free JPG to SVG converter. Vectraa traces JPEG images, including phone photos, into editable SVG vector paths with no upload, no account and no watermark.',
     eyebrow: 'FREE JPG TO VECTOR CONVERTER',
     heading: 'JPG to vector converter.',
     lead: 'Convert a JPG or JPEG to a vector SVG online, in your browser. This free JPG to vector converter never uploads your image and does not add a watermark.',
@@ -118,7 +118,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Choose the intended use', body: 'Review checks for web, print, branding, packaging, signage and cutting workflows.' },
       { title: 'Download real paths', body: 'The exported SVG contains vector geometry rather than a raster image hidden inside SVG.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/image-to-vector', label: 'Convert image to vector art' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
@@ -129,7 +129,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/webp-to-svg',
-    title: 'WebP to SVG Converter — Free, No Upload | Vectraa',
+    title: 'WebP to SVG Converter — Free WebP to Vector, No Upload | Vectraa',
     description: 'Convert WebP to SVG online, free in your browser. Vectraa traces WebP graphics into scalable SVG paths with no upload, no account and no watermark.',
     eyebrow: 'FREE WEBP TO SVG CONVERTER',
     heading: 'WebP to SVG converter.',
@@ -141,7 +141,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Adaptive tracing', body: 'Vectraa compares candidate traces and chooses the strongest result.' },
       { title: 'Production guidance', body: 'Purpose-aware checks flag common risks before you hand the SVG to a vendor.' },
     ],
-    lastmod: '2026-11-29',
+    lastmod: '2026-12-29',
     related: [
       { path: '/png-to-svg', label: 'PNG to SVG' },
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
@@ -152,7 +152,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/logo-vectorizer',
-    title: 'Free Logo Vectorizer — Convert Logo to SVG | Vectraa',
+    title: 'Free Logo Vectorizer — Vectorize a Logo to SVG | Vectraa',
     description: 'Vectorize a JPG, PNG or WebP logo into clean SVG paths. Restore poor logo files with local Logo Rescue and smart color tracing.',
     eyebrow: 'FREE LOGO VECTORIZER',
     heading: 'Logo → Vector.',
@@ -163,7 +163,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Brand-color focus', body: 'Logo workflows prioritize strong flat-color regions and recognizable geometry.' },
       { title: 'Ready for handoff', body: 'Download a branding-focused SVG and verify final production requirements with your vendor.' },
     ],
-    lastmod: '2026-11-22',
+    lastmod: '2026-12-29',
     related: [
       { path: '/convert-logo-to-svg', label: 'Convert logo to SVG' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
@@ -174,7 +174,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/image-to-svg',
-    title: 'Image to SVG Converter — Free Image to Vector, No Upload | Vectraa',
+    title: 'Image to SVG Converter — Free Picture to SVG, No Upload | Vectraa',
     description: 'Free image to SVG and vector image converter that runs in your browser. Vectraa traces JPG, PNG and WebP into real SVG paths — no upload, no account and no watermark.',
     eyebrow: 'FREE IMAGE TO SVG CONVERTER',
     heading: 'Image to SVG — a free vector image converter.',
@@ -186,7 +186,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Best-of-three tracing', body: 'Multiple candidates are compared instead of returning the first available trace.' },
       { title: 'Honest quality checks', body: 'The vector health score tells you if the SVG is clean before you download, next to fidelity, path count and file size.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-29',
     related: [
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
       { path: '/png-to-svg', label: 'PNG to SVG' },
@@ -208,7 +208,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Zoom inspection', body: 'Inspect the vector at up to 4× before downloading it.' },
       { title: 'Cutting guidance', body: 'Check common complexity risks for Cricut and laser workflows before production.' },
     ],
-    lastmod: '2026-11-22',
+    lastmod: '2026-12-29',
     related: [
       { path: '/signature-to-svg', label: 'Signature to SVG' },
       { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
@@ -229,7 +229,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Private by default', body: 'The scan is not uploaded to Vectraa. Conversion runs on your device.' },
       { title: 'Scales cleanly', body: 'Inspect the curves, then use the SVG in documents, email and print.' },
     ],
-    lastmod: '2026-11-22',
+    lastmod: '2026-12-29',
     related: [
       { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
       { path: '/line-art-vectorizer', label: 'Line art to SVG' },
@@ -250,7 +250,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Complexity you can see', body: 'Check path count and tiny specks before you import the file.' },
       { title: 'No upload', body: 'The PNG is traced in your browser. It is not sent to a conversion server.' },
     ],
-    lastmod: '2026-11-22',
+    lastmod: '2026-12-29',
     related: [
       { path: '/png-to-svg', label: 'PNG to SVG' },
       { path: '/line-art-vectorizer', label: 'Line art to SVG' },
@@ -260,8 +260,8 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/image-to-vector',
-    title: 'Convert Image to Vector Art Online Free | Vectraa',
-    description: 'Convert an image to vector art online for free. Vectraa traces JPG, PNG and WebP into SVG paths in your browser. Your image is never uploaded.',
+    title: 'Image to Vector Converter — Free Vector Art Online | Vectraa',
+    description: 'Free image to vector converter online. Convert an image to vector art: Vectraa traces JPG, PNG and WebP into SVG paths in your browser. Never uploaded.',
     eyebrow: 'CONVERT IMAGE TO VECTOR ART',
     heading: 'Convert image to vector art.',
     lead: 'Convert an image to vector art online, for free. JPG, PNG and WebP — including a photo of a logo or stamp — become genuine SVG paths in your browser. No account, no watermark, and your image is never uploaded.',
@@ -271,7 +271,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Real vectors', body: 'The SVG is paths, not your photo hidden inside an SVG file.' },
       { title: 'Stays on your device', body: 'Your image is never uploaded.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-29',
     related: [
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
       { path: '/image-to-svg', label: 'Image to SVG' },
@@ -293,7 +293,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Transparency-aware', body: 'Clear backgrounds are detected before tracing.' },
       { title: 'Download and go', body: 'No account and no watermark on the SVG.' },
     ],
-    lastmod: '2026-12-01',
+    lastmod: '2026-12-29',
     related: [
       { path: '/png-to-svg', label: 'PNG to SVG' },
       { path: '/jpg-to-svg', label: 'JPG to vector converter' },
@@ -315,7 +315,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Logo Rescue', body: 'Optional local cleanup for compressed JPG logos before the trace.' },
       { title: 'Check the result', body: 'Zoom in and compare with the original before you replace a brand file.' },
     ],
-    lastmod: '2026-11-22',
+    lastmod: '2026-12-29',
     related: [
       { path: '/logo-vectorizer', label: 'Logo vectorizer' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
@@ -337,7 +337,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Paper specks come off', body: 'Dust and stray ink outside the mark are dropped. Specks inside a letter still need a look at 4×.' },
       { title: 'Check before you download', body: 'The vector health score tells you if the SVG is clean before you download. A low score means shoot again or redraw the broken letters.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/signature-to-svg', label: 'Signature to SVG' },
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
@@ -407,7 +407,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Specks are the failure mode', body: 'Compression turns one edge into a fringe of greys. Those greys become extra paths unless the photo is tighter and cleaner.' },
       { title: 'Know before you download', body: 'The vector health score tells you if the SVG is clean before you download. A low score means do not replace the brand file.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/convert-logo-to-svg', label: 'Convert logo to SVG' },
       { path: '/whatsapp-logo-to-svg', label: 'WhatsApp logo to SVG' },
@@ -460,7 +460,7 @@ export const LANDING_PAGES: LandingPage[] = [
   },
   {
     path: '/jpg-to-vector',
-    title: 'Free JPG to Vector Converter — SVG, EPS or PDF | Vectraa',
+    title: 'JPG to Vector Converter — Free, No Upload | Vectraa',
     description: 'Free JPG to vector converter in your browser. Vectraa traces a JPEG to SVG with no upload, and explains when a printer still wants EPS or PDF instead.',
     eyebrow: 'FREE JPG TO VECTOR',
     heading: 'From JPG to vector, free.',
@@ -472,7 +472,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'EPS is a print request', body: 'Some sign software still asks for EPS. Vectraa does not export it. A shop that accepts SVG can use this file.' },
       { title: 'PDF is a document', body: 'A PDF can hold vector paths or the original JPG. Asking for a PDF does not mean the artwork is a vector.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/jpg-to-svg', label: 'JPG to SVG' },
       { path: '/image-to-vector', label: 'Convert image to vector art' },
@@ -485,7 +485,7 @@ export const LANDING_PAGES: LandingPage[] = [
         heading: 'Three files people call a vector',
         paragraphs: [
           'SVG is a drawing a browser, a sign shop and many cutters can open. It is the file Vectraa downloads. EPS is an older print file. Some sign programs still request it. Vectraa does not make EPS. If the shop accepts SVG, send this download. If they only accept EPS, they can open the SVG in their design software and save EPS there.',
-          'PDF is a page. It can contain vector paths, or it can contain the same JPG you started with. A portal that asks for a PDF invoice wants a document, not a traced logo. Vectraa does not make PDFs.',
+          'PDF is a page. It can contain vector paths, or it can contain the same JPG you started with. A portal that asks for a PDF invoice wants a document, not a traced logo. The converter downloads SVG; the separate SVG to PDF tool can then put that SVG on a one-page PDF.',
         ],
       },
       {
@@ -512,7 +512,7 @@ export const LANDING_PAGES: LandingPage[] = [
       height: 660,
     },
     limits: [
-      'Vectraa does not export EPS, PDF, AI, DXF or CorelDRAW. The download is SVG.',
+      'The converter downloads SVG. It does not export EPS, AI or CorelDRAW. For a PDF, PNG or DXF made from the SVG, use the SVG to PDF, SVG to PNG or SVG to DXF tools.',
       'A photograph of a place, a product or a face usually should stay a JPG. Tracing it makes thousands of shapes.',
       'Convert only artwork you are entitled to use.',
     ],
@@ -537,7 +537,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Artefacts become paths', body: 'Blocks and grey fringes turn into extra specks and broken letters unless the photo is cleaner.' },
       { title: 'Ask before you print', body: 'Many sign shops accept SVG. If they want EPS or CorelDRAW, Vectraa does not export it.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/photo-of-logo-to-svg', label: 'Photo or WhatsApp logo to SVG' },
       { path: '/jpg-to-svg', label: 'JPG to SVG' },
@@ -607,7 +607,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Portals keep their own rules', body: 'GeM and every other portal publish the invoice file they accept. An SVG of a stamp does not replace those instructions.' },
       { title: 'Your stamp, not someone else’s', body: 'Convert only a stamp you are entitled to use. The NSoul example below is NSoul’s mark.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/stamp-to-svg', label: 'Stamp and seal to SVG' },
       { path: '/whatsapp-logo-to-svg', label: 'WhatsApp logo to SVG' },
@@ -672,7 +672,7 @@ export const LANDING_PAGES: LandingPage[] = [
       { title: 'Messy photos and stamps', body: 'Phone photos of logos and rubber stamps are the files Vectraa is built to trace. A vector health score is shown before you download.' },
       { title: 'No API, SVG only', body: 'Vectraa has no conversion API. The download is SVG. Vectorizer.AI’s site lists more formats and an API.' },
     ],
-    lastmod: '2026-12-13',
+    lastmod: '2026-12-29',
     related: [
       { path: '/jpg-to-vector', label: 'From JPG to vector, free' },
       { path: '/jpg-to-svg', label: 'JPG to SVG' },
@@ -690,7 +690,7 @@ export const LANDING_PAGES: LandingPage[] = [
       {
         heading: 'What Vectraa does not do',
         paragraphs: [
-          'There is no public conversion API. Software cannot send Vectraa an image and receive a vector back. The only download is SVG. Vectraa does not export EPS, PDF, DXF or a cleaned-up PNG. If the next tool needs one of those files, Vectraa is the wrong converter.',
+          'There is no public conversion API. Software cannot send Vectraa an image and receive a vector back. The converter download is SVG, and it does not export EPS. Separate Vectraa tools can turn that SVG into a PNG, a one-page PDF or a DXF for cutting, all in your browser.',
         ],
       },
       {

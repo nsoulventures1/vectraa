@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FaqList, SiteFooter } from '../marketing/SiteChrome';
+import { FaqList, SiteFooter , AllToolsDirectory, HowToBlock } from '../marketing/SiteChrome';
 import { applyPageMetadata } from '../marketing/metadata';
 import type { HeicPage } from '../marketing/heic';
 import { heicToBlob, isHeicFile } from '../heic/decodeHeic';
@@ -90,8 +90,9 @@ export function HeicToolPage({ page }: { page: HeicPage }) {
       <p className="toolMeta">HEIC decoding uses libheif and libde265, served from Vectraa as separate LGPL-3.0 files. <a href="/vendor/libheif/LICENSE">License</a> · <a href="/vendor/libheif/SOURCE.txt">Source and replacement</a>.</p>
     </section>
     <section className="contentSection landingContent"><span className="sectionKicker">HOW THIS TOOL WORKS</span><h2>{page.heading}</h2><p className="sectionLead">{page.intro}</p><div className="contentGrid">{page.benefits.map((benefit, index) => <article key={benefit.title}><b>0{index + 1}</b><h3>{benefit.title}</h3><p>{benefit.body}</p></article>)}</div><div className="guideBody landingArticle">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</section>)}</div></section>
-    <section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you convert.</h2><FaqList items={page.faqs} /></section>
+    <HowToBlock path={page.path} /><section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you convert.</h2><FaqList items={page.faqs} /></section>
     <section className="contentSection converterDirectory"><span className="sectionKicker">HEIC TOOLS</span><h2>Related converters</h2><nav>{page.related.map((link) => <a key={link.path} href={link.path}>{link.label}</a>)}</nav></section>
+    <AllToolsDirectory currentPath={page.path} />
     <SiteFooter />
   </main>;
 }

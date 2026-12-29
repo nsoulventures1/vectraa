@@ -37,7 +37,7 @@ import { InfoPageView, NotFoundPage } from './marketing/InfoPages';
 import { currentInfoPage } from './marketing/info';
 import { currentLandingPage, inlineLinkSegments, LANDING_PAGES } from './marketing/landing';
 import { applyPageMetadata } from './marketing/metadata';
-import { FaqList, GuideCtas, HeicDirectory, ImagePdfDirectory, LandingStory, PassportDirectory, RelatedConverters, ResizerDirectory, SiteFooter, ToolkitDirectory } from './marketing/SiteChrome';
+import { FaqList, GuideCtas, HeicDirectory, ImagePdfDirectory, LandingStory, PassportDirectory, RelatedConverters, ResizerDirectory, SiteFooter, ToolkitDirectory, HowToBlock } from './marketing/SiteChrome';
 import { currentDxfPage } from './marketing/dxf';
 import { currentHeicPage } from './marketing/heic';
 import { currentImagePdfPage } from './marketing/imagePdf';
@@ -316,6 +316,7 @@ export default function App() {
     <section className="trust"><div><b>01</b><strong>Local processing</strong><p>Your image is never uploaded.</p></div><div><b>02</b><strong>Smart adaptive tracing</strong><p>Vectraa spends extra passes only when the quality data says they are useful.</p></div><div><b>03</b><strong>No account. No watermark.</strong><p>Convert and download without creating an account.</p></div></section>
     <section id="how-it-works" className="contentSection"><span className="sectionKicker">HOW IT WORKS</span><h2>From raster image to genuine SVG paths.</h2><div className="contentGrid"><article><b>1</b><h3>Analyze</h3><p>Vectraa inspects the image locally and recommends a tracing workflow based on detail, colors, transparency and edge structure.</p></article><article><b>2</b><h3>Trace intelligently</h3><p>Adaptive passes balance visual similarity against clean, editable vector structure instead of blindly returning the first trace.</p></article><article><b>3</b><h3>Inspect and export</h3><p>Compare the original with the SVG. The vector health score tells you if the file is clean before you download.</p></article></div></section>
     <section id="privacy" className="contentSection privacySection"><span className="sectionKicker">PRIVACY</span><h2>Your artwork stays in your browser.</h2><p className="sectionLead">{HOME_PRIVACY_LEAD} <a href="/privacy">Read the privacy policy</a>.</p><div className="privacyFacts"><span>No account required</span><span>No watermark</span><span>{UPLOADED_IMAGES_STAY}</span></div></section>
+    <HowToBlock path={landingPage?.path ?? '/'} />
     <section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you export.</h2><FaqList items={landingPage?.faqs ?? HOME_FAQS} /></section>
     {landingPage && <section className="contentSection landingContent"><span className="sectionKicker">BUILT FOR THIS WORKFLOW</span><h2>{landingPage.heading}</h2><p className="sectionLead">{landingPage.intro}</p><div className="contentGrid">{landingPage.benefits.map((benefit, index) => <article key={benefit.title}><b>0{index + 1}</b><h3>{benefit.title}</h3><p>{benefit.body}</p></article>)}</div><LandingStory page={landingPage} /></section>}
     {landingPage && <RelatedConverters page={landingPage} />}

@@ -49,7 +49,7 @@ describe('SEO landing pages', () => {
     const expected = [
       {
         path: '/image-to-svg',
-        title: 'Image to SVG Converter — Free Image to Vector, No Upload | Vectraa',
+        title: 'Image to SVG Converter — Free Picture to SVG, No Upload | Vectraa',
         description: 'Free image to SVG and vector image converter that runs in your browser. Vectraa traces JPG, PNG and WebP into real SVG paths — no upload, no account and no watermark.',
         eyebrow: 'FREE IMAGE TO SVG CONVERTER',
         heading: 'Image to SVG — a free vector image converter.',
@@ -58,8 +58,8 @@ describe('SEO landing pages', () => {
       },
       {
         path: '/jpg-to-svg',
-        title: 'JPG to Vector Converter — Free JPG to SVG Online | Vectraa',
-        description: 'Free JPG to vector converter. Vectraa traces JPEG images, including phone photos, into editable SVG paths with no upload, no account and no watermark.',
+        title: 'JPG to SVG Converter — Free JPG to Vector Online | Vectraa',
+        description: 'Free JPG to SVG converter. Vectraa traces JPEG images, including phone photos, into editable SVG vector paths with no upload, no account and no watermark.',
         eyebrow: 'FREE JPG TO VECTOR CONVERTER',
         heading: 'JPG to vector converter.',
         lead: 'Convert a JPG or JPEG to a vector SVG online, in your browser. This free JPG to vector converter never uploads your image and does not add a watermark.',
@@ -67,7 +67,7 @@ describe('SEO landing pages', () => {
       },
       {
         path: '/webp-to-svg',
-        title: 'WebP to SVG Converter — Free, No Upload | Vectraa',
+        title: 'WebP to SVG Converter — Free WebP to Vector, No Upload | Vectraa',
         description: 'Convert WebP to SVG online, free in your browser. Vectraa traces WebP graphics into scalable SVG paths with no upload, no account and no watermark.',
         eyebrow: 'FREE WEBP TO SVG CONVERTER',
         heading: 'WebP to SVG converter.',
@@ -129,7 +129,7 @@ describe('messy-photo landing pages', () => {
     expect(photo?.faqs?.length).toBeGreaterThanOrEqual(3);
     expect(photo?.limits?.length).toBeGreaterThanOrEqual(3);
     const vector = LANDING_PAGES.find((page) => page.path === '/image-to-vector');
-    expect(vector?.title).toBe('Convert Image to Vector Art Online Free | Vectraa');
+    expect(vector?.title).toBe('Image to Vector Converter — Free Vector Art Online | Vectraa');
     expect(vector?.heading).toBe('Convert image to vector art.');
   });
 });
@@ -146,7 +146,7 @@ describe('wave 2 landing pages', () => {
       expect(page, path).toBeTruthy();
       expect(page!.description.length).toBeGreaterThanOrEqual(140);
       expect(page!.description.length).toBeLessThanOrEqual(160);
-      expect(page!.lastmod).toBe('2026-12-13');
+      expect(page!.lastmod).toBe('2026-12-29');
       expect(guides.has(page!.guide.path)).toBe(true);
       expect(page!.example?.beforeSrc).toMatch(/^\/examples\//);
       expect(page!.example?.afterSrc.endsWith('.svg')).toBe(true);
@@ -260,7 +260,7 @@ describe('SVG toolkit pages', () => {
       expect(page.title).toContain('Vectraa');
       expect(page.description.length).toBeGreaterThan(80);
       expect(page.faqs.length).toBeGreaterThanOrEqual(4);
-      expect(page.lastmod).toBe('2026-12-23');
+      expect(page.lastmod).toBe('2026-12-29');
     }
     expect(currentSvgToolPage('/svg-to-png/')?.path).toBe('/svg-to-png');
     expect(currentSvgToolPage('/unknown')).toBeNull();

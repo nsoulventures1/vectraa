@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AFFILIATE_DISCLOSURE, CREATIVE_FABRICA_URL } from '../marketing/guides';
-import { FaqList, SiteFooter } from '../marketing/SiteChrome';
+import { FaqList, SiteFooter , AllToolsDirectory, HowToBlock } from '../marketing/SiteChrome';
 import { applyPageMetadata } from '../marketing/metadata';
 import type { DxfPage } from '../marketing/dxf';
 import { svgToDxf, type SvgToDxfResult } from '../dxf/svgToDxf';
@@ -124,8 +124,9 @@ export function DxfToolPage({ page }: { page: DxfPage }) {
     </section>
     <section className="contentSection landingContent"><span className="sectionKicker">HOW THIS TOOL WORKS</span><h2>{page.heading}</h2><p className="sectionLead">{page.intro}</p><div className="contentGrid">{page.benefits.map((benefit, index) => <article key={benefit.title}><b>0{index + 1}</b><h3>{benefit.title}</h3><p>{benefit.body}</p></article>)}</div><div className="guideBody landingArticle">{page.sections.map((section) => <section key={section.heading}><h2>{section.heading}</h2>{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}{section.tips && <ul>{section.tips.map((tip) => <li key={tip}>{tip}</li>)}</ul>}</section>)}</div></section>
     <section className="guideTools"><h2>Tools I use</h2><p className="affiliateDisclosure">{AFFILIATE_DISCLOSURE}</p><ul><li><a href={CREATIVE_FABRICA_URL} rel="sponsored nofollow noopener" target="_blank">Cut-file SVG bundle</a> Start from a simple cut file when a photo is too detailed for the machine.</li></ul></section>
-    <section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you cut.</h2><FaqList items={page.faqs} /></section>
+    <HowToBlock path={page.path} /><section id="faq" className="contentSection"><span className="sectionKicker">FAQ</span><h2>Useful answers before you cut.</h2><FaqList items={page.faqs} /></section>
     <section className="contentSection converterDirectory"><span className="sectionKicker">DXF TOOLS</span><h2>Related converters</h2><nav>{page.related.map((link) => <a key={link.path} href={link.path}>{link.label}</a>)}</nav></section>
+    <AllToolsDirectory currentPath={page.path} />
     <SiteFooter />
   </main>;
 }
