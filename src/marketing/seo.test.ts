@@ -36,10 +36,9 @@ describe('indexable routes', () => {
   it('uses each page’s own lastmod instead of one site-wide date', () => {
     const xml = sitemapXml();
     const routes = indexableRoutes();
-    expect(xml).toContain('<lastmod>2026-11-22</lastmod>');
-    expect(xml).toContain('<lastmod>2026-11-29</lastmod>');
     expect(xml).toContain('<lastmod>2026-12-01</lastmod>');
-    expect(xml).toContain('<lastmod>2026-12-13</lastmod>');
+    expect(xml).toContain('<lastmod>2026-12-14</lastmod>');
+    expect(xml).toContain('<lastmod>2026-12-29</lastmod>');
     expect(xml).toContain('https://vectraa.com/jpg-to-vector');
     expect(xml).toContain('https://vectraa.com/whatsapp-logo-to-svg');
     expect(xml).toContain('https://vectraa.com/company-stamp-vector-for-invoices');

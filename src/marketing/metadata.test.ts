@@ -146,7 +146,7 @@ describe('wave 2 landing pages', () => {
       expect(page, path).toBeTruthy();
       expect(page!.description.length).toBeGreaterThanOrEqual(140);
       expect(page!.description.length).toBeLessThanOrEqual(160);
-      expect(page!.lastmod).toBe('2026-12-13');
+      expect(page!.lastmod).toBe('2026-12-29');
       expect(guides.has(page!.guide.path)).toBe(true);
       expect(page!.example?.beforeSrc).toMatch(/^\/examples\//);
       expect(page!.example?.afterSrc.endsWith('.svg')).toBe(true);
@@ -260,7 +260,7 @@ describe('SVG toolkit pages', () => {
       expect(page.title).toContain('Vectraa');
       expect(page.description.length).toBeGreaterThan(80);
       expect(page.faqs.length).toBeGreaterThanOrEqual(4);
-      expect(page.lastmod).toBe('2026-12-23');
+      expect(page.lastmod).toBe('2026-12-29');
     }
     expect(currentSvgToolPage('/svg-to-png/')?.path).toBe('/svg-to-png');
     expect(currentSvgToolPage('/unknown')).toBeNull();

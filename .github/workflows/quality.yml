@@ -88,7 +88,7 @@ jobs:
           grep -q 'https://vectraa.com/whatsapp-logo-to-svg' dist/sitemap.xml
           grep -q 'https://vectraa.com/company-stamp-vector-for-invoices' dist/sitemap.xml
           grep -q 'https://vectraa.com/vs/vectorizer-ai-alternative' dist/sitemap.xml
-          grep -q '<lastmod>2026-12-13</lastmod>' dist/sitemap.xml
+          grep -q '<lastmod>2026-12-29</lastmod>' dist/sitemap.xml
           grep -q 'https://vectraa.com/privacy' dist/sitemap.xml
           test -f dist/svg-to-png/index.html
           test -f dist/svg-to-pdf/index.html
@@ -155,7 +155,7 @@ jobs:
           grep -q 'https://vectraa.com/india-passport-photo' dist/sitemap.xml
           grep -q 'https://vectraa.com/us-passport-photo' dist/sitemap.xml
           grep -q 'https://vectraa.com/about' dist/sitemap.xml
-          grep -q '<lastmod>2026-11-22</lastmod>' dist/sitemap.xml
+          grep -q '<lastmod>2026-12-14</lastmod>' dist/sitemap.xml
           grep -q '<lastmod>2026-12-01</lastmod>' dist/sitemap.xml
           if grep -R -i -q 'basic conversion' dist --include='*.html' --include='*.js'; then
             echo 'Privacy copy still hedges with basic conversion.' >&2

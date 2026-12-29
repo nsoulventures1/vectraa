@@ -103,7 +103,7 @@ describe('built HTML head', () => {
       expect(root).toContain(`<h1>${source!.heading}</h1>`);
       expect(root).toContain('Related converters');
       expect(root).toContain(`href="${source!.guide.path}"`);
-      expect(sitemap).toContain(`<loc>https://vectraa.com${path}</loc><lastmod>2026-12-13</lastmod>`);
+      expect(sitemap).toContain(`<loc>https://vectraa.com${path}</loc><lastmod>2026-12-29</lastmod>`);
       const graph = schemaGraph(html);
       const faq = graph.find((node) => (node as { '@type'?: string })['@type'] === 'FAQPage') as { mainEntity?: Array<{ name: string; acceptedAnswer: { text: string } }> };
       expect(faq.mainEntity?.map((item) => item.name)).toEqual(source!.faqs?.map((item) => item.question));
