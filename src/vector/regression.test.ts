@@ -109,4 +109,27 @@ describe('conversion regression', () => {
     const colours = parseColours(result.svg);
     expect(colours.some((color) => color.b > color.r + 20 && color.g > 180)).toBe(true);
   });
+
+  it('keeps a noisy photograph compact instead of tracing every JPEG speck', async () => {
+    const image = new ImageData(180, 120);
+    let seed = 11;
+    for (let y = 0; y < 120; y += 1) for (let x = 0; x < 180; x += 1) {
+      seed = (seed * 48271) % 2147483647;
+      const noise = (seed % 17) - 8;
+      const i = (y * 180 + x) * 4;
+      const wall = y < 78;
+      image.data[i] = Math.max(0, Math.min(255, (wall ? 92 : 78) + noise));
+      image.data[i + 1] = Math.max(0, Math.min(255, (wall ? 74 : 48) + noise));
+      image.data[i + 2] = Math.max(0, Math.min(255, (wall ? 62 : 32) + noise));
+      image.data[i + 3] = 255;
+    }
+    for (let y = 38; y < 92; y += 1) for (let x = 58; x < 122; x += 1) {
+      const i = (y * 180 + x) * 4;
+      image.data[i] = 206; image.data[i + 1] = 70; image.data[i + 2] = 54;
+    }
+    const result = await trace(image, DEFAULT_OPTIONS['high-detail']);
+    expect(result.quality.validSvg).toBe(true);
+    expect(result.quality.bytes).toBeLessThan(180_000);
+    expect(result.quality.paths).toBeLessThan(80);
+  });
 });

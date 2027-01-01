@@ -166,7 +166,7 @@ export class JsVectorEngine implements VectorEngine {
       }
     }
 
-    const prepared = prepareGenericArtwork(decoded, options);
+    const prepared = options.preset === 'high-detail' ? preparePhotoArtwork(decoded, options) : prepareGenericArtwork(decoded, options);
     const svg = assertSafeSvg(sanitizeGeneratedSvg(traceGeneric(prepared, options)));
     return { svg, elapsedMs: Math.round(performance.now() - started), quality: inspectSvg(svg) };
   }
@@ -197,12 +197,12 @@ function traceGeneric(imageData: ImageData, options: VectorizeOptions): string {
   return ImageTracer.imagedataToSVG(imageData, {
     ltres: Math.max(0.05, 1.2 - detail * 1.12),
     qtres: Math.max(0.05, 1.2 - detail * 1.08),
-    pathomit: options.preset === 'signature' ? 3 : options.preset === 'line-art' ? 2 : options.preset === 'illustration' ? 1 : 0,
+    pathomit: options.preset === 'signature' ? 3 : options.preset === 'line-art' ? 2 : options.preset === 'illustration' ? 1 : options.preset === 'high-detail' ? 8 : 0,
     rightangleenhance: true,
-    colorsampling: options.preset === 'high-detail' ? 1 : 2,
+    colorsampling: 2,
     numberofcolors: options.colors,
-    mincolorratio: 0,
-    colorquantcycles: options.preset === 'high-detail' ? 4 : 3,
+    mincolorratio: options.preset === 'high-detail' ? 0.002 : 0,
+    colorquantcycles: options.preset === 'high-detail' ? 3 : 3,
     layering: 0,
     strokewidth: 0,
     linefilter: false,
@@ -210,8 +210,8 @@ function traceGeneric(imageData: ImageData, options: VectorizeOptions): string {
     roundcoords: Math.max(2, Math.round(6 - smooth * 4)),
     viewbox: true,
     desc: false,
-    blurradius: options.preset === 'signature' || options.preset === 'line-art' ? 1 : 0,
-    blurdelta: options.preset === 'signature' || options.preset === 'line-art' ? 24 : 0,
+    blurradius: options.preset === 'signature' || options.preset === 'line-art' || options.preset === 'high-detail' ? 1 : 0,
+    blurdelta: options.preset === 'signature' || options.preset === 'line-art' ? 24 : options.preset === 'high-detail' ? 18 : 0,
   });
 }
 
@@ -221,6 +221,50 @@ function traceGeneric(imageData: ImageData, options: VectorizeOptions): string {
  * texture, keeps anti-aliased strokes connected and makes the canvas genuinely
  * transparent before ImageTracer sees it. Other modes retain their source pixels.
  */
+/** Photographs keep JPEG grain that ImageTracer turns into thousands of speckles. */
+function preparePhotoArtwork(source: ImageData, options: VectorizeOptions): ImageData {
+  const denoised = medianDenoise(source);
+  const palette = learnSeparatedPalette(denoised, Math.max(8, Math.min(32, options.colors)));
+  if (palette.length < 2) return denoised;
+  return snapToPalette(denoised, palette, 22);
+}
+
+function medianDenoise(source: ImageData): ImageData {
+  const out = new ImageData(source.width, source.height);
+  const w = source.width;
+  const h = source.height;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const rs: number[] = [];
+      const gs: number[] = [];
+      const bs: number[] = [];
+      const as: number[] = [];
+      for (let oy = -1; oy <= 1; oy += 1) {
+        for (let ox = -1; ox <= 1; ox += 1) {
+          const xx = Math.min(w - 1, Math.max(0, x + ox));
+          const yy = Math.min(h - 1, Math.max(0, y + oy));
+          const i = (yy * w + xx) * 4;
+          rs.push(source.data[i]);
+          gs.push(source.data[i + 1]);
+          bs.push(source.data[i + 2]);
+          as.push(source.data[i + 3]);
+        }
+      }
+      const i = (y * w + x) * 4;
+      out.data[i] = median9(rs);
+      out.data[i + 1] = median9(gs);
+      out.data[i + 2] = median9(bs);
+      out.data[i + 3] = median9(as);
+    }
+  }
+  return out;
+}
+
+function median9(values: number[]): number {
+  values.sort((a, b) => a - b);
+  return values[4];
+}
+
 function prepareGenericArtwork(source: ImageData, options: VectorizeOptions): ImageData {
   if (options.preset !== 'signature' && options.preset !== 'line-art') return source;
 
