@@ -111,6 +111,19 @@ test('wave 2 landing pages show a converter, a before/after and a guide', async 
   }
 });
 
+test('converter traces a small batch and offers a ZIP download', async ({ page }) => {
+  await page.goto('/');
+  const input = page.locator('input[type="file"]');
+  await input.setInputFiles([
+    { name: 'batch-a.png', mimeType: 'image/png', buffer: smokePng },
+    { name: 'batch-b.png', mimeType: 'image/png', buffer: smokePng },
+  ]);
+  await expect(page.getByText(/Recommended:/)).toBeVisible();
+  await page.getByRole('button', { name: /Make Best Vector|Rescue & Vectorize/ }).click();
+  await expect(page.getByText(/2 of 2 converted on this device/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: /^Download batch ZIP$/ })).toBeEnabled();
+});
+
 test('production converter loads, vectorizes, records local workspace metadata, and exposes SVG download', async ({ page }) => {
   await page.goto('/');
 
