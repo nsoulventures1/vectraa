@@ -122,6 +122,68 @@ describe('classifyImageSignals', () => {
     })).toBe('illustration');
   });
 
+  it('routes a scanned signature with soft JPEG ink to signature', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0.93,
+      darkInk: 0.0,
+      edgeDensity: 0.057,
+      colorComplexity: 0.46,
+      saturation: 0,
+      midtoneCoverage: 0.066,
+      paletteConcentration: 0.92,
+      significantColors: 5,
+      majorColors: 5,
+    })).toBe('signature');
+  });
+
+  it('routes antialiased line art with several grey bins to line art', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0.90,
+      darkInk: 0.029,
+      edgeDensity: 0.078,
+      colorComplexity: 0.33,
+      saturation: 0,
+      midtoneCoverage: 0.061,
+      paletteConcentration: 1,
+      significantColors: 7,
+      majorColors: 5,
+    })).toBe('line-art');
+  });
+
+  it('routes a full-bleed colour illustration away from the logo tracer', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0,
+      darkInk: 0.009,
+      edgeDensity: 0.017,
+      colorComplexity: 0.71,
+      saturation: 0.99,
+      midtoneCoverage: 0.002,
+      paletteConcentration: 0.95,
+      significantColors: 4,
+      majorColors: 3,
+      dominantHueShare: 0.35,
+    })).toBe('illustration');
+  });
+
+  it('routes a photographic still life to high detail', () => {
+    expect(classifyImageSignals({
+      ...base,
+      lightBackground: 0.005,
+      darkInk: 0.61,
+      edgeDensity: 0.012,
+      colorComplexity: 0.67,
+      saturation: 0.29,
+      midtoneCoverage: 0,
+      paletteConcentration: 0.88,
+      significantColors: 8,
+      majorColors: 5,
+      dominantHueShare: 0.4,
+    })).toBe('high-detail');
+  });
+
   it('does not let a single hue override a dark photograph', () => {
     expect(classifyImageSignals({
       ...base,
