@@ -90,4 +90,23 @@ describe('conversion regression', () => {
     expect(result.quality.paths).toBeLessThan(BEFORE.illustration.paths / 2);
     expect(result.quality.nodesApprox).toBeLessThan(BEFORE.illustration.nodes / 2);
   });
+
+  it('keeps a full-bleed illustration canvas instead of knocking it out', async () => {
+    const image = new ImageData(160, 120);
+    for (let i = 0; i < image.data.length; i += 4) {
+      image.data[i] = 168; image.data[i + 1] = 214; image.data[i + 2] = 230; image.data[i + 3] = 255;
+    }
+    for (let y = 70; y < 120; y += 1) for (let x = 0; x < 160; x += 1) {
+      const i = (y * 160 + x) * 4;
+      image.data[i] = 52; image.data[i + 1] = 112; image.data[i + 2] = 70;
+    }
+    for (let y = 28; y < 78; y += 1) for (let x = 48; x < 112; x += 1) {
+      const i = (y * 160 + x) * 4;
+      image.data[i] = 214; image.data[i + 1] = 92; image.data[i + 2] = 48;
+    }
+    const result = await trace(image, DEFAULT_OPTIONS.illustration);
+    expect(result.svg).toMatch(/fill="rgb\(16[0-9],2[0-9]{2},2[0-9]{2}\)"/);
+    const colours = parseColours(result.svg);
+    expect(colours.some((color) => color.b > color.r + 20 && color.g > 180)).toBe(true);
+  });
 });
