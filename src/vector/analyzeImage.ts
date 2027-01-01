@@ -51,6 +51,31 @@ export function classifyImageSignals(signals:ImageSignals):VectorPreset {
   if(signatureLike)return 'signature';
   const lineArtLike=colorComplexity<0.24&&edgeDensity>=0.15&&(lightBackground>0.52||alphaCoverage>0.08)&&saturation<0.22;
   if(lineArtLike)return 'line-art';
+  // JPEG scans of signatures and line drawings keep a light paper field, but
+  // compression inflates colour complexity and softens ink above the lum<80
+  // dark-ink gate. Sparse grey coverage on that paper is still binary artwork.
+  const scannedPaperInk=lightBackground>0.85&&saturation<0.08&&edgeDensity<0.12&&colorComplexity<0.62&&midtoneCoverage>0.03&&midtoneCoverage<0.2&&darkInk<0.08&&(darkInk+midtoneCoverage)<0.28;
+  if(scannedPaperInk)return edgeDensity>=0.07?'line-art':'signature';
+
+  // A photograph or full-bleed scene can concentrate into a handful of coarse
+  // bins after the 128px analysis sample, which used to look like a dark emblem.
+  // Real photos still occupy more major colours and a large dark field.
+  const photographicScene=(signals.significantColors??0)>=6
+    && (signals.majorColors??0)>=4
+    && lightBackground<0.2
+    && darkInk>0.2
+    && saturation>0.08;
+  if(photographicScene)return 'high-detail';
+
+  // Full-bleed illustrations fill the canvas with several hues. A one-ink badge
+  // on a dark field keeps a single dominant hue and stays on the logo route.
+  const filledIllustration=lightBackground<0.18
+    && saturation>0.3
+    && (signals.dominantHueShare??1)<0.6
+    && (signals.majorColors??0)>=3
+    && edgeDensity<0.2;
+  if(filledIllustration)return 'illustration';
+
   // Flat artwork often fails the strict gates above because antialiasing inflates
   // raw colour complexity. A handful of real inks is still a signature, a line
   // drawing, or a logo — not a photograph.
@@ -61,7 +86,7 @@ export function classifyImageSignals(signals:ImageSignals):VectorPreset {
     // Sparse grey ink on a clean light page. Antialiasing creates several grey
     // bins, which used to look like a smooth product photo.
     const greyInk=saturation<0.02&&lightBackground>0.7&&paletteConcentration>0.9&&darkInk>0.004&&darkInk<0.22&&edgeDensity<0.16;
-    if(greyInk&&colors>=4)return 'signature';
+    if(greyInk&&colors>=4)return edgeDensity>=0.07?'line-art':'signature';
     if(greyInk&&colors<=2)return 'line-art';
   }
 
@@ -86,7 +111,9 @@ export function classifyImageSignals(signals:ImageSignals):VectorPreset {
     && saturation>0.08
     && paletteConcentration>0.68
     && midtoneCoverage<0.16
-    && edgeDensity<0.42;
+    && edgeDensity<0.42
+    && (signals.significantColors===undefined||signals.significantColors<=5)
+    && (signals.majorColors===undefined||signals.majorColors<=4);
   if(flatDarkEmblem)return 'logo';
 
   // Logos exported by image generators or saved as compressed JPEGs often sit on a
