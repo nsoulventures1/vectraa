@@ -100,6 +100,8 @@ test('wave 2 landing pages show a converter, a before/after and a guide', async 
     { path: '/whatsapp-logo-to-svg', h1: 'WhatsApp logo to SVG.', image: /compressed JPEG of a sample Vectraa mark/i, guide: 'How to convert a logo to SVG' },
     { path: '/company-stamp-vector-for-invoices', h1: 'Company stamp vector for invoices.', image: /NSoul Ventures rubber stamp/i, guide: 'PNG vs SVG for printing' },
     { path: '/vs/vectorizer-ai-alternative', h1: 'A free Vectorizer.AI alternative.', image: /sample Vectraa mark/i, guide: 'How to reduce SVG nodes' },
+    { path: '/vs/convertio-svg-alternative', h1: 'A free Convertio alternative for SVG.', image: /sample Vectraa mark/i, guide: 'PNG to SVG: how to convert a PNG to a clean vector' },
+    { path: '/vs/svgconverter-alternative', h1: 'A free SVGConverter alternative.', image: /sample Vectraa mark/i, guide: 'Convert an image to SVG free' },
   ];
   for (const landing of pages) {
     await page.goto(landing.path);

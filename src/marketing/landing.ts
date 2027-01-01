@@ -729,6 +729,110 @@ export const LANDING_PAGES: LandingPage[] = [
       { question: 'Does Vectraa claim a better trace than Vectorizer.AI?', answer: 'No. This page does not rank quality. Use the vector health score on your own file.' },
     ],
   },
+  {
+    path: '/vs/convertio-svg-alternative',
+    title: 'Convertio PNG to SVG Alternative — Free, No Upload | Vectraa',
+    description: 'Vectraa is a free Convertio alternative for PNG and JPG to SVG. Tracing stays in your browser, colour is kept, and the image is never uploaded.',
+    eyebrow: 'CONVERTIO ALTERNATIVE',
+    heading: 'A free Convertio alternative for SVG.',
+    lead: 'Convertio can convert many file types, including a batch. Vectraa traces JPG, PNG and WebP to colour SVG in your browser. The image is never uploaded.',
+    links: 'Try a [PNG](/png-to-svg), a [JPG](/jpg-to-svg) or the [Vectorizer.AI alternative](/vs/vectorizer-ai-alternative).',
+    intro: 'Choose on the job. Convertio is a general file converter that uploads the image. Vectraa is a private SVG tracer for logos, line art, signatures, illustrations and photos.',
+    benefits: [
+      { title: 'No upload', body: 'Vectraa traces on your device. Convertio’s PNG to SVG page says files are uploaded and later deleted.' },
+      { title: 'Colour SVG', body: 'A 1 January 2027 check of Convertio’s free PNG to SVG download returned a one-colour trace. Vectraa keeps the source colours.' },
+      { title: 'Still free', body: 'Vectraa downloads the SVG with no account and no watermark.' },
+    ],
+    lastmod: '2027-01-01',
+    related: [
+      { path: '/png-to-svg', label: 'PNG to SVG' },
+      { path: '/jpg-to-svg', label: 'JPG to SVG' },
+      { path: '/vs/vectorizer-ai-alternative', label: 'Vectorizer.AI alternative' },
+      { path: '/vs/svgconverter-alternative', label: 'SVGConverter alternative' },
+    ],
+    guide: { path: '/guides/png-to-svg', label: 'PNG to SVG: how to convert a PNG to a clean vector' },
+    sections: [
+      {
+        heading: 'What the 1 January 2027 check found',
+        paragraphs: [
+          'Five test images were converted on Convertio’s free PNG to SVG page: a colour logo, line art, a colour illustration, a photo and a scanned signature. Line art and the signature came back as usable one-colour traces. The logo lost its colours. The illustration became a black silhouette. The photo became a nearly blank page.',
+          'The same files on Vectraa kept colour on the logo and illustration, and kept the photo as a posterized scene. That is a check of those five files on that date, not a permanent ranking.',
+        ],
+      },
+      {
+        heading: 'What Convertio publishes',
+        paragraphs: [
+          'Checked on 1 January 2027. Convertio’s PNG to SVG page says you can drop files up to 1 GB, convert in the browser through their service, and that uploaded files are removed after processing. Converted results are auto-deleted within 24 hours. Standard conversions are listed as free. Larger batches and priority processing are listed as premium.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/jpg-logo.jpg',
+      afterSrc: '/examples/jpg-logo.svg',
+      beforeAlt: 'JPEG of a sample Vectraa mark: a green ring and dot beside the block word VECTRAA.',
+      afterAlt: 'SVG from Vectraa’s logo preset of the sample mark. This is not a Convertio result.',
+      caption: 'First image: a JPEG of a sample Vectraa mark. Second image: the SVG Vectraa made from it. This pair is not a Convertio result.',
+      width: 1080,
+      height: 660,
+    },
+    faqs: [
+      { question: 'Does Vectraa upload the image?', answer: 'No. JPG, PNG and WebP tracing runs in your browser. Convertio’s page says the file is uploaded for conversion.' },
+      { question: 'Can Vectraa convert a batch?', answer: 'Yes. You can drop more than one image and download the SVGs as a ZIP. Convertio also offers batch conversion, including paid priority for larger batches.' },
+      { question: 'Is Vectraa free?', answer: 'Yes. You can trace and download the SVG with no account and no watermark.' },
+    ],
+  },
+  {
+    path: '/vs/svgconverter-alternative',
+    title: 'SVGConverter Alternative — Free Private Image to SVG | Vectraa',
+    description: 'Vectraa is a free SVGConverter alternative that traces images to SVG in your browser. There is no upload, and the download stays free.',
+    eyebrow: 'SVGCONVERTER ALTERNATIVE',
+    heading: 'A free SVGConverter alternative.',
+    lead: 'SVGConverter traces images in the browser after an upload to their service. Vectraa traces JPG, PNG and WebP on your device and never uploads the image.',
+    links: 'Open the [image to SVG converter](/image-to-svg) or read the [Convertio alternative](/vs/convertio-svg-alternative).',
+    intro: 'SVGConverter publishes colour control, smoothness settings and SVG, AI, EPS and PDF export. Vectraa publishes a free on-device SVG, with PNG, PDF and DXF from separate browser tools.',
+    benefits: [
+      { title: 'Image stays here', body: 'Vectraa does not send the uploaded picture to a server. SVGConverter’s online app says uploaded images are stored temporarily for processing.' },
+      { title: 'Free download', body: 'Vectraa downloads the SVG with no account. SVGConverter’s site also offers a paid Pro licence for the fuller app.' },
+      { title: 'Presets for the artwork', body: 'Vectraa recommends logo, illustration, line art, signature or high-detail tracing from the image itself.' },
+    ],
+    lastmod: '2027-01-01',
+    related: [
+      { path: '/image-to-svg', label: 'Image to SVG' },
+      { path: '/png-to-svg', label: 'PNG to SVG' },
+      { path: '/vs/convertio-svg-alternative', label: 'Convertio SVG alternative' },
+      { path: '/vs/vectorizer-ai-alternative', label: 'Vectorizer.AI alternative' },
+    ],
+    guide: { path: '/guides/convert-image-to-svg-free', label: 'Convert an image to SVG free' },
+    sections: [
+      {
+        heading: 'What the 1 January 2027 check found',
+        paragraphs: [
+          'The same five test images were converted on svgconverter.app. The free download kept colour and produced a close illustration. The photo was posterized and smoother than Vectraa’s first high-detail trace. Vectraa’s later photo cleanup brought that photo closer, while keeping the file on the device.',
+          'SVGConverter still offers more export formats and a custom colour count up to hundreds of colours. Vectraa’s advantage on this check is privacy and a free SVG download, not a claim that every trace is cleaner.',
+        ],
+      },
+      {
+        heading: 'What SVGConverter publishes',
+        paragraphs: [
+          'Checked on 1 January 2027. The homepage says the online converter accepts PNG, JPG, BMP, TIFF, WEBP, AVIF and PDF, and exports SVG, AI, EPS and PDF. It lists colour count, smoothness and a Pro licence. The EULA says the online app stores uploaded images temporarily for processing and deletes them afterwards.',
+        ],
+      },
+    ],
+    example: {
+      beforeSrc: '/examples/jpg-logo.jpg',
+      afterSrc: '/examples/jpg-logo.svg',
+      beforeAlt: 'JPEG of a sample Vectraa mark: a green ring and dot beside the block word VECTRAA.',
+      afterAlt: 'SVG from Vectraa’s logo preset of the sample mark. This is not an SVGConverter result.',
+      caption: 'First image: a JPEG of a sample Vectraa mark. Second image: the SVG Vectraa made from it. This pair is not an SVGConverter result.',
+      width: 1080,
+      height: 660,
+    },
+    faqs: [
+      { question: 'Does Vectraa upload the image?', answer: 'No. Tracing runs in your browser. SVGConverter’s online app says uploaded images are stored temporarily for processing.' },
+      { question: 'Which formats can I download?', answer: 'The Vectraa converter downloads SVG. Separate tools can make PNG, PDF or DXF from that SVG. SVGConverter’s homepage lists SVG, AI, EPS and PDF.' },
+      { question: 'Is Vectraa free?', answer: 'Yes. You can trace and download the SVG with no account and no watermark.' },
+    ],
+  },
 ];
 
 export function currentLandingPage(pathname = window.location.pathname): LandingPage | null {

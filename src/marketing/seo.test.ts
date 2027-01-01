@@ -27,7 +27,7 @@ describe('indexable routes', () => {
   it('lists privacy, about and the new converters once each', () => {
     const paths = indexableRoutes().map((route) => route.path);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative', '/svg-to-png', '/svg-to-pdf', '/svg-editor', '/svg-compressor', '/image-resizer-kb', '/resize-image-to-20kb', '/resize-image-to-50kb', '/resize-image-to-100kb', '/resize-signature-20kb', '/svg-to-dxf', '/png-to-dxf', '/heic-to-jpg', '/heic-to-png', '/image-to-pdf', '/jpg-to-pdf', '/png-to-pdf', '/passport-photo-maker', '/india-passport-photo', '/us-passport-photo']) {
+    for (const path of ['/', '/privacy', '/about', '/signature-to-svg', '/png-to-svg-for-cricut', '/image-to-vector', '/png-to-svg-no-upload', '/convert-logo-to-svg', '/stamp-to-svg', '/photo-of-logo-to-svg', '/jpg-to-vector', '/whatsapp-logo-to-svg', '/company-stamp-vector-for-invoices', '/vs/vectorizer-ai-alternative', '/vs/convertio-svg-alternative', '/vs/svgconverter-alternative', '/svg-to-png', '/svg-to-pdf', '/svg-editor', '/svg-compressor', '/image-resizer-kb', '/resize-image-to-20kb', '/resize-image-to-50kb', '/resize-image-to-100kb', '/resize-signature-20kb', '/svg-to-dxf', '/png-to-dxf', '/heic-to-jpg', '/heic-to-png', '/image-to-pdf', '/jpg-to-pdf', '/png-to-pdf', '/passport-photo-maker', '/india-passport-photo', '/us-passport-photo']) {
       expect(paths).toContain(path);
     }
     expect(paths).not.toContain('/404');
@@ -39,6 +39,7 @@ describe('indexable routes', () => {
     expect(xml).toContain('<lastmod>2026-12-01</lastmod>');
     expect(xml).toContain('<lastmod>2026-12-14</lastmod>');
     expect(xml).toContain('<lastmod>2026-12-29</lastmod>');
+    expect(xml).toContain('<lastmod>2027-01-01</lastmod>');
     expect(xml).toContain('https://vectraa.com/jpg-to-vector');
     expect(xml).toContain('https://vectraa.com/whatsapp-logo-to-svg');
     expect(xml).toContain('https://vectraa.com/company-stamp-vector-for-invoices');
@@ -211,6 +212,8 @@ describe('prerendered HTML', () => {
       { path: '/whatsapp-logo-to-svg', h1: 'WhatsApp logo to SVG.', example: '/examples/whatsapp-logo.jpg' },
       { path: '/company-stamp-vector-for-invoices', h1: 'Company stamp vector for invoices.', example: '/examples/nsoul-stamp.png' },
       { path: '/vs/vectorizer-ai-alternative', h1: 'A free Vectorizer.AI alternative.', example: '/examples/jpg-logo.svg' },
+      { path: '/vs/convertio-svg-alternative', h1: 'A free Convertio alternative for SVG.', example: '/examples/jpg-logo.svg' },
+      { path: '/vs/svgconverter-alternative', h1: 'A free SVGConverter alternative.', example: '/examples/jpg-logo.svg' },
     ];
     for (const expected of wave2) {
       const page = renderedDocuments().find((item) => item.path === expected.path);

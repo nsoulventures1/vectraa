@@ -88,6 +88,14 @@ jobs:
           grep -q 'https://vectraa.com/whatsapp-logo-to-svg' dist/sitemap.xml
           grep -q 'https://vectraa.com/company-stamp-vector-for-invoices' dist/sitemap.xml
           grep -q 'https://vectraa.com/vs/vectorizer-ai-alternative' dist/sitemap.xml
+          test -f dist/vs/convertio-svg-alternative/index.html
+          test -f dist/vs/svgconverter-alternative/index.html
+          grep -q '<h1>A free Convertio alternative for SVG.</h1>' dist/vs/convertio-svg-alternative/index.html
+          grep -q '<h1>A free SVGConverter alternative.</h1>' dist/vs/svgconverter-alternative/index.html
+          grep -q 'canonical" href="https://vectraa.com/vs/convertio-svg-alternative"' dist/vs/convertio-svg-alternative/index.html
+          grep -q 'canonical" href="https://vectraa.com/vs/svgconverter-alternative"' dist/vs/svgconverter-alternative/index.html
+          grep -q 'https://vectraa.com/vs/convertio-svg-alternative' dist/sitemap.xml
+          grep -q 'https://vectraa.com/vs/svgconverter-alternative' dist/sitemap.xml
           grep -q '<lastmod>2026-12-29</lastmod>' dist/sitemap.xml
           grep -q 'https://vectraa.com/privacy' dist/sitemap.xml
           test -f dist/svg-to-png/index.html
