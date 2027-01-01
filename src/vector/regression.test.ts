@@ -149,5 +149,10 @@ describe('conversion regression', () => {
     expect(result.quality.validSvg).toBe(true);
     expect(result.quality.bytes).toBeLessThan(180_000);
     expect(result.quality.paths).toBeLessThan(80);
+    expect(result.svg).toMatch(/<rect width="180" height="120" fill="rgb\(\d+,\d+,\d+\)"\/>/);
+    const rendered = rasterizeSvg(result.svg, image.width, image.height, { r: 255, g: 255, b: 255 });
+    let transparent = 0;
+    for (let i = 3; i < rendered.length; i += 4) if (rendered[i] < 250) transparent += 1;
+    expect(transparent).toBe(0);
   });
 });
