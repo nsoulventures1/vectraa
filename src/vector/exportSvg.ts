@@ -1,10 +1,13 @@
+import { optimizeSvg } from '../svg/optimizeSvg';
+
 export function cleanSvgForExport(svg: string): string {
-  return svg
+  const stripped = svg
     .replace(/<!--([\s\S]*?)-->/g, '')
     .replace(/<metadata\b[\s\S]*?<\/metadata>/gi, '')
     .replace(/\sdata-[\w-]+=("[^"]*"|'[^']*')/gi, '')
     .replace(/>\s+</g, '><')
     .trim();
+  return optimizeSvg(stripped).svg;
 }
 
 export function svgFilename(originalName?: string, suffix = ''): string {

@@ -11,6 +11,14 @@ describe('SVG export', () => {
     expect(clean).toContain('<path');
   });
 
+  it('shortens exported colours and numeric noise', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="rgb(255,255,255)" d="M0.12345 1.98765 L10 10 Z"/></svg>';
+    const clean = cleanSvgForExport(svg);
+    expect(clean).toContain('#fff');
+    expect(clean).not.toContain('0.12345');
+    expect(clean.length).toBeLessThan(svg.length);
+  });
+
   it('creates safe predictable filenames', () => {
     expect(svgFilename('My Logo FINAL.jpg')).toBe('My-Logo-FINAL.svg');
     expect(svgFilename('brand.png', '-rescued')).toBe('brand-rescued.svg');
