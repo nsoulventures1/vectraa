@@ -102,8 +102,7 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
       }
       // A trademark is a few dozen pixels across. The logo-wide corner window
       // collapses its strokes into one blob, so a mark this size is traced in
-      // its own tight canvas. Smaller crumbs stay on the contour fitter, which
-      // drops specks the photo left beside the rings.
+      // its own tight canvas. Smaller crumbs stay on the contour fitter first.
       const span = Math.max(component.maxX - component.minX + 1, component.maxY - component.minY + 1);
       if (span <= 64 && component.area >= 400 && component.area <= 1800) {
         paths.push(...traceMicroComponent(component, source.width, palette[index].rgb, options));
@@ -114,7 +113,13 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
         paths.push(`<path fill="${color}" fill-rule="evenodd" d="${fitted}"/>`);
         return;
       }
-      if (component.area < 18) return;
+      // A tagline stem, a period, or a middle dot can be only a few pixels
+      // across. Contour fitting often fails on those marks, and dropping them
+      // is what erased "I" letters and the stop in "EST.". Isolated dust of the
+      // same size stays out: a small mark is traced only when it sits beside
+      // the rest of the artwork.
+      if (component.area < 4) return;
+      if (component.area < 18 && !nearSiblingInk(mask, component, source.width, source.height) && !betweenWords(mask, component, source.width, source.height)) return;
       paths.push(...traceMicroComponent(component, source.width, palette[index].rgb, options));
     };
     for (const component of components) emit(component, componentLabels, true);
@@ -544,6 +549,32 @@ function cleanSpeckles(mask: Uint8Array, width: number, height: number): void {
   // remain comfortably above this conservative threshold.
   removeSpecklesKeepingStrokes(mask, width, height, Math.max(2, Math.round((width * height) / 450_000)));
   removeDistantSpeckles(mask, width, height);
+}
+function betweenWords(mask: Uint8Array, component: MaskComponent, width: number, height: number): boolean {
+  const span = Math.max(component.maxX - component.minX + 1, component.maxY - component.minY + 1);
+  if (span > 6) return false;
+  const midY = Math.round((component.minY + component.maxY) / 2);
+  const reach = 22;
+  let left = false;
+  let right = false;
+  for (let dx = 1; dx <= reach; dx += 1) {
+    const lx = component.minX - dx;
+    const rx = component.maxX + dx;
+    if (lx >= 0 && mask[midY * width + lx]) left = true;
+    if (rx < width && mask[midY * width + rx]) right = true;
+  }
+  return left && right;
+}
+function nearSiblingInk(mask: Uint8Array, component: MaskComponent, width: number, height: number): boolean {
+  const radius = 10;
+  const owned = new Set(component.pixels);
+  for (let y = Math.max(0, component.minY - radius); y <= Math.min(height - 1, component.maxY + radius); y += 1) {
+    for (let x = Math.max(0, component.minX - radius); x <= Math.min(width - 1, component.maxX + radius); x += 1) {
+      const index = y * width + x;
+      if (mask[index] && !owned.has(index)) return true;
+    }
+  }
+  return false;
 }
 function hasForeground(mask: Uint8Array): boolean { return mask.some((v) => v === 1); }
 function hasEnough(mask: Uint8Array, minimum: number): boolean { let n = 0; for (const value of mask) if (value && ++n >= minimum) return true; return false; }

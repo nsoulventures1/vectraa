@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { classifyImageSignals, measureSignals, recommendationConfidence } from './analyzeImage';
 import { deltaERgb, type Rgb } from './color';
 import { JsVectorEngine } from './JsVectorEngine';
-import { flatLogoFixture, illustrationFixture, lineArtFixture, signatureFixture } from './fixtures';
+import { blank, fillRect, flatLogoFixture, illustrationFixture, lineArtFixture, signatureFixture } from './fixtures';
+import { rasterizeSvg } from './svgRaster';
 import { DEFAULT_OPTIONS } from './presets';
 import type { VectorizeOptions } from './types';
 
@@ -50,6 +51,23 @@ describe('conversion regression', () => {
     expect(recommendationConfidence(logo, 'logo')).toBeGreaterThanOrEqual(75);
     expect(recommendationConfidence(signature, 'signature')).toBeGreaterThanOrEqual(75);
     expect(recommendationConfidence(lineArt, 'line-art')).toBeGreaterThanOrEqual(70);
+  });
+
+  it('keeps a thin tagline stem, a middle dot, and a period', async () => {
+    const ink = { r: 12, g: 42, b: 92 };
+    const image = blank(220, 80);
+    fillRect(image, 16, 18, 36, 28, ink);
+    // A thin stem, a middle dot, and a period sit beside the mark. Contour
+    // fitting fails on marks this small, and the tracer used to drop them.
+    fillRect(image, 58, 22, 2, 16, ink);
+    fillRect(image, 66, 28, 2, 2, ink);
+    fillRect(image, 74, 36, 3, 3, ink);
+    const result = await trace(image, DEFAULT_OPTIONS.logo);
+    const rendered = rasterizeSvg(result.svg, image.width, image.height, { r: 255, g: 255, b: 255 });
+    const dark = (x: number, y: number) => rendered[(y * image.width + x) * 4] < 80;
+    expect(dark(58, 28) || dark(59, 28), 'thin stem').toBe(true);
+    expect(dark(66, 28) || dark(67, 29), 'middle dot').toBe(true);
+    expect(dark(75, 37), 'period').toBe(true);
   });
 
   it('keeps the wordmark colour and replaces the ring with a circle', async () => {
