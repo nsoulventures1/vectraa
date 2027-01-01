@@ -133,6 +133,7 @@ test('production converter loads, vectorizes, records local workspace metadata, 
   await expect(diagnostics.getByText(/vector health/i)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Download SVG$/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /^Download SVG$/ })).toHaveAttribute('data-export-gate', 'upload');
+  await expect(page.getByRole('button', { name: /^Copy SVG$/ })).toBeEnabled();
   await expect(page.getByText(/Real SVG paths/i)).toBeHidden();
 
   await expect(workspace.getByText('smoke.png')).toBeVisible();
@@ -357,7 +358,13 @@ test('NSoul noisy-canvas regression preserves brand colours without tracing the 
   const pathCount = (svg.match(/<path\b/g) ?? []).length;
   expect(pathCount, 'Flat brand artwork must not fragment into hundreds of shade-derived paths').toBeLessThan(180);
 
-  const fills = [...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).map(Number));
+  const fills = [
+    ...[...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).map(Number)),
+    ...[...svg.matchAll(/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi)].map((match) => {
+      const hex = match[1].length === 3 ? match[1].split('').map((part) => part + part).join('') : match[1];
+      return [Number.parseInt(hex.slice(0, 2), 16), Number.parseInt(hex.slice(2, 4), 16), Number.parseInt(hex.slice(4, 6), 16)];
+    }),
+  ];
   const distinctFills = new Set(fills.map((fill) => fill.join(',')));
   expect(distinctFills.size, `Anti-alias shades leaked into the brand palette: ${JSON.stringify([...distinctFills])}`).toBeLessThanOrEqual(3);
   const hasNavy = fills.some(([r, g, b]) => b > r * 1.35 && b > g * 1.15 && r < 80);
@@ -401,7 +408,13 @@ test('dark flat-colour emblems use the clean logo tracer without band seams or p
   expect(svg).not.toMatch(/<image\b/i);
   expect(svg).not.toContain('data-vectraa-centred-badge');
   expect((svg.match(/<path\b/g) ?? []).length).toBeLessThan(300);
-  const fills = new Set([...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).join(',')));
+  const fills = new Set([
+    ...[...svg.matchAll(/fill="rgb\((\d+),(\d+),(\d+)\)"/g)].map((match) => match.slice(1, 4).join(',')),
+    ...[...svg.matchAll(/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi)].map((match) => {
+      const hex = match[1].length === 3 ? match[1].split('').map((part) => part + part).join('') : match[1];
+      return [Number.parseInt(hex.slice(0, 2), 16), Number.parseInt(hex.slice(2, 4), 16), Number.parseInt(hex.slice(4, 6), 16)].join(',');
+    }),
+  ]);
   expect(fills.size, `Flat emblem exceeded its bounded specialist palette: ${JSON.stringify([...fills])}`).toBeLessThanOrEqual(6);
 });
 

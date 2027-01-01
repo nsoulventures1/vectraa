@@ -5,6 +5,7 @@ export type GrowthEvent =
   | 'conversion_completed'
   | 'conversion_failed'
   | 'svg_downloaded'
+  | 'svg_copied'
   | 'site_shared'
   | 'describe_started'
   | 'describe_completed'
