@@ -1,30 +1,22 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { DescribeComposer } from './describe/DescribeComposer';
-import { DescribeLimitError, requestDescribedImage } from './describe/client';
-import { composeDescribeFallback } from './describe/fallbackMark';
 import { HOME_PRIVACY_LEAD, UPLOADED_IMAGES_STAY } from './describe/copy';
 import { decideExport } from './describe/downloadGate';
 import { DESCRIBE_MESSAGES } from './describe/messages';
 import { validateDescribeFields } from './describe/prompt';
-import { composeDescribedMark, rasterizeDescribedMark } from './describe/letterMark';
-import { composeDescribedSubject } from './describe/subjectMark';
-import { prepareDescribedFile } from './describe/prepareArtwork';
+import { drawDescribedMark, fallbackMark, isDescribeLimit, prepareImage, rasterizeMark, requestImage } from './describe/runtime';
 import { DESCRIBE_STYLE_LABEL, traceSettingsForStyle, type DescribeStyle } from './describe/styles';
 import { readDescribeGenerations, recordDescribeGeneration } from './describe/usage';
 import { useObjectUrl } from './hooks/useObjectUrl';
-import { analyzeImage } from './vector/analyzeImage';
 import { assessVectorResult } from './vector/benchmark';
 import { browserSupportMessage, detectBrowserCapabilities } from './vector/capabilities';
 import { cleanSvgForExport, downloadSvg, svgFilename } from './vector/exportSvg';
 import type { FidelityResult } from './vector/fidelity';
-import { preprocessLogoForRescue, recommendedLogoRescueOptions } from './vector/logoRescue';
-import { vectorizeBestOf } from './vector/multipass';
-import { JsVectorEngine } from './vector/JsVectorEngine';
 import { inspectSvg } from './vector/quality';
+import { analyzeImageFile, recommendForAnalysis, rescueLogoFile, traceBestOf } from './vector/runtime';
 import { sanitizeGeneratedSvg } from './vector/sanitizeSvg';
 import { DEFAULT_OPTIONS } from './vector/presets';
 import { assessPurpose, PURPOSES, type ProductionPurpose } from './vector/purpose';
-import { purposeLabel, recommendVectorWorkflow, type VectorRecommendation } from './vector/recommendation';
+import { purposeLabel, type VectorRecommendation } from './vector/recommendation';
 import { RunGuard } from './vector/runGuard';
 import type { ImageAnalysis, VectorPreset, VectorResult } from './vector/types';
 import { addConversionHistoryItem, clearConversionHistory, createHistoryItem, readConversionHistory, type ConversionHistoryItem } from './workspace/history';
@@ -43,11 +35,8 @@ import { currentHeicPage } from './marketing/heic';
 import { currentImagePdfPage } from './marketing/imagePdf';
 import { currentPassportPage } from './marketing/passport';
 import { currentResizerPage } from './marketing/resizer';
-import { svgToDxf } from './dxf/svgToDxf';
 import { currentSvgToolPage } from './marketing/tools';
 import { downloadName } from './svg/parseSvg';
-import { downloadBlob, svgToPdfBlob, svgToPngBlob } from './svg/raster';
-import { zipStore } from './heic/zip';
 
 const SvgToolPage = lazy(() => import('./tools/SvgToolPage').then((module) => ({ default: module.SvgToolPage })));
 const ImageResizerPage = lazy(() => import('./tools/ImageResizerPage').then((module) => ({ default: module.ImageResizerPage })));
@@ -55,8 +44,7 @@ const DxfToolPage = lazy(() => import('./tools/DxfToolPage').then((module) => ({
 const HeicToolPage = lazy(() => import('./tools/HeicToolPage').then((module) => ({ default: module.HeicToolPage })));
 const ImagePdfPage = lazy(() => import('./tools/ImagePdfPage').then((module) => ({ default: module.ImagePdfPage })));
 const PassportPhotoPage = lazy(() => import('./tools/PassportPhotoPage').then((module) => ({ default: module.PassportPhotoPage })));
-
-const engine = new JsVectorEngine();
+const DescribeComposer = lazy(() => import('./describe/DescribeComposer').then((module) => ({ default: module.DescribeComposer })));
 const ENGINE_BUILD = '2026.11.22.1-shapes';
 const PRESETS: Array<{ id: VectorPreset; label: string }> = [
   { id: 'logo', label: 'Logo' }, { id: 'illustration', label: 'Illustration' }, { id: 'line-art', label: 'Line art' }, { id: 'signature', label: 'Signature' }, { id: 'high-detail', label: 'High detail' },
@@ -149,9 +137,9 @@ export default function App() {
     setFile(next); setAnalysis(null); setRecommendation(null); setAnalyzing(true); setRunning(false); setResult(null); setFidelity(null); setSelectedPass(null); setPassCount(0); setLogoRescue(false); setPurpose('general'); setError(null); setZoom(1); setCompare(50);
     trackGrowthEvent('image_selected', { format: next.type, source_page: landingPage?.path ?? '/', origin: lock ? 'describe' : 'upload' });
     try {
-      const nextAnalysis = await analyzeImage(next);
+      const nextAnalysis = await analyzeImageFile(next);
       if (!analysisRun.current.isCurrent(run)) return;
-      const nextRecommendation = recommendVectorWorkflow(nextAnalysis);
+      const nextRecommendation = await recommendForAnalysis(nextAnalysis);
       const presetId = lock?.preset ?? nextRecommendation.preset;
       const defaults = DEFAULT_OPTIONS[presetId];
       setAnalysis(nextAnalysis); setRecommendation(lock ? null : nextRecommendation); setPreset(presetId); setDetail(defaults.detail); setSmoothing(defaults.smoothing); setColors(lock?.colors ?? defaults.colors); setPurpose(lock ? 'general' : nextRecommendation.purpose); setLogoRescue(lock ? false : nextRecommendation.logoRescue);
@@ -175,11 +163,11 @@ export default function App() {
     setRunning(true); setError(null); setFidelity(null); setSelectedPass(null);
     trackGrowthEvent('conversion_started', { preset: chosenPreset, purpose: activePurpose, logo_rescue: activeLogoRescue, origin: control ? 'describe' : artworkOrigin });
     try {
-      const processingFile = activeLogoRescue && analysis ? await preprocessLogoForRescue(sourceFile, recommendedLogoRescueOptions(analysis)) : sourceFile;
+      const processingFile = activeLogoRescue && analysis ? await rescueLogoFile(sourceFile, analysis) : sourceFile;
       if (!conversionRun.current.isCurrent(run)) return false;
       const activePreset = activeLogoRescue ? 'logo' : chosenPreset;
       const base = { ...DEFAULT_OPTIONS[activePreset], preset: activePreset, detail: activeDetail, smoothing: activeSmoothing, colors: activeColors, transparentBackground: activeLogoRescue ? true : DEFAULT_OPTIONS[activePreset].transparentBackground, keepEnclosedWhite };
-      const multi = await vectorizeBestOf(engine, processingFile, base, 3);
+      const multi = await traceBestOf(processingFile, base, 3);
       if (!conversionRun.current.isCurrent(run)) return false;
       setResult(multi.best.result); setFidelity(multi.best.fidelity); setSelectedPass(multi.best.id); setPassCount(multi.candidates.length);
       trackGrowthEvent('conversion_completed', { preset: chosenPreset, purpose: activePurpose, quality: multi.best.result.quality.score, fidelity: multi.best.fidelity?.score, paths: multi.best.result.quality.paths });
@@ -188,12 +176,12 @@ export default function App() {
         const converted: Array<{ name: string; svg: string }> = [{ name: sourceFile.name, svg: multi.best.result.svg }];
         setBatchDone(1);
         for (const nextFile of batchFiles.slice(1)) {
-          const nextAnalysis = await analyzeImage(nextFile);
-          const nextRecommendation = recommendVectorWorkflow(nextAnalysis);
+          const nextAnalysis = await analyzeImageFile(nextFile);
+          const nextRecommendation = await recommendForAnalysis(nextAnalysis);
           const nextDefaults = DEFAULT_OPTIONS[nextRecommendation.preset];
-          const processingFile = nextRecommendation.logoRescue ? await preprocessLogoForRescue(nextFile, recommendedLogoRescueOptions(nextAnalysis)) : nextFile;
+          const processingFile = nextRecommendation.logoRescue ? await rescueLogoFile(nextFile, nextAnalysis) : nextFile;
           const nextPreset = nextRecommendation.logoRescue ? 'logo' : nextRecommendation.preset;
-          const nextMulti = await vectorizeBestOf(engine, processingFile, { ...DEFAULT_OPTIONS[nextPreset], preset: nextPreset, detail: nextDefaults.detail, smoothing: nextDefaults.smoothing, colors: nextDefaults.colors, transparentBackground: nextRecommendation.logoRescue ? true : DEFAULT_OPTIONS[nextPreset].transparentBackground }, 3);
+          const nextMulti = await traceBestOf(processingFile, { ...DEFAULT_OPTIONS[nextPreset], preset: nextPreset, detail: nextDefaults.detail, smoothing: nextDefaults.smoothing, colors: nextDefaults.colors, transparentBackground: nextRecommendation.logoRescue ? true : DEFAULT_OPTIONS[nextPreset].transparentBackground }, 3);
           converted.push({ name: nextFile.name, svg: nextMulti.best.result.svg });
           setBatchDone(converted.length);
           setHistory(addConversionHistoryItem(createHistoryItem({ fileName: nextFile.name, preset: nextRecommendation.preset, purpose: nextRecommendation.purpose, qualityScore: nextMulti.best.result.quality.score, fidelityScore: nextMulti.best.fidelity?.score, paths: nextMulti.best.result.quality.paths, bytes: nextMulti.best.result.quality.bytes })));
@@ -217,19 +205,19 @@ export default function App() {
     setDescribeNote(null);
     trackGrowthEvent('describe_started', { style: parsed.style });
     try {
-      const mark = composeDescribedMark(parsed.prompt, parsed.style) ?? composeDescribedSubject(parsed.prompt, parsed.style);
+      const mark = await drawDescribedMark(parsed.prompt, parsed.style);
       if (mark) {
         await showDescribedMark(mark.svg);
         trackGrowthEvent('describe_completed', { style: parsed.style });
         return;
       }
-      let generated = await requestDescribedImage(parsed.prompt, parsed.style);
+      let generated = await requestImage(parsed.prompt, parsed.style);
       recordDescribeGeneration();
-      let prepared = await prepareDescribedFile(generated, parsed.style, parsed.prompt);
+      let prepared = await prepareImage(generated, parsed.style, parsed.prompt);
       if (prepared.blank || prepared.scenery) {
-        generated = await requestDescribedImage(parsed.prompt, parsed.style);
+        generated = await requestImage(parsed.prompt, parsed.style);
         recordDescribeGeneration();
-        prepared = await prepareDescribedFile(generated, parsed.style, parsed.prompt);
+        prepared = await prepareImage(generated, parsed.style, parsed.prompt);
       }
       if (prepared.blank) throw new Error('The drawing came back blank. Try the description again.');
       const settings = traceSettingsForStyle(parsed.style);
@@ -237,13 +225,13 @@ export default function App() {
       const traced = await vectorize({ file: prepared.file, ...settings });
       trackGrowthEvent(traced ? 'describe_completed' : 'describe_failed', { style: parsed.style });
     } catch (err) {
-      if (err instanceof DescribeLimitError) {
-        setError(err.message);
+      if (await isDescribeLimit(err)) {
+        setError(err instanceof Error ? err.message : DESCRIBE_MESSAGES.failed);
         trackGrowthEvent('describe_failed', { style: parsed.style });
         return;
       }
       try {
-        const fallback = composeDescribeFallback(parsed.prompt, parsed.style);
+        const fallback = await fallbackMark(parsed.prompt, parsed.style);
         await showDescribedMark(fallback.svg);
         setDescribeNote(DESCRIBE_MESSAGES.fallback);
         trackGrowthEvent('describe_completed', { style: parsed.style });
@@ -258,7 +246,7 @@ export default function App() {
   }
 
   async function showDescribedMark(markSvg: string) {
-    const preview = await rasterizeDescribedMark(markSvg);
+    const preview = await rasterizeMark(markSvg);
     const settings = traceSettingsForStyle(describeStyle);
     await choose(preview, settings);
     const svg = sanitizeGeneratedSvg(markSvg);
@@ -268,7 +256,7 @@ export default function App() {
     setFidelity(null);
   }
 
-  function downloadBatch() {
+  async function downloadBatch() {
     if (batchResults.length < 2) return;
     const decision = decideExport({ origin: 'upload', freeGenerations: readDescribeGenerations() });
     if (!decision.proceed) { setError(decision.message); return; }
@@ -276,6 +264,7 @@ export default function App() {
       name: svgFilename(item.name),
       data: new TextEncoder().encode(cleanSvgForExport(item.svg)),
     }));
+    const [{ zipStore }, { downloadBlob }] = await Promise.all([import('./heic/zip'), import('./svg/raster')]);
     const zip = zipStore(entries);
     const copy = new Uint8Array(zip.byteLength);
     copy.set(zip);
@@ -314,11 +303,14 @@ export default function App() {
         size.width = Math.max(1, Math.round(view[2] * scale));
         size.height = Math.max(1, Math.round(view[3] * scale));
       }
+      const { downloadBlob } = await import('./svg/raster');
       if (kind === 'dxf') {
+        const { svgToDxf } = await import('./dxf/svgToDxf');
         const converted = svgToDxf(result.svg, { unit: 'mm', dpi: 96, scale: 1, tolerance: 0.1, dropFills: true, dropText: true, layersByColor: true });
         downloadBlob(new Blob([converted.dxf], { type: 'application/dxf' }), downloadName(file?.name, 'dxf'));
         return;
       }
+      const { svgToPdfBlob, svgToPngBlob } = await import('./svg/raster');
       const blob = kind === 'png'
         ? await svgToPngBlob(result.svg, { ...size, background: null })
         : await svgToPdfBlob(result.svg, { ...size, background: '#ffffff' });
@@ -352,14 +344,14 @@ export default function App() {
 
   return <main>
     <header className="nav"><a className="brand" href="/">Vectraa<span>.</span></a><nav className="navLinks"><a href="#workspace">Workspace</a><a href="/passport-photo-maker">Passport photo</a><a href="/image-to-pdf">Image to PDF</a><a href="/heic-to-jpg">HEIC to JPG</a><a href="/svg-to-dxf">SVG to DXF</a><a href="/image-resizer-kb">Resize in KB</a><a href="/svg-to-png">SVG to PNG</a><a href="#how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="#faq">FAQ</a></nav><div className="privacy">Private by design · processed on your device</div></header>
-    <section className="hero"><p className="eyebrow">{landingPage?.eyebrow ?? 'FREE PRIVATE VECTOR STUDIO'}</p><h1>{landingPage ? landingPage.heading : <>Anything <span>→</span> Vector.</>}</h1><p className="lead">{landingPage?.lead ?? 'Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.'}</p>{landingPage?.links && <HeroLinks source={landingPage.links} />}<div className="modeRow"><button type="button" className={studioMode === 'upload' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'upload'} onClick={() => { setStudioMode('upload'); inputRef.current?.click(); }}>Upload an image</button><button type="button" className={studioMode === 'describe' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'describe'} onClick={() => setStudioMode('describe')}>Describe what you want</button></div>{studioMode === 'describe' && <DescribeComposer prompt={describePrompt} style={describeStyle} busy={describing} disabled={!capabilities.supported} onPrompt={setDescribePrompt} onStyle={setDescribeStyle} onGenerate={() => void describeImage()} />}</section>
+    <section className="hero"><p className="eyebrow">{landingPage?.eyebrow ?? 'FREE PRIVATE VECTOR STUDIO'}</p><h1>{landingPage ? landingPage.heading : <>Anything <span>→</span> Vector.</>}</h1><p className="lead">{landingPage?.lead ?? 'Turn a phone photo of a logo, stamp or signature — or a clean PNG — into SVG paths in your browser. Your image is never uploaded.'}</p>{landingPage?.links && <HeroLinks source={landingPage.links} />}<div className="modeRow"><button type="button" className={studioMode === 'upload' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'upload'} onClick={() => { setStudioMode('upload'); inputRef.current?.click(); }}>Upload an image</button><button type="button" className={studioMode === 'describe' ? 'mode active' : 'mode'} aria-pressed={studioMode === 'describe'} onClick={() => setStudioMode('describe')}>Describe what you want</button></div>{studioMode === 'describe' && <Suspense fallback={<p className="lead">Loading the drawing tools…</p>}><DescribeComposer prompt={describePrompt} style={describeStyle} busy={describing} disabled={!capabilities.supported} onPrompt={setDescribePrompt} onStyle={setDescribeStyle} onGenerate={() => void describeImage()} /></Suspense>}</section>
     {supportError && <div role="alert" className="error">{supportError}</div>}
     <section className="studio"><input ref={inputRef} hidden disabled={!capabilities.supported} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => { void chooseFiles(e.target.files); e.currentTarget.value = ''; }} /><div className="source card" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (capabilities.supported && !describeLock.current) void chooseFiles(e.dataTransfer.files); }}><div className="cardHead"><span>ORIGINAL</span>{file && <button onClick={() => inputRef.current?.click()}>Replace</button>}</div>{sourceUrl ? <div className="canvas checker"><img style={{ transform: `scale(${zoom})` }} src={sourceUrl} alt={artworkOrigin === 'describe' ? 'Generated artwork' : 'Uploaded original'} /></div> : <button className="drop" disabled={!capabilities.supported || describing} onClick={() => inputRef.current?.click()}><span className="uploadIcon">{studioMode === 'describe' ? '◇' : '↑'}</span><strong>{!capabilities.supported ? 'Browser upgrade required' : studioMode === 'describe' ? (describing ? 'Drawing your image…' : 'Your generated image will appear here') : 'Drop your image here'}</strong><small>{!capabilities.supported ? 'Use a current Chrome, Edge, Firefox or Safari browser to run local conversion.' : studioMode === 'describe' ? (describing ? 'Vectraa is drawing from your description. Tracing then happens on this device.' : 'Or drop an image here. Uploads never leave this device.') : 'click to browse or paste from clipboard · one image or a batch · JPG, PNG, WebP · up to 20 MB'}</small></button>}</div><div className="result card"><div className="cardHead"><span>VECTOR</span>{result && <span className="score">{artworkOrigin === 'describe' ? `Vector match ${result.quality.score}/100` : `Quality ${result.quality.score}/100`}</span>}</div>{svgUrl ? <div className="canvas checker"><img style={{ transform: `scale(${zoom})` }} src={svgUrl} alt="Vectorized result" /></div> : <div className="empty"><span>◇</span><strong>Your vector will appear here</strong><small>Real SVG paths — not a raster image wrapped in an SVG file.</small></div>}</div></section>
     {(sourceUrl || svgUrl) && <section className="inspectionBar"><span>Inspect</span><div className="zoomButtons">{[1, 2, 4].map((level) => <button key={level} className={zoom === level ? 'selected' : ''} onClick={() => setZoom(level)}>{level}×</button>)}</div>{result && <span className="hint">{artworkOrigin === 'describe' ? 'Vector match compares the SVG with the drawing, not with the description. ' : ''}Use 4× to inspect edge smoothness and tracing detail.</span>}</section>}
     {result && sourceUrl && svgUrl && <section className="comparison card"><div className="cardHead"><span>BEFORE / VECTOR COMPARISON</span><span className="score">{compare}% vector reveal</span></div><div className="compareCanvas checker"><img src={sourceUrl} alt="Original comparison" /><div className="vectorReveal" style={{ width: `${compare}%` }}><img src={svgUrl} alt="Vector comparison" /></div><div className="compareLine" style={{ left: `${compare}%` }} /></div><label className="compareControl"><span>Original</span><input aria-label="Compare original and vector" type="range" min="0" max="100" value={compare} onChange={(e) => setCompare(Number(e.target.value))} /><span>Vector</span></label></section>}
     {file && <section className="analysisBar" aria-live="polite" data-analysis={analysis ? JSON.stringify(analysis.signals) : undefined}>{analyzing ? <span className="analysisLoading">Inspecting artwork locally…</span> : analysis && <><span className="analysisBadge">{artworkOrigin === 'describe' ? <><b>{DESCRIBE_STYLE_LABEL[describeStyle]}</b> · traced on this device</> : <>Recommended: <b>{PRESETS.find((item) => item.id === analysis.likelyKind)?.label}</b> · {analysis.confidence}% confidence</>}</span><span>{analysis.width}×{analysis.height} · {analysis.megapixels.toFixed(1)} MP{analysis.hasAlpha ? ' · transparency detected' : ''}</span>{analysis.warnings[0] && <span className="analysisWarning">{analysis.warnings[0]}</span>}</>}</section>}
     {recommendation && artworkOrigin !== 'describe' && <section className="analysisBar"><span className="analysisBadge"><b>Smart setup applied:</b> {PRESETS.find((item) => item.id === recommendation.preset)?.label} tracing · {purposeLabel(recommendation.purpose)}{recommendation.logoRescue ? ' · Logo Rescue' : ''}</span>{recommendation.reasons.map((reason) => <span key={reason}>{reason}</span>)}</section>}
-    <section className="controls"><div><label>Optimize tracing for {analysis && artworkOrigin !== 'describe' ? '· smart setup applied, adjust anytime' : ''}</label><div className="pills">{PRESETS.map((item) => <button key={item.id} className={preset === item.id && !logoRescue ? 'selected' : ''} onClick={() => { const next = DEFAULT_OPTIONS[item.id]; setPreset(item.id); setLogoRescue(false); setDetail(next.detail); setSmoothing(next.smoothing); setColors(next.colors); }}>{item.label}{analysis?.likelyKind === item.id ? ' · Recommended' : ''}</button>)}{analysis?.likelyKind === 'logo' && artworkOrigin !== 'describe' && <button className={logoRescue ? 'selected' : ''} onClick={() => setLogoRescue((value) => !value)}>Logo Rescue · clean poor JPG</button>}</div><div className="tuning"><label>Colours <b>{colors}</b><input aria-label="Colour count" type="range" min={2} max={32} value={colors} onChange={(event) => setColors(Number(event.target.value))} /></label><div className="swatches" aria-label={result ? 'Colours in this SVG' : 'Detected colours'}>{(result ? svgPalette(result.svg) : (analysis?.palette ?? []).slice(0, colors)).map((swatch) => <i key={swatch} style={{ background: swatch }} title={swatch} />)}</div><label>Detail <b>{detail}</b><input aria-label="Detail" type="range" min={0} max={100} value={detail} onChange={(event) => setDetail(Number(event.target.value))} /></label><label>Smoothing <b>{smoothing}</b><input aria-label="Smoothing" type="range" min={0} max={100} value={smoothing} onChange={(event) => setSmoothing(Number(event.target.value))} /></label></div></div><div className="actions"><button className="primary" disabled={!file || running || analyzing || describing || !capabilities.supported} onClick={() => void vectorize()}>{running ? 'Finding best vector…' : analyzing ? 'Analyzing…' : logoRescue ? 'Rescue & Vectorize' : 'Make Best Vector'}</button><button className="secondary" data-export-gate={artworkOrigin} disabled={!result} onClick={download}>Download SVG</button><button className="secondary" type="button" disabled={!result} onClick={() => void copySvg()}>Copy SVG</button>{batchFiles.length > 1 && <button className="secondary" type="button" disabled={batchResults.length < 2 || running} onClick={downloadBatch}>Download batch ZIP</button>}</div></section>
+    <section className="controls"><div><label>Optimize tracing for {analysis && artworkOrigin !== 'describe' ? '· smart setup applied, adjust anytime' : ''}</label><div className="pills">{PRESETS.map((item) => <button key={item.id} className={preset === item.id && !logoRescue ? 'selected' : ''} onClick={() => { const next = DEFAULT_OPTIONS[item.id]; setPreset(item.id); setLogoRescue(false); setDetail(next.detail); setSmoothing(next.smoothing); setColors(next.colors); }}>{item.label}{analysis?.likelyKind === item.id ? ' · Recommended' : ''}</button>)}{analysis?.likelyKind === 'logo' && artworkOrigin !== 'describe' && <button className={logoRescue ? 'selected' : ''} onClick={() => setLogoRescue((value) => !value)}>Logo Rescue · clean poor JPG</button>}</div><div className="tuning"><label>Colours <b>{colors}</b><input aria-label="Colour count" type="range" min={2} max={32} value={colors} onChange={(event) => setColors(Number(event.target.value))} /></label><div className="swatches" aria-label={result ? 'Colours in this SVG' : 'Detected colours'}>{(result ? svgPalette(result.svg) : (analysis?.palette ?? []).slice(0, colors)).map((swatch) => <i key={swatch} style={{ background: swatch }} title={swatch} />)}</div><label>Detail <b>{detail}</b><input aria-label="Detail" type="range" min={0} max={100} value={detail} onChange={(event) => setDetail(Number(event.target.value))} /></label><label>Smoothing <b>{smoothing}</b><input aria-label="Smoothing" type="range" min={0} max={100} value={smoothing} onChange={(event) => setSmoothing(Number(event.target.value))} /></label></div></div><div className="actions"><button className="primary" disabled={!file || running || analyzing || describing || !capabilities.supported} onClick={() => void vectorize()}>{running ? 'Finding best vector…' : analyzing ? 'Analyzing…' : logoRescue ? 'Rescue & Vectorize' : 'Make Best Vector'}</button><button className="secondary" data-export-gate={artworkOrigin} disabled={!result} onClick={download}>Download SVG</button><button className="secondary" type="button" disabled={!result} onClick={() => void copySvg()}>Copy SVG</button>{batchFiles.length > 1 && <button className="secondary" type="button" disabled={batchResults.length < 2 || running} onClick={() => void downloadBatch()}>Download batch ZIP</button>}</div></section>
     {batchFiles.length > 1 && <section className="analysisBar" aria-live="polite"><span className="analysisBadge"><b>Batch</b> · {batchDone || 0} of {batchFiles.length} converted on this device</span></section>}
     {result && <section className="toolNext exportExtras"><span className="sectionKicker">AFTER YOU VECTORIZE</span><nav><button className="secondary" type="button" onClick={() => void downloadRaster('png')}>Download as PNG</button><button className="secondary" type="button" onClick={() => void downloadRaster('pdf')}>Download as PDF</button><button className="secondary" type="button" onClick={() => void downloadRaster('dxf')}>Download DXF</button><a href="/svg-to-dxf">SVG to DXF</a><a href="/svg-to-png">SVG to PNG</a><a href="/svg-to-pdf">SVG to PDF</a><a href="/svg-editor">SVG editor</a><a href="/svg-compressor">SVG compressor</a></nav></section>}
     {logoRescue && <div className="analysisBar"><span className="analysisBadge"><b>Logo Rescue on</b> · local denoise, contrast cleanup, color simplification and near-white background removal before tracing</span></div>}
