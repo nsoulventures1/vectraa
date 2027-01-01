@@ -8,6 +8,8 @@ export interface VectorizeOptions {
   transparentBackground: boolean;
   /** Keep white enclosed by the artwork as a filled shape. Describe uses this so interiors survive on a non-white page. */
   keepEnclosedWhite?: boolean;
+  /** Keep a full-bleed illustration canvas instead of knocking it out as logo paper. */
+  keepCanvas?: boolean;
 }
 
 export interface ImageAnalysis {

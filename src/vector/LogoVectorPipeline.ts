@@ -1,5 +1,5 @@
 import ImageTracer from 'imagetracerjs';
-import { rgbCss } from './color';
+import { deltaERgb, rgbCss } from './color';
 import { fitComponentContours } from './contourFit';
 import { learnSeparatedPalette } from './palette';
 import { extractComponents, fitPrimitive, renderPrimitive, splitConcentricRings, type MaskComponent } from './primitives';
@@ -31,39 +31,47 @@ export interface LogoPipelineResult {
  */
 export async function vectorizeLogoHighFidelity(source: ImageData, options: VectorizeOptions): Promise<LogoPipelineResult> {
   const background = estimateBackground(source);
-  const foreground = buildForegroundMask(source, background, options.keepEnclosedWhite === true);
+  const keepCanvas = options.keepCanvas === true;
+  const keepPaper = options.keepEnclosedWhite === true || keepCanvas;
+  const foreground = buildForegroundMask(source, background, keepPaper);
   cleanSpeckles(foreground, source.width, source.height);
 
   const separated = learnSeparatedPalette(source, Math.max(2, Math.min(24, options.colors || 8)), background);
   const withoutLighting = dropLightingTints(separated, background);
   // A pale separator between flat petals is closer to the paper than to either
   // petal. Dropping it as lighting opens white cracks, so Describe keeps that tint.
-  const learned = options.keepEnclosedWhite
+  const learned = keepPaper
     ? keepPaperSnappedTints(withoutLighting, separated, source, background)
     : withoutLighting;
-  if (options.keepEnclosedWhite && hasOpaqueWhite(source) && !learned.some((color) => color.r > 250 && color.g > 250 && color.b > 250)) {
+  if (keepPaper && hasOpaqueWhite(source) && !learned.some((color) => color.r > 250 && color.g > 250 && color.b > 250)) {
     learned.push({ r: 255, g: 255, b: 255 });
+  }
+  if (keepCanvas && !learned.some((color) => deltaERgb(color, background) < 10)) {
+    learned.unshift(background);
   }
   const palette: PaletteColor[] = learned.map((rgb) => ({ rgb, lab: rgbToLab(rgb), count: 1 }));
   if (!palette.length) palette.push({ rgb: { r: 20, g: 42, b: 82 }, lab: rgbToLab({ r: 20, g: 42, b: 82 }), count: 1 });
 
-  const labels = assignPixelsToPalette(source, foreground, palette, background, options.keepEnclosedWhite === true);
-  refineLogoLabels(labels, palette.map((entry) => entry.rgb), background, source.width, source.height, options.keepEnclosedWhite === true);
+  const labels = assignPixelsToPalette(source, foreground, palette, background, keepPaper);
+  refineLogoLabels(labels, palette.map((entry) => entry.rgb), background, source.width, source.height, keepPaper);
   const layerMasks = palette.map((_, index) => makeLayerMask(labels, index, source.width, source.height));
   for (const mask of layerMasks) preserveAndCleanLayer(mask, source.width, source.height);
 
   const paths: string[] = [];
   const layerOrder = palette.map((_, index) => index);
-  if (options.keepEnclosedWhite) {
+  if (keepPaper) {
     // White is the paper behind the drawing. Tracing it last let a white ring
     // stroke paint over the symbol and open a hole in the middle of a stamp.
     layerOrder.sort((left, right) => Number(isPaperWhite(palette[right].rgb)) - Number(isPaperWhite(palette[left].rgb)));
+  }
+  if (keepCanvas) {
+    layerOrder.sort((left, right) => Number(deltaERgb(palette[right].rgb, background) < 10) - Number(deltaERgb(palette[left].rgb, background) < 10));
   }
   for (const index of layerOrder) {
     const mask = layerMasks[index];
     if (!hasForeground(mask)) continue;
 
-    const whiteLayer = options.keepEnclosedWhite === true && isPaperWhite(palette[index].rgb);
+    const whiteLayer = keepPaper && isPaperWhite(palette[index].rgb);
     const color = rgbCss(palette[index].rgb);
     for (const chain of liftThinChains(mask, source.width, source.height)) {
       paths.push(renderTaperedRibbon(chain.points, chain.widths, color));
@@ -112,8 +120,9 @@ export async function vectorizeLogoHighFidelity(source: ImageData, options: Vect
     for (const component of components) emit(component, componentLabels, true);
   }
 
-  const tracedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${paths.join('')}</svg>`;
-  const { svg, removedPaths } = options.keepEnclosedWhite ? { svg: tracedSvg, removedPaths: 0 } : stripBackgroundPaths(tracedSvg, background);
+  const canvasFill = keepCanvas ? `<rect width="${source.width}" height="${source.height}" fill="${rgbCss(background)}"/>` : '';
+  const tracedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${source.width} ${source.height}" width="${source.width}" height="${source.height}">${canvasFill}${paths.join('')}</svg>`;
+  const { svg, removedPaths } = keepPaper ? { svg: tracedSvg, removedPaths: 0 } : stripBackgroundPaths(tracedSvg, background);
   const structural = inspectSvg(svg);
   const smoothness = measureEdgeSmoothness(svg);
   const paletteRgb = palette.map((entry) => entry.rgb);

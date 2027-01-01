@@ -67,7 +67,7 @@ export class JsVectorEngine implements VectorEngine {
     if (options.preset === 'illustration') {
       try {
         const prepared = separateIllustrationColours(decoded, options);
-        const result = await withSvgBitmapFallback(() => vectorizeLogoHighFidelity(prepared, options));
+        const result = await withSvgBitmapFallback(() => vectorizeLogoHighFidelity(prepared, { ...options, keepCanvas: true }));
         const svg = assertSafeSvg(sanitizeGeneratedSvg(result.svg));
         const structural = inspectSvg(svg);
         return {
@@ -186,6 +186,7 @@ function logoPrecisionOptions(options: VectorizeOptions): VectorizeOptions {
 function separateIllustrationColours(source: ImageData, options: VectorizeOptions): ImageData {
   const background = estimateCornerBackground(source);
   const palette = learnSeparatedPalette(source, options.colors, background);
+  if (options.keepCanvas !== false) palette.unshift(background);
   if (palette.length < 2) return source;
   return snapToPalette(source, palette, 16);
 }
