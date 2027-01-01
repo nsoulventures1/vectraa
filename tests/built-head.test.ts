@@ -92,7 +92,7 @@ describe('built HTML head', () => {
     const sitemap = readFileSync(new URL('sitemap.xml', dist), 'utf8');
     for (const path of wave2) {
       const source = LANDING_PAGES.find((page) => page.path === path);
-      const file = pages.find((page) => page.endsWith(`${path}/index.html`));
+      const file = pages.find((page) => page.endsWith(`/dist${path}/index.html`));
       expect(file, path).toBeTruthy();
       const html = readFileSync(file!, 'utf8');
       const root = html.slice(html.indexOf('<div id="root">'));
