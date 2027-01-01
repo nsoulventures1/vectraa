@@ -76,6 +76,59 @@ export function paletteCss(colors: Rgb[]): string[] {
   return colors.map((color) => rgbCss(color));
 }
 
+/**
+ * Learn a photograph palette from the whole scene.
+ * Logo sampling drops the canvas. A photo's wall and table are the picture.
+ */
+export function learnPhotoPalette(source: ImageData, maxColors: number): Rgb[] {
+  const budget = Math.max(8, Math.min(32, Math.round(maxColors)));
+  const bins = new Map<number, Bin>();
+  for (let i = 0; i < source.data.length; i += 4) {
+    if (source.data[i + 3] < 16) continue;
+    const key = ((source.data[i] >> 3) << 10) | ((source.data[i + 1] >> 3) << 5) | (source.data[i + 2] >> 3);
+    const bin = bins.get(key);
+    if (bin) {
+      bin.r += source.data[i];
+      bin.g += source.data[i + 1];
+      bin.b += source.data[i + 2];
+      bin.n += 1;
+    } else {
+      bins.set(key, { r: source.data[i], g: source.data[i + 1], b: source.data[i + 2], n: 1 });
+    }
+  }
+  const clusters = [...bins.values()].sort((a, b) => b.n - a.n).slice(0, Math.max(budget * 4, budget));
+  if (!clusters.length) return [];
+  while (clusters.length > budget) {
+    const pair = closestPair(clusters);
+    if (!pair) break;
+    combine(clusters, pair.i, pair.j);
+  }
+  clusters.sort((a, b) => b.n - a.n);
+  return clusters.map((cluster) => mean(cluster));
+}
+
+/** Snap every visible pixel to the nearest palette colour. */
+export function snapAllToPalette(source: ImageData, palette: Rgb[]): ImageData {
+  if (!palette.length) return source;
+  const out = new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
+  for (let i = 0; i < out.data.length; i += 4) {
+    if (out.data[i + 3] < 16) continue;
+    let best = palette[0];
+    let bestDistance = deltaERgb({ r: out.data[i], g: out.data[i + 1], b: out.data[i + 2] }, best);
+    for (let index = 1; index < palette.length; index += 1) {
+      const distance = deltaERgb({ r: out.data[i], g: out.data[i + 1], b: out.data[i + 2] }, palette[index]);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = palette[index];
+      }
+    }
+    out.data[i] = best.r;
+    out.data[i + 1] = best.g;
+    out.data[i + 2] = best.b;
+  }
+  return out;
+}
+
 /** Snap pixels that already sit near a learned ink. Far pixels are left alone. */
 export function snapToPalette(source: ImageData, palette: Rgb[], maxDistance = 12): ImageData {
   if (!palette.length) return source;

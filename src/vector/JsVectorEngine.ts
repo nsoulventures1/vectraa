@@ -1,7 +1,7 @@
 import ImageTracer from 'imagetracerjs';
 import { traceBinaryArtwork } from './binaryTrace';
 import { estimateCornerBackground } from './color';
-import { learnSeparatedPalette, snapToPalette } from './palette';
+import { learnPhotoPalette, learnSeparatedPalette, snapAllToPalette, snapToPalette } from './palette';
 import { assertSafeSvg, inspectSvg } from './quality';
 import { vectorizeLogoHighFidelity } from './LogoVectorPipeline';
 import { tryVectorizeBandedBadge } from './BandedBadgePipeline';
@@ -167,7 +167,9 @@ export class JsVectorEngine implements VectorEngine {
     }
 
     const prepared = options.preset === 'high-detail' ? preparePhotoArtwork(decoded, options) : prepareGenericArtwork(decoded, options);
-    const svg = assertSafeSvg(sanitizeGeneratedSvg(traceGeneric(prepared, options)));
+    const traced = traceGeneric(prepared, options);
+    const covered = options.preset === 'high-detail' ? coverPhotoCanvas(traced, prepared) : traced;
+    const svg = assertSafeSvg(sanitizeGeneratedSvg(covered));
     return { svg, elapsedMs: Math.round(performance.now() - started), quality: inspectSvg(svg) };
   }
 }
@@ -221,12 +223,72 @@ function traceGeneric(imageData: ImageData, options: VectorizeOptions): string {
  * texture, keeps anti-aliased strokes connected and makes the canvas genuinely
  * transparent before ImageTracer sees it. Other modes retain their source pixels.
  */
+/**
+ * ImageTracer can leave hairline gaps between photo regions. Those gaps are
+ * transparent, and a white composite turns them into bright seams that drop
+ * structural similarity. A canvas rect in the scene's most common colour
+ * closes the gaps without adding traced speckles.
+ */
+function coverPhotoCanvas(svg: string, image: ImageData): string {
+  const counts = new Map<number, number>();
+  let best = 0;
+  let bestCount = 0;
+  for (let i = 0; i < image.data.length; i += 4) {
+    if (image.data[i + 3] < 16) continue;
+    const key = (image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2];
+    const count = (counts.get(key) ?? 0) + 1;
+    counts.set(key, count);
+    if (count > bestCount) {
+      bestCount = count;
+      best = key;
+    }
+  }
+  const fill = `rgb(${(best >> 16) & 255},${(best >> 8) & 255},${best & 255})`;
+  return svg.replace(/<svg\b[^>]*>/, (open) => `${open}<rect width="${image.width}" height="${image.height}" fill="${fill}"/>`);
+}
+
 /** Photographs keep JPEG grain that ImageTracer turns into thousands of speckles. */
 function preparePhotoArtwork(source: ImageData, options: VectorizeOptions): ImageData {
   const denoised = medianDenoise(source);
-  const palette = learnSeparatedPalette(denoised, Math.max(8, Math.min(32, options.colors)));
+  // Sixteen scene colours keep the wall gradient and table check without
+  // turning JPEG grain into a file larger than about 150 KB.
+  const palette = learnPhotoPalette(denoised, Math.max(8, Math.min(16, options.colors)));
   if (palette.length < 2) return denoised;
-  return snapToPalette(denoised, palette, 22);
+  return modeFilterPhoto(snapAllToPalette(denoised, palette));
+}
+
+/** Majority colour in a 5×5 window, so photo bands stay smooth and the SVG stays small. */
+function modeFilterPhoto(source: ImageData): ImageData {
+  const out = new ImageData(source.width, source.height);
+  const w = source.width;
+  const h = source.height;
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const counts = new Map<number, number>();
+      let bestKey = 0;
+      let bestCount = 0;
+      for (let oy = -2; oy <= 2; oy += 1) {
+        for (let ox = -2; ox <= 2; ox += 1) {
+          const xx = Math.min(w - 1, Math.max(0, x + ox));
+          const yy = Math.min(h - 1, Math.max(0, y + oy));
+          const i = (yy * w + xx) * 4;
+          const key = (source.data[i] << 16) | (source.data[i + 1] << 8) | source.data[i + 2];
+          const count = (counts.get(key) ?? 0) + 1;
+          counts.set(key, count);
+          if (count > bestCount) {
+            bestCount = count;
+            bestKey = key;
+          }
+        }
+      }
+      const i = (y * w + x) * 4;
+      out.data[i] = (bestKey >> 16) & 255;
+      out.data[i + 1] = (bestKey >> 8) & 255;
+      out.data[i + 2] = bestKey & 255;
+      out.data[i + 3] = 255;
+    }
+  }
+  return out;
 }
 
 function medianDenoise(source: ImageData): ImageData {
