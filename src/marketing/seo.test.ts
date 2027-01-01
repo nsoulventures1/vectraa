@@ -160,7 +160,7 @@ describe('prerendered HTML', () => {
     expect(home?.body).toContain('<h1>Anything <span>→</span> Vector.</h1>');
     expect(home?.body).not.toContain('class="heroLinks"');
     const guides = renderedDocuments().filter((page) => page.kind === 'guide');
-    expect(guides).toHaveLength(4);
+    expect(guides).toHaveLength(11);
     for (const guide of guides) {
       const source = GUIDE_PAGES.find((page) => page.path === guide.path);
       const lastHeading = source!.sections[source!.sections.length - 1].heading;

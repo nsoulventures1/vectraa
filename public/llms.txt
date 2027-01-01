@@ -56,6 +56,13 @@
 - [PNG vs SVG for printing](https://vectraa.com/guides/png-vs-svg-for-printing)
 - [Prepare an SVG for Cricut and laser cutting](https://vectraa.com/guides/prepare-svg-for-cricut-laser-cutting)
 - [Reduce SVG nodes](https://vectraa.com/guides/reduce-svg-nodes)
+- [PNG to SVG: how to convert a PNG to a clean vector](https://vectraa.com/guides/png-to-svg)
+- [How to convert an image to SVG free](https://vectraa.com/guides/convert-image-to-svg-free)
+- [Logo to vector](https://vectraa.com/guides/logo-to-vector)
+- [Cricut SVG from an image](https://vectraa.com/guides/cricut-svg-from-image)
+- [JPG to vector](https://vectraa.com/guides/jpg-to-vector)
+- [Signature to vector](https://vectraa.com/guides/signature-to-vector)
+- [Image to DXF for laser and CNC](https://vectraa.com/guides/image-to-dxf-for-laser-and-cnc)
 
 ## Policies
 
