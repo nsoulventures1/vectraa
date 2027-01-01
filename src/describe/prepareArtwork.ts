@@ -600,7 +600,12 @@ export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, pro
   if (!prompt || asksForSetting(prompt)) return { raster, scenery: false };
   const { width, height } = raster;
   const components = labelInkComponents(raster);
-  if (components.length < 2) return { raster, scenery: false };
+  if (components.length === 0) return { raster, scenery: false };
+  if (components.length === 1) {
+    const gap = Math.max(4, Math.round(Math.min(width, height) * 0.012));
+    const cleaned = dropDetachedFromSubject(raster, style, gap);
+    return { raster: dropSpecksAboveSubject(clearPaleDetachedScenery(cleaned, gap), gap), scenery: false };
+  }
 
   const rings = new Set<number>();
   if (style === 'stamp') {
@@ -624,10 +629,11 @@ export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, pro
   const subject = new Set<number>([seed]);
   const scenery = new Set<number>();
   const seedBox = components[seed];
+  let subjectMask = maskComponents(components, subject, width, height);
 
   components.forEach((component, index) => {
     if (index === seed || rings.has(index)) return;
-    if (looksLikeDetachedScenery(component, seedBox, width, height, gap)) scenery.add(index);
+    if (looksLikeDetachedScenery(component, seedBox, width, height, gap, subjectMask)) scenery.add(index);
   });
 
   let grew = true;
@@ -635,24 +641,26 @@ export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, pro
     grew = false;
     components.forEach((component, index) => {
       if (subject.has(index) || rings.has(index) || scenery.has(index)) return;
-      if (nearSubject(component, components, subject, width, gap)) {
+      if (nearSubject(component, subjectMask, width, height, gap)) {
         subject.add(index);
         grew = true;
       }
     });
+    if (grew) subjectMask = maskComponents(components, subject, width, height);
   }
 
   // A short leftover bar or speck beside a lone object is not part of the drawing.
+  // Pixel distance matters here: a wide body can stretch the subject box around a
+  // leftover that sits beside a narrow neck, even though the leftover never touches.
   components.forEach((component, index) => {
     if (subject.has(index) || rings.has(index) || scenery.has(index)) return;
-    const separated = component.maxX < seedBox.minX - gap
-      || component.minX > seedBox.maxX + gap
-      || component.maxY < seedBox.minY - gap
-      || component.minY > seedBox.maxY + gap;
-    if (separated && component.pixels.length < seedArea * 0.12) scenery.add(index);
+    if (separatedFromMask(component, subjectMask, width, height, gap) && component.pixels.length < seedArea * 0.12) scenery.add(index);
   });
 
-  if (scenery.size === 0) return { raster, scenery: false };
+  if (scenery.size === 0) {
+    const detached = dropDetachedFromSubject(raster, style, gap);
+    return { raster: dropSpecksAboveSubject(clearPaleDetachedScenery(detached, gap), gap), scenery: false };
+  }
 
   const data = new Uint8ClampedArray(raster.data);
   const clear = (pixel: number) => {
@@ -667,12 +675,257 @@ export function dropUnrequestedScenery(raster: Raster, style: DescribeStyle, pro
     for (const pixel of components[index].pixels) clear(pixel);
   }
 
-  const cleaned = { data, width, height };
-  const remaining = labelInkComponents(cleaned).some((component) => {
+  let cleaned: Raster = { data, width, height };
+  cleaned = dropDetachedFromSubject(cleaned, style, gap);
+  const keptComponents = labelInkComponents(cleaned);
+  const keptSeed = keptComponents.reduce((best, component, index) => (
+    component.pixels.length > (keptComponents[best]?.pixels.length ?? 0) ? index : best
+  ), 0);
+  const kept = keptComponents[keptSeed] ?? boundsOfSubject(subject, components);
+  const keptMask = maskComponents(keptComponents, new Set(keptComponents.map((_, index) => index).filter((index) => index === keptSeed)), width, height);
+  const remaining = keptComponents.some((component, index) => {
+    if (index === keptSeed) return false;
     if (style === 'stamp' && isStampRing(component, width, height)) return false;
-    return looksLikeDetachedScenery(component, boundsOfSubject(subject, components), width, height, gap);
+    return looksLikeDetachedScenery(component, kept, width, height, gap, keptMask)
+      || sitsApartFromSubject(component, kept, gap);
   });
-  return { raster: cleaned, scenery: remaining };
+  return { raster: dropSpecksAboveSubject(clearPaleDetachedScenery(cleaned, gap), gap), scenery: remaining };
+}
+
+/** Flatten can turn a mountain badge nearly white, so the ink pass no longer sees it. */
+function clearPaleDetachedScenery(raster: Raster, gap: number): Raster {
+  raster = clearDetachedPaper(raster, gap);
+  const components = labelPaleComponents(raster);
+  if (components.length < 2) return raster;
+  let seed = 0;
+  components.forEach((component, index) => {
+    if (component.pixels.length > components[seed].pixels.length) seed = index;
+  });
+  const subject = components[seed];
+  const mask = maskComponents(components, new Set([seed]), raster.width, raster.height);
+  const data = new Uint8ClampedArray(raster.data);
+  let changed = false;
+  components.forEach((component, index) => {
+    if (index === seed) return;
+    if (!separatedFromMask(component, mask, raster.width, raster.height, gap)) return;
+    if (!sitsApartFromSubject(component, subject, gap) && !looksLikeDetachedScenery(component, subject, raster.width, raster.height, gap, mask)) return;
+    changed = true;
+    for (const pixel of component.pixels) {
+      const i = pixel * 4;
+      data[i] = 255;
+      data[i + 1] = 255;
+      data[i + 2] = 255;
+      data[i + 3] = raster.data[i + 3] < 16 || nearbyTransparent(raster.data, raster.width, raster.height, pixel) ? 0 : 255;
+    }
+  });
+  return changed ? { data, width: raster.width, height: raster.height } : raster;
+}
+
+function clearDetachedPaper(raster: Raster, gap: number): Raster {
+  const { width, height, data } = raster;
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let pixel = 0; pixel < width * height; pixel += 1) {
+    const i = pixel * 4;
+    if (data[i + 3] < 16 || isNearWhite(data[i], data[i + 1], data[i + 2])) continue;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  if (maxX < 0) return raster;
+
+  const seen = new Uint8Array(width * height);
+  const stack: number[] = [];
+  const pushPaper = (pixel: number) => {
+    if (seen[pixel]) return;
+    const i = pixel * 4;
+    if (data[i + 3] >= 16) return;
+    seen[pixel] = 1;
+    stack.push(pixel);
+  };
+  for (let x = 0; x < width; x += 1) {
+    pushPaper(x);
+    pushPaper((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y += 1) {
+    pushPaper(y * width);
+    pushPaper(y * width + width - 1);
+  }
+  while (stack.length) {
+    const pixel = stack.pop()!;
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    if (x > 0) pushPaper(pixel - 1);
+    if (x + 1 < width) pushPaper(pixel + 1);
+    if (y > 0) pushPaper(pixel - width);
+    if (y + 1 < height) pushPaper(pixel + width);
+  }
+
+  const next = new Uint8ClampedArray(data);
+  let changed = false;
+  for (let start = 0; start < seen.length; start += 1) {
+    if (seen[start]) continue;
+    const i = start * 4;
+    if (data[i + 3] < 16 || !isNearWhite(data[i], data[i + 1], data[i + 2])) {
+      seen[start] = 1;
+      continue;
+    }
+    const region: number[] = [];
+    const walk = [start];
+    seen[start] = 1;
+    let outside = 0;
+    while (walk.length) {
+      const pixel = walk.pop()!;
+      region.push(pixel);
+      const x = pixel % width;
+      const y = (pixel / width) | 0;
+      if (x < minX - gap || x > maxX + gap || y < minY - gap || y > maxY + gap) outside += 1;
+      for (const neighbor of [pixel - 1, pixel + 1, pixel - width, pixel + width]) {
+        if (neighbor < 0 || neighbor >= seen.length || seen[neighbor]) continue;
+        const nx = neighbor % width;
+        if (Math.abs(nx - x) + Math.abs(((neighbor / width) | 0) - y) !== 1) continue;
+        const ni = neighbor * 4;
+        if (data[ni + 3] < 16 || !isNearWhite(data[ni], data[ni + 1], data[ni + 2])) continue;
+        seen[neighbor] = 1;
+        walk.push(neighbor);
+      }
+    }
+    if (region.length < 4 || outside < region.length * 0.6) continue;
+    changed = true;
+    for (const pixel of region) {
+      const pi = pixel * 4;
+      next[pi] = 255;
+      next[pi + 1] = 255;
+      next[pi + 2] = 255;
+      next[pi + 3] = 0;
+    }
+  }
+  return changed ? { data: next, width, height } : raster;
+}
+
+function labelPaleComponents(raster: Raster): SceneryComponent[] {
+  const { width, height, data } = raster;
+  const seen = new Uint8Array(width * height);
+  const components: SceneryComponent[] = [];
+  const marked = (pixel: number) => {
+    const i = pixel * 4;
+    if (data[i + 3] < 16) return false;
+    return !(data[i] >= 252 && data[i + 1] >= 252 && data[i + 2] >= 252);
+  };
+  for (let start = 0; start < seen.length; start += 1) {
+    if (seen[start] || !marked(start)) continue;
+    const pixels: number[] = [];
+    const stack = [start];
+    seen[start] = 1;
+    let minX = width;
+    let minY = height;
+    let maxX = -1;
+    let maxY = -1;
+    let sumX = 0;
+    let sumY = 0;
+    let satSum = 0;
+    while (stack.length) {
+      const pixel = stack.pop()!;
+      pixels.push(pixel);
+      const x = pixel % width;
+      const y = (pixel / width) | 0;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+      sumX += x;
+      sumY += y;
+      const i = pixel * 4;
+      const max = Math.max(data[i], data[i + 1], data[i + 2]);
+      const min = Math.min(data[i], data[i + 1], data[i + 2]);
+      satSum += max === 0 ? 0 : (max - min) / max;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+          const next = yy * width + xx;
+          if (seen[next] || !marked(next)) continue;
+          seen[next] = 1;
+          stack.push(next);
+        }
+      }
+    }
+    if (pixels.length < 8) continue;
+    components.push({ pixels, minX, minY, maxX, maxY, sumX, sumY, sat: satSum / pixels.length });
+  }
+  return components;
+}
+
+function dropDetachedFromSubject(raster: Raster, style: DescribeStyle, gap: number): Raster {
+  const components = labelInkComponents(raster);
+  if (components.length < 2) return raster;
+  let seed = 0;
+  components.forEach((component, index) => {
+    if (component.pixels.length > components[seed].pixels.length) seed = index;
+  });
+  const subject = components[seed];
+  const mask = maskComponents(components, new Set([seed]), raster.width, raster.height);
+  const data = new Uint8ClampedArray(raster.data);
+  let changed = false;
+  components.forEach((component, index) => {
+    if (index === seed) return;
+    if (style === 'stamp' && isStampRing(component, raster.width, raster.height)) return;
+    if (!separatedFromMask(component, mask, raster.width, raster.height, gap)) return;
+    if (!looksLikeDetachedScenery(component, subject, raster.width, raster.height, gap, mask) && !sitsApartFromSubject(component, subject, gap)) return;
+    changed = true;
+    for (const pixel of component.pixels) {
+      const i = pixel * 4;
+      data[i] = 255;
+      data[i + 1] = 255;
+      data[i + 2] = 255;
+      data[i + 3] = 255;
+    }
+  });
+  return changed ? { data, width: raster.width, height: raster.height } : raster;
+}
+
+function dropSpecksAboveSubject(raster: Raster, gap: number): Raster {
+  const components = labelInkComponents(raster);
+  if (components.length === 0) return raster;
+  let seed = 0;
+  components.forEach((component, index) => {
+    if (component.pixels.length > components[seed].pixels.length) seed = index;
+  });
+  const cutoff = components[seed].minY - gap;
+  const keep = new Uint8Array(raster.width * raster.height);
+  for (const component of components) {
+    if (component.pixels.length >= 80 || component.maxY >= cutoff) {
+      for (const pixel of component.pixels) keep[pixel] = 1;
+    }
+  }
+  const data = new Uint8ClampedArray(raster.data);
+  let changed = false;
+  for (let pixel = 0; pixel < raster.width * raster.height; pixel += 1) {
+    const y = (pixel / raster.width) | 0;
+    if (y >= cutoff || keep[pixel]) continue;
+    const i = pixel * 4;
+    if (data[i + 3] < 16) continue;
+    changed = true;
+    data[i] = 255;
+    data[i + 1] = 255;
+    data[i + 2] = 255;
+    data[i + 3] = 0;
+  }
+  return changed ? { data, width: raster.width, height: raster.height } : raster;
+}
+
+function sitsApartFromSubject(component: SceneryComponent, subject: SceneryComponent, gap: number): boolean {
+  const clearAbove = component.maxY < subject.minY - gap * 2;
+  const clearBelow = component.minY > subject.maxY + gap * 2;
+  const wide = component.maxX - component.minX + 1 >= Math.max(18, (subject.maxX - subject.minX + 1) * 0.35);
+  return wide && (clearAbove || clearBelow);
 }
 
 function labelInkComponents(raster: Raster): SceneryComponent[] {
@@ -740,29 +993,28 @@ function isStampRing(component: SceneryComponent, width: number, height: number)
   return fill < 0.45;
 }
 
-function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryComponent, width: number, height: number, gap: number): boolean {
+function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryComponent, width: number, height: number, gap: number, subjectMask: Uint8Array): boolean {
   const boxW = component.maxX - component.minX + 1;
   const boxH = component.maxY - component.minY + 1;
   const subjectW = subject.maxX - subject.minX + 1;
   const subjectH = subject.maxY - subject.minY + 1;
   const cx = component.sumX / component.pixels.length;
-  const outside = component.maxX < subject.minX - gap
-    || component.minX > subject.maxX + gap
-    || component.maxY < subject.minY - gap
-    || component.minY > subject.maxY + gap;
-  if (!outside) return false;
+  // A bounding box treats empty space beside a narrow neck as part of the subject
+  // whenever a wider body shares that x range. Separation is the gap to real ink.
+  if (!separatedFromMask(component, subjectMask, width, height, gap)) return false;
 
   const aspect = boxW / Math.max(1, boxH);
   const fill = component.pixels.length / Math.max(1, boxW * boxH);
   const round = aspect >= 0.72 && aspect <= 1.38 && fill >= 0.55;
   const above = component.maxY < subject.minY - gap;
-  if (round && (above || cx < subject.minX || cx > subject.maxX) && boxW >= Math.max(10, width * 0.03)) return true;
+  const besideInk = besideLocalInk(component, subjectMask, width, height, gap);
+  if (round && (above || cx < subject.minX || cx > subject.maxX || besideInk) && boxW >= Math.max(10, width * 0.03)) return true;
 
   const wideBand = boxW >= Math.max(subjectW * 0.45, width * 0.28) && boxH <= Math.max(10, subjectH * 0.18);
   const below = component.minY > subject.maxY;
   if (wideBand && below) return true;
 
-  const beside = component.maxX < subject.minX || component.minX > subject.maxX;
+  const beside = component.maxX < subject.minX || component.minX > subject.maxX || besideInk;
   const peaked = boxH >= boxW * 0.35;
   const sitsLow = component.maxY >= subject.minY + subjectH * 0.45;
   if (beside && peaked && sitsLow) return true;
@@ -771,15 +1023,50 @@ function looksLikeDetachedScenery(component: SceneryComponent, subject: SceneryC
   return false;
 }
 
-function nearSubject(component: SceneryComponent, components: SceneryComponent[], subject: Set<number>, width: number, gap: number): boolean {
-  for (const index of subject) {
-    const other = components[index];
-    const dx = component.maxX < other.minX ? other.minX - component.maxX : other.maxX < component.minX ? component.minX - other.maxX : 0;
-    const dy = component.maxY < other.minY ? other.minY - component.maxY : other.maxY < component.minY ? component.minY - other.maxY : 0;
-    if (dx <= gap && dy <= gap) return true;
+/** True when the component sits beside the ink in its own rows, not merely inside the subject box. */
+function besideLocalInk(component: SceneryComponent, subjectMask: Uint8Array, width: number, height: number, gap: number): boolean {
+  let localMinX = width;
+  let localMaxX = -1;
+  const top = Math.max(0, component.minY - gap);
+  const bottom = Math.min(height - 1, component.maxY + gap);
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!subjectMask[y * width + x]) continue;
+      if (x < localMinX) localMinX = x;
+      if (x > localMaxX) localMaxX = x;
+    }
   }
-  void width;
-  return false;
+  if (localMaxX < 0) return false;
+  return component.maxX < localMinX - gap || component.minX > localMaxX + gap;
+}
+
+function nearSubject(component: SceneryComponent, subjectMask: Uint8Array, width: number, height: number, gap: number): boolean {
+  return !separatedFromMask(component, subjectMask, width, height, gap);
+}
+
+function maskComponents(components: SceneryComponent[], indexes: Set<number>, width: number, height: number): Uint8Array {
+  const mask = new Uint8Array(width * height);
+  for (const index of indexes) {
+    for (const pixel of components[index].pixels) mask[pixel] = 1;
+  }
+  return mask;
+}
+
+function separatedFromMask(component: SceneryComponent, mask: Uint8Array, width: number, height: number, gap: number): boolean {
+  for (const pixel of component.pixels) {
+    const x = pixel % width;
+    const y = (pixel / width) | 0;
+    const top = Math.max(0, y - gap);
+    const bottom = Math.min(height - 1, y + gap);
+    const left = Math.max(0, x - gap);
+    const right = Math.min(width - 1, x + gap);
+    for (let yy = top; yy <= bottom; yy += 1) {
+      for (let xx = left; xx <= right; xx += 1) {
+        if (mask[yy * width + xx]) return false;
+      }
+    }
+  }
+  return true;
 }
 
 function nearbyTransparent(data: Uint8ClampedArray, width: number, height: number, pixel: number): boolean {
@@ -810,6 +1097,8 @@ function boundsOfSubject(subject: Set<number>, components: SceneryComponent[]): 
     sumX += component.sumX;
     sumY += component.sumY;
   }
+  // Bounds come from each component box. Copying every pixel with a spread
+  // overflows the call stack once a drawn subject passes about 100,000 pixels.
   return { pixels: [], minX, minY, maxX, maxY, sumX, sumY, sat: 0 };
 }
 
