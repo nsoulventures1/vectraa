@@ -206,7 +206,7 @@ describe('wave 2 landing pages', () => {
 describe('search-focused guides', () => {
   it('defines unique, substantial pages with relevant converter links', () => {
     expect(new Set(GUIDE_PAGES.map((page) => page.path)).size).toBe(GUIDE_PAGES.length);
-    expect(GUIDE_PAGES).toHaveLength(4);
+    expect(GUIDE_PAGES).toHaveLength(11);
     for (const page of GUIDE_PAGES) {
       expect(page.path.startsWith('/guides/')).toBe(true);
       expect(page.description.length).toBeGreaterThan(100);
